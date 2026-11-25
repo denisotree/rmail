@@ -314,7 +314,6 @@ Flectar Mail अभी विकास में है और स्थिर �
 | macOS 14+ (Apple silicon या Intel) | DMG या ऐप का ZIP | ad hoc हस्ताक्षरित, नोटराइज़ नहीं |
 | Android 8.0+ (arm64) | हस्ताक्षरित APK | प्रीव्यू और स्थिर रिलीज़ की ऐप पहचान एक ही है। |
 | iOS 17+ (iPhone और iPad) | बिना हस्ताक्षर वाली `.ipa` | AltStore, SideStore या Sideloadly और अपनी Apple ID से साइडलोड करें। |
-| HarmonyOS और OpenHarmony | [springmin](https://github.com/springmin) का [सामुदायिक पोर्ट](../../platform/ohos/README.md) | GitHub रिलीज़ में शामिल नहीं है; इसे स्रोत कोड से बनाएँ। |
 
 OAuth ऐप कुंजियों के बिना बने बिल्ड में Gmail और Outlook साइन-इन बंद रहता है। स्वागत स्क्रीन पर **साइन-इन सेटिंग्स** के गियर आइकन से अपना Google या Microsoft ऐप पंजीकरण जोड़ें, या IMAP, POP3 अथवा JMAP खाता कनेक्ट करें।
 

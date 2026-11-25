@@ -2,7 +2,7 @@
 //! motion setting is System, `MotionSettings.system-reduced` follows Windows'
 //! animation effects, macOS' Reduce motion, the desktop portal's reduced
 //! motion or GNOME's animations switch on Linux, Android's Remove animations,
-//! iOS' Reduce Motion, and HarmonyOS' animation reduction.
+//! and iOS' Reduce Motion.
 
 use crate::{AppWindow, MotionSettings};
 use slint::ComponentHandle;

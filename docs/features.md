@@ -447,8 +447,8 @@ the message went to, where every address can be selected and copied too.
 
 Turn on **Reduce motion** in Settings → General → Interface, or leave it on
 System to follow Animation effects on Windows, Reduce motion on macOS and iOS,
-the desktop's reduced motion setting on Linux, Remove animations on Android, or
-animation reduction on HarmonyOS. Panels, rows and dialogs then appear at once
+the desktop's reduced motion setting on Linux, or Remove animations on Android.
+Panels, rows and dialogs then appear at once
 instead of sliding or growing, and only fades remain.
 
 **Interface text size**, in the same place, makes the text in menus, lists and

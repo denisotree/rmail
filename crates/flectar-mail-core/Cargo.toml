@@ -125,7 +125,7 @@ keyring = { version = "3", features = ["sync-secret-service", "apple-native", "w
 # This is `secret_service`. keyring reaches the Secret Service through this
 # client; the core uses it to create a missing default collection and to explain
 # keyring's errors.
-[target.'cfg(all(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
 dbus-secret-service = "4"
 
 # connect_tcp turns off SYN resends for loopback connections and checks the
@@ -138,5 +138,5 @@ windows-sys = { version = "0.61", features = ["Wdk_System_SystemServices", "Win3
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-[target.'cfg(all(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")))'.dev-dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dev-dependencies]
 dbus = "0.9"

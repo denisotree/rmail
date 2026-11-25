@@ -338,7 +338,6 @@ se publican en [GitHub Releases](https://github.com/flectar/mail/releases).
 | macOS 14+ (Apple silicon o Intel) | DMG o ZIP de la aplicación | Firma ad hoc, sin notarizar |
 | Android 8.0+ (arm64) | APK firmado | Las versiones de prueba y las estables comparten una misma identidad de aplicación. |
 | iOS 17+ (iPhone y iPad) | `.ipa` sin firmar | Se instala con AltStore, SideStore o Sideloadly usando tu ID de Apple. |
-| HarmonyOS y OpenHarmony | [Adaptación comunitaria](../../platform/ohos/README.md) de [springmin](https://github.com/springmin) | No forma parte de las publicaciones de GitHub; compílala desde el código fuente. |
 
 Las compilaciones sin claves de aplicación OAuth mantienen desactivado el
 inicio de sesión en Gmail y Outlook. Usa el engranaje de **Ajustes de inicio

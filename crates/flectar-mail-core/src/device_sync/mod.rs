@@ -376,7 +376,7 @@ fn hex(bytes: &[u8]) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceDescription {
     pub name: String,
-    /// "linux", "windows", "macos", "android", "ios", "harmonyos", ...
+    /// "linux", "windows", "macos", "android", "ios", ...
     pub platform: String,
 }
 
