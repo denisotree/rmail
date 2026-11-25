@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Fork hygiene guard: fail on leftovers of removed platforms/providers and the old name."""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CHECKS = {
+    "platforms": re.compile(
+        r'target_os\s*=\s*"windows"|cfg\(windows\)|cfg!\(windows\)|target_env\s*=\s*"ohos"'
+    ),
+    "microsoft": re.compile(
+        r"Provider::Microsoft|CalendarConnectionKind::Microsoft|LinkServiceKind::OneDrive"
+        r"|graph\.microsoft|login\.microsoftonline|msauth|MICROSOFT_|ms_client_id"
+        r"|(?i:onedrive)|graphcal|\bmod graph\b"
+    ),
+    "flectar": re.compile(r"(?i)flectar"),
+}
+SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
+# Old and new crate names are both scanned; every other crate is vendored.
+SCANNED_CRATES = ("flectar-mail-core", "flectar-spell", "rmail-core", "rmail-spell", "renderer-probe")
+FLECTAR_PATHS = {
+    "LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSING.md", "README.md",
+    "docs/readme/README.ru.md", "CLAUDE.md",
+}
+ATTRIBUTION = ("based on Flectar Mail", "основан на Flectar Mail")
+
+
+def excluded(path):
+    if path.startswith(SKIP_PREFIXES):
+        return True
+    if path.startswith("crates/"):
+        return path.split("/")[1] not in SCANNED_CRATES
+    return False
+
+
+def flectar_allowed_path(path):
+    return path in FLECTAR_PATHS or path.startswith("LICENSES/")
+
+
+def po_attribution_lines(lines):
+    """Line indexes of .po/.pot blocks whose msgid carries the origin attribution."""
+    ok, block = set(), []
+    for i, line in enumerate(lines + [""]):
+        if line.strip():
+            block.append(i)
+            continue
+        msgid, in_str = [], False
+        for j in block:
+            in_str = in_str or lines[j].startswith("msgstr")
+            if not in_str:
+                msgid.append(lines[j])
+        msgid = " ".join(msgid)
+        if block and any(a in msgid for a in ATTRIBUTION):
+            ok.update(block)
+        block = []
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="append", required=True, choices=sorted(CHECKS))
+    ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    args = ap.parse_args()
+    out = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=args.root, check=True, capture_output=True
+    ).stdout.decode()
+    found = 0
+    for path in filter(None, out.split("\0")):
+        if excluded(path):
+            continue
+        try:
+            data = (args.root / path).read_bytes()
+        except OSError:
+            continue
+        if b"\0" in data:
+            continue
+        lines = data.decode("utf-8", "replace").splitlines()
+        is_po = path.endswith((".po", ".pot"))
+        po_ok = po_attribution_lines(lines) if is_po else set()
+        for name in args.check:
+            if name == "flectar" and flectar_allowed_path(path):
+                continue
+            for i, line in enumerate(lines):
+                if not CHECKS[name].search(line):
+                    continue
+                if name == "flectar" and (i in po_ok or any(a in line for a in ATTRIBUTION)):
+                    continue
+                print(f"{path}:{i + 1}: {line.strip()[:120]}")
+                found += 1
+    sys.exit(1 if found else 0)
+
+
+main()
