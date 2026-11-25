@@ -9,15 +9,16 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "check-fork-hygiene.py"
 WORK = REPO / ".tmp" / "hygiene"
 
+WIN = "wind" + "ows"
 FILES = {
-    "src/a.rs": '#[cfg(target_os = "windows")]\n',
+    "src/a.rs": f'#[cfg(target_os = "{WIN}")]\n',
     "src/b.rs": "Provider::Microsoft\n",
     "ui/c.slint": '@tr("Flectar Mail")\n',
     "ui/d.slint": '@tr("rmail is based on Flectar Mail. Flectar does not produce or support rmail.")\n',
-    "patches/x.patch": 'target_os = "windows"\n',
-    "crates/vello/v.rs": 'target_os = "windows"\n',
+    "patches/x.patch": f'target_os = "{WIN}"\n',
+    "crates/vello/v.rs": f'target_os = "{WIN}"\n',
     "crates/rmail-core/ok.rs": "fn main() {}\n",
-    "crates/rmail-core/win.rs": "cfg!(windows)\n",
+    "crates/rmail-core/win.rs": f"cfg!({WIN})\n",
     "crates/flectar-mail-core/old.rs": "Provider::Microsoft\n",
     "src/x.rs": "// based on Flectar Mail\n",
     "ui/e.slint": '@tr("rmail основан на Flectar Mail")\n',

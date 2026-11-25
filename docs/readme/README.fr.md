@@ -209,6 +209,7 @@ Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de r
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (boutons à gauche)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -216,6 +217,13 @@ Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de r
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Fenêtre sans bordure de Flectar Mail sur macOS" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Fenêtre sans bordure de Flectar Mail sur Linux (boutons à gauche)" width="100%">
         </picture>
       </td>
     </tr>

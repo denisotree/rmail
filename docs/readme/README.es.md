@@ -216,6 +216,7 @@ todos los procesos que inicia cada aplicación. Consulta [cómo lo medimos y có
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (botones a la izquierda)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -223,6 +224,13 @@ todos los procesos que inicia cada aplicación. Consulta [cómo lo medimos y có
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Ventana sin marco de Flectar Mail en macOS" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Ventana sin marco de Flectar Mail en Linux (botones a la izquierda)" width="100%">
         </picture>
       </td>
     </tr>

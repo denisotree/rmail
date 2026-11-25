@@ -245,11 +245,6 @@ pub fn read_profile_dir(directory: &Path) -> Result<ImportInventory, SourceError
             .find(|profile| profile.is_default)
             .or_else(|| (profiles.len() == 1).then(|| &profiles[0]));
         match chosen {
-            // This folder may come from anywhere. Opening a network path it
-            // names would send the user's credentials there.
-            Some(profile) if !is_local(&profile.path) => {
-                return Err(SourceError::NetworkProfile);
-            }
             Some(profile) => directory = profile.path.clone(),
             None if profiles.len() > 1 => return Err(SourceError::MultipleProfiles),
             None => {}
@@ -955,18 +950,6 @@ fn parse_profiles_ini(root: &Path, text: &str) -> Vec<DetectedProfile> {
         }
     }
     profiles
-}
-
-/// Whether opening `path` stays on this computer. Only a drive-letter path
-/// does; a network share or device path would send the user's credentials.
-fn is_local(path: &Path) -> bool {
-    match path.components().next() {
-        Some(Component::Prefix(prefix)) => matches!(
-            prefix.kind(),
-            std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_)
-        ),
-        _ => true,
-    }
 }
 
 #[cfg(test)]

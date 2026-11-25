@@ -93,8 +93,7 @@ with GDI as before. GDI no longer draws into a window once a flip model swap
 chain presented to it, even after the swap chain is gone, so a present that
 fails later gets a new swap chain instead. The swap chain's two buffers add two
 window-sized surfaces, and the staging texture takes the place of softbuffer's
-bitmap. The Windows packaging job runs `scripts/test-clean-exit.py` with both
-presenters and prints the app's memory for each.
+bitmap.
 
 `0005-windows-fit-new-windows-into-the-work-area.patch` checks a window on
 Windows before its first frame, after Slint gave it its preferred size. When
@@ -104,9 +103,7 @@ itself, from the borders the window actually has, so the client area gets the
 size Slint asked for. Flectar Mail's window keeps only the side and bottom
 borders of the standard frame. A minimized window is left alone. Slint shows a
 hidden window again where the user left it, unless it is on no monitor at all,
-for example after the monitor it was on was disconnected. The Windows packaging
-job's `scripts/test-clean-exit.py` fails when a window of the app doesn't fit
-the work area of its monitor. The runners' screen is 1024 by 768 pixels.
+for example after the monitor it was on was disconnected.
 
 `0006-keep-a-window-s-size-and-place-across-hiding.patch` records where a
 window is before hiding destroys it. On Windows that is the window's placement,

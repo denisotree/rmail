@@ -295,8 +295,8 @@ pub(crate) fn reported_minimized() -> bool {
 
 /// Whether a background start leaves the user a way back to the window. A
 /// tray icon is one: Linux needs a StatusNotifier host for it, which some
-/// desktops (GNOME without an extension) do not provide, while Windows and
-/// macOS always have one. The Flatpak has no tray icon; opening it again
+/// desktops (GNOME without an extension) do not provide, while macOS
+/// always has one. The Flatpak has no tray icon; opening it again
 /// brings the window back, and GNOME lists it under Background Apps meanwhile.
 #[cfg(desktop)]
 pub(super) fn can_start_hidden(runtime: &tokio::runtime::Handle) -> bool {

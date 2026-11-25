@@ -1886,8 +1886,8 @@ msgstr ""
 msgid "Flectar Mail backup"
 msgstr ""
 
-#: ui/app.slint:600 ui/dialogs/import-dialog.slint:406
-#: ui/app.slint:600 ui/dialogs/import-dialog.slint:406 ui/views/onboarding-view.slint:281
+#: ui/app.slint:600 ui/dialogs/import-dialog.slint:405
+#: ui/app.slint:600 ui/dialogs/import-dialog.slint:405 ui/views/onboarding-view.slint:281
 msgid "Import accounts and mail"
 msgstr ""
 
@@ -3850,16 +3850,16 @@ msgstr ""
 #: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120
 #: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120
 #: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433 ui/views/files-view.slint:469
-#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:316 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433 ui/views/files-view.slint:469 ui/views/mail-reading-pane.slint:2521
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433 ui/views/files-view.slint:469
+#: ui/components/account-mail-preferences.slint:421 ui/components/rule-editor.slint:516 ui/device-sync.slint:1411 ui/dialogs/block-sender-dialog.slint:120 ui/dialogs/import-dialog.slint:315 ui/dialogs/settings-dialog.slint:4461 ui/dialogs/settings-dialog.slint:4799 ui/dialogs/settings-dialog.slint:5092 ui/link-services.slint:120 ui/network.slint:433 ui/views/files-view.slint:469 ui/views/mail-reading-pane.slint:2521
 msgid "Cancel"
 msgstr ""
 
@@ -6646,8 +6646,8 @@ msgstr ""
 msgid "Tabs"
 msgstr ""
 
-#: ui/components/tab-overview.slint:263 ui/dialogs/import-dialog.slint:332
-#: ui/components/tab-overview.slint:263 ui/dialogs/import-dialog.slint:332 ui/views/onboarding-view.slint:497
+#: ui/components/tab-overview.slint:263 ui/dialogs/import-dialog.slint:331
+#: ui/components/tab-overview.slint:263 ui/dialogs/import-dialog.slint:331 ui/views/onboarding-view.slint:497
 msgid "Back"
 msgstr ""
 
@@ -8047,154 +8047,148 @@ msgid ""
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:176
-msgid ""
-"This Thunderbird profile is on a network location. Choose the profile folder "
-"itself to import it."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:177
 msgid "The backup could not be restored: {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:178
+#: ui/dialogs/import-dialog.slint:177
 msgid ""
 "The import stopped: {}. The mail imported until then was kept, and importing "
 "the same mail again adds the rest."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:179
+#: ui/dialogs/import-dialog.slint:178
 msgid "Import failed: {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:184
+#: ui/dialogs/import-dialog.slint:183
 msgid "Could not import accounts"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:185
+#: ui/dialogs/import-dialog.slint:184
 msgid "Could not import all the mail"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:186
+#: ui/dialogs/import-dialog.slint:185
 msgid "No mail found"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:187
+#: ui/dialogs/import-dialog.slint:186
 msgid "Could not read your selection"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:192
+#: ui/dialogs/import-dialog.slint:191
 msgid "Uploaded to the account’s server, into the folder “{}”"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:194
+#: ui/dialogs/import-dialog.slint:193
 msgid "In the folder “{}”"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:196
+#: ui/dialogs/import-dialog.slint:195
 msgid "Kept on this device, in the folder “{}”"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:197
+#: ui/dialogs/import-dialog.slint:196
 msgid "Kept on this device"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:228
+#: ui/dialogs/import-dialog.slint:227
 msgid ""
 "Local Folders kept outside the profile were not found. Choose their folder "
 "to import them."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:229
+#: ui/dialogs/import-dialog.slint:228
 msgid "Local Folders kept outside the profile were not found."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:235
+#: ui/dialogs/import-dialog.slint:234
 msgid "Feeds and newsgroups are not imported."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:259 ui/dialogs/import-dialog.slint:672
+#: ui/dialogs/import-dialog.slint:258 ui/dialogs/import-dialog.slint:671
 msgid "Import {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:300
+#: ui/dialogs/import-dialog.slint:299
 msgid "Where to import {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:321
+#: ui/dialogs/import-dialog.slint:320
 msgid "Stopping…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:321
+#: ui/dialogs/import-dialog.slint:320
 msgid "Stop"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:327
+#: ui/dialogs/import-dialog.slint:326
 msgid "Continue in background"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:337 ui/dialogs/settings-dialog.slint:2161
-#: ui/dialogs/import-dialog.slint:337 ui/dialogs/settings-dialog.slint:2161
+#: ui/dialogs/import-dialog.slint:336 ui/dialogs/settings-dialog.slint:2161
+#: ui/dialogs/import-dialog.slint:336 ui/dialogs/settings-dialog.slint:2161
 msgid "Choose folder…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:350
+#: ui/dialogs/import-dialog.slint:349
 msgid "Choose file…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:358
+#: ui/dialogs/import-dialog.slint:357
 msgid "Next"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:364 ui/dialogs/import-dialog.slint:373
+#: ui/dialogs/import-dialog.slint:363 ui/dialogs/import-dialog.slint:372
 msgid "Import one account"
 msgid_plural "Import {n} accounts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:381
+#: ui/dialogs/import-dialog.slint:380
 msgid "Open accounts"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:390
+#: ui/dialogs/import-dialog.slint:389
 msgid "Show mail"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:473
+#: ui/dialogs/import-dialog.slint:472
 msgid "Choose accounts to import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:474
+#: ui/dialogs/import-dialog.slint:473
 msgid "Choose mail to import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:475 ui/dialogs/import-dialog.slint:886
+#: ui/dialogs/import-dialog.slint:474 ui/dialogs/import-dialog.slint:885
 msgid "Import stopped"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:476 ui/dialogs/import-dialog.slint:887
+#: ui/dialogs/import-dialog.slint:475 ui/dialogs/import-dialog.slint:886
 msgid "Import complete"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:491
+#: ui/dialogs/import-dialog.slint:490
 msgid ""
 "Bring your accounts from Thunderbird, Thunderbird for Android, K-9 Mail, or "
 "a Flectar Mail backup, and mail from Thunderbird or saved mail files. "
 "Passwords are never imported: you sign in to each account afterward."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:497
+#: ui/dialogs/import-dialog.slint:496
 msgid "Thunderbird on this device"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:511
+#: ui/dialogs/import-dialog.slint:510
 msgid "Import from Thunderbird profile {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:539
+#: ui/dialogs/import-dialog.slint:538
 msgid "{} (default profile)"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:574
+#: ui/dialogs/import-dialog.slint:573
 msgid ""
 "Supported: Thunderbird for Android and K-9 Mail settings (.k9s), Thunderbird "
 "profile exports (.zip), profile folders and prefs.js, Flectar Mail backups "
@@ -8202,158 +8196,158 @@ msgid ""
 "ZIP archives of them."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:575
+#: ui/dialogs/import-dialog.slint:574
 msgid ""
 "Supported: Thunderbird for Android and K-9 Mail settings (.k9s), Thunderbird "
 "profile exports (.zip) and prefs.js, Flectar Mail backups (.json), and mail "
 "saved as .mbox or .eml files or in ZIP archives of them."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:588
+#: ui/dialogs/import-dialog.slint:587
 msgid "Looking for accounts and mail…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:589 ui/dialogs/import-dialog.slint:884
+#: ui/dialogs/import-dialog.slint:588 ui/dialogs/import-dialog.slint:883
 msgid "Importing accounts…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:590 ui/dialogs/import-dialog.slint:609
+#: ui/dialogs/import-dialog.slint:589 ui/dialogs/import-dialog.slint:608
 msgid "Importing mail…"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:621
+#: ui/dialogs/import-dialog.slint:620
 msgid "One message · {1} of {2}"
 msgid_plural "{0} messages · {1} of {2}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:648
+#: ui/dialogs/import-dialog.slint:647
 msgid ""
 "From Thunderbird for Android or K-9 Mail. Existing accounts are never "
 "changed."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:649
+#: ui/dialogs/import-dialog.slint:648
 msgid "From Thunderbird. Existing accounts are never changed."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:687
+#: ui/dialogs/import-dialog.slint:686
 msgid "Already in Flectar Mail"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:688
+#: ui/dialogs/import-dialog.slint:687
 msgid "Cannot be imported"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:689
+#: ui/dialogs/import-dialog.slint:688
 msgid "Sign in with Google after import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:690
+#: ui/dialogs/import-dialog.slint:689
 msgid "Sign in with Microsoft after import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:691
+#: ui/dialogs/import-dialog.slint:690
 msgid "{} · enter your password after import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:697
+#: ui/dialogs/import-dialog.slint:696
 msgid "Named “{}” in the other app"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:717
+#: ui/dialogs/import-dialog.slint:716
 msgid ""
 "Mail stays on this device unless you choose an account for it. Messages "
 "already there are skipped, so an import can be repeated."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:718
+#: ui/dialogs/import-dialog.slint:717
 msgid ""
 "Imported mail is kept only on this device. Messages already here are "
 "skipped, so an import can be repeated."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:738
+#: ui/dialogs/import-dialog.slint:737
 msgid "No folders chosen"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:738
+#: ui/dialogs/import-dialog.slint:737
 msgid "One folder chosen, {}"
 msgid_plural "{n} folders chosen, {}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:749
+#: ui/dialogs/import-dialog.slint:748
 msgid "Imported one account. Sign in to it to start syncing."
 msgid_plural "Imported {n} accounts. Sign in to each one to start syncing."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:755
+#: ui/dialogs/import-dialog.slint:754
 msgid "No accounts were imported."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:761
+#: ui/dialogs/import-dialog.slint:760
 msgid "One account was already in Flectar Mail and was left unchanged."
 msgid_plural ""
 "{n} accounts were already in Flectar Mail and were left unchanged."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:767
+#: ui/dialogs/import-dialog.slint:766
 msgid "The theme, language, and other preferences from the backup were applied."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:774
+#: ui/dialogs/import-dialog.slint:773
 msgid "Imported one message."
 msgid_plural "Imported {} messages."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:775
+#: ui/dialogs/import-dialog.slint:774
 msgid "No new messages were imported."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:781
+#: ui/dialogs/import-dialog.slint:780
 msgid "One message was already here and was skipped."
 msgid_plural "{} messages were already here and were skipped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:787
+#: ui/dialogs/import-dialog.slint:786
 msgid "One message larger than 128 MB was skipped."
 msgid_plural "{} messages larger than 128 MB were skipped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:793
+#: ui/dialogs/import-dialog.slint:792
 msgid "The server refused one message: {1}"
 msgid_plural "The server refused {0} messages: {1}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/import-dialog.slint:799
+#: ui/dialogs/import-dialog.slint:798
 msgid "The import was stopped. Importing the same mail again adds the rest."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:811
+#: ui/dialogs/import-dialog.slint:810
 msgid "{} could not be imported: {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:817
+#: ui/dialogs/import-dialog.slint:816
 msgid "Some mail in {} could not be read: {}"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:884
+#: ui/dialogs/import-dialog.slint:883
 msgid "Importing mail… {}%"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:942
+#: ui/dialogs/import-dialog.slint:941
 msgid "Show"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:952 ui/views/files-view.slint:730
-#: ui/dialogs/import-dialog.slint:952 ui/views/files-view.slint:730
+#: ui/dialogs/import-dialog.slint:951 ui/views/files-view.slint:730
+#: ui/dialogs/import-dialog.slint:951 ui/views/files-view.slint:730
 msgid "Dismiss"
 msgstr ""
 

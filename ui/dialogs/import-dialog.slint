@@ -91,7 +91,7 @@ export global AccountImport {
     in property <bool> stopping;
     // unreadable | too-large | unknown-format | malformed | unsupported-version
     // | no-accounts | no-mail | multiple-profiles | not-a-profile
-    // | network-profile | restore-failed | failed | mail-failed
+    // | restore-failed | failed | mail-failed
     in property <string> error-code;
     in property <string> error-detail;
     in property <int> imported;
@@ -173,7 +173,6 @@ global ImportText {
         if code == "no-mail" { return @tr("No mail was found in this folder."); }
         if code == "multiple-profiles" { return @tr("This folder contains several Thunderbird profiles. Choose the profile folder inside it that you want to import."); }
         if code == "not-a-profile" { return @tr("This folder is not a Thunderbird profile. Choose the folder that contains prefs.js."); }
-        if code == "network-profile" { return @tr("This Thunderbird profile is on a network location. Choose the profile folder itself to import it."); }
         if code == "restore-failed" { return @tr("The backup could not be restored: {}", detail); }
         if code == "mail-failed" { return @tr("The import stopped: {}. The mail imported until then was kept, and importing the same mail again adds the rest.", detail); }
         return @tr("Import failed: {}", detail);

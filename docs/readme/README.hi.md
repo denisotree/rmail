@@ -209,6 +209,7 @@ Flectar Mail आपके ईमेल, कैलेंडर और संप�
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (बटन बाईं ओर)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -216,6 +217,13 @@ Flectar Mail आपके ईमेल, कैलेंडर और संप�
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="macOS पर Flectar Mail की बिना फ़्रेम की विंडो" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Linux (बटन बाईं ओर) पर Flectar Mail की बिना फ़्रेम की विंडो" width="100%">
         </picture>
       </td>
     </tr>

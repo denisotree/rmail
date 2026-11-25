@@ -216,6 +216,7 @@ process an app starts is counted. See
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (buttons on the left)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -223,6 +224,13 @@ process an app starts is counted. See
           <source media="(prefers-color-scheme: dark)" srcset="resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="resources/screenshots/frameless/macos-light.png">
           <img src="resources/screenshots/frameless/macos-light.png" alt="Flectar Mail frameless window on macOS" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="resources/screenshots/frameless/linux-buttons-left-light.png" alt="Flectar Mail frameless window on Linux (buttons on the left)" width="100%">
         </picture>
       </td>
     </tr>

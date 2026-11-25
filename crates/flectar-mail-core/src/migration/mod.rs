@@ -86,10 +86,6 @@ pub enum SourceError {
     /// folder.
     #[error("the folder is not a Thunderbird profile")]
     NotAProfile,
-    /// A Thunderbird data folder whose profile is on a network location,
-    /// which is only opened when the user chooses it directly.
-    #[error("the folder's Thunderbird profile is on a network location")]
-    NetworkProfile,
     /// A folder or archive with neither a Thunderbird profile nor saved
     /// mail in it.
     #[error("no saved mail was found")]

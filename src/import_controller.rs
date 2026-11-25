@@ -302,7 +302,6 @@ fn source_error(error: SourceError) -> (&'static str, String) {
         SourceError::NoAccounts => ("no-accounts", String::new()),
         SourceError::MultipleProfiles => ("multiple-profiles", String::new()),
         SourceError::NotAProfile => ("not-a-profile", String::new()),
-        SourceError::NetworkProfile => ("network-profile", String::new()),
         SourceError::NoMail => ("no-mail", String::new()),
     }
 }

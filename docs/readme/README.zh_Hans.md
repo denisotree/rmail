@@ -209,6 +209,7 @@ Flectar Mail 是一个轻量、原生的客户端，用来承载你的邮件、�
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux（按钮在左侧）</th>
     </tr>
     <tr>
       <td width="50%">
@@ -216,6 +217,13 @@ Flectar Mail 是一个轻量、原生的客户端，用来承载你的邮件、�
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="macOS 上的 Flectar Mail 无边框窗口" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Linux（按钮在左侧） 上的 Flectar Mail 无边框窗口" width="100%">
         </picture>
       </td>
     </tr>

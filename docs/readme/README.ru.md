@@ -199,6 +199,7 @@ Flectar Mail — лёгкое нативное приложение для по�
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (кнопки слева)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -206,6 +207,13 @@ Flectar Mail — лёгкое нативное приложение для по�
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Окно Flectar Mail без рамки в macOS" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Окно Flectar Mail без рамки в Linux (кнопки слева)" width="100%">
         </picture>
       </td>
     </tr>

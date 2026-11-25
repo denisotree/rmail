@@ -232,6 +232,7 @@
   <tbody>
     <tr>
       <th width="50%">macOS</th>
+      <th width="50%">Linux (الأزرار على اليسار)</th>
     </tr>
     <tr>
       <td width="50%">
@@ -239,6 +240,13 @@
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="نافذة Flectar Mail بلا إطار على macOS" width="100%">
+        </picture>
+      </td>
+      <td width="50%">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="نافذة Flectar Mail بلا إطار على Linux (الأزرار على اليسار)" width="100%">
         </picture>
       </td>
     </tr>

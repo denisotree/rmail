@@ -1904,9 +1904,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             }
         }
     };
-    // Set up by the process that owns the profile, before any window: macOS needs the
-    // notification delegate before the application finishes launching, so a
-    // click that launched it reaches the app.
+    // Set up by the process that owns the profile, before any window: macOS
+    // needs the notification delegate before the application finishes
+    // launching, so a click that launched it reaches the app.
     #[cfg(desktop)]
     let platform = PlatformContext {
         notifications: platform.notifications.clone().or_else(notifications::host),
