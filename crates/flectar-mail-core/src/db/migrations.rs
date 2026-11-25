@@ -91,6 +91,8 @@ const MIGRATIONS: &[Migration] = &[
     Migration::Plain(include_str!("migrations/072_sealed_deletions.sql")),
     Migration::Plain(include_str!("migrations/073_sync_turned_away.sql")),
     Migration::Plain(include_str!("migrations/074_sign_in_holds.sql")),
+    Migration::Plain(include_str!("migrations/075_leave_device_sync.sql")),
+    Migration::Plain(include_str!("migrations/076_drop_device_sync.sql")),
 ];
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
 
@@ -101,30 +103,28 @@ fn convert(conn: &Connection, version: i64) -> Result<()> {
         13 => super::repo::contact_entries::migrate(conn),
         19 => clean_snippets(conn),
         21 => find_verification_codes(conn),
-        55 => sync_existing_snoozes(conn),
+        75 => drop_shared_send_drafts(conn),
         _ => Ok(()),
     }
 }
 
-/// Conversations snoozed before Flectar Mail Sync reach the user's other
-/// devices too, like those snoozed since. The local mail account never syncs.
-fn sync_existing_snoozes(conn: &Connection) -> Result<()> {
-    let snoozes: Vec<(i64, i64, i64)> = conn
+/// The drafts that stood here for another device's scheduled message go
+/// with its send (see 075): the message was that device's. One that went
+/// out meanwhile is sent mail now, and stays.
+fn drop_shared_send_drafts(conn: &Connection) -> Result<()> {
+    let drafts: Vec<(i64, Option<i64>)> = conn
         .prepare(
-            "SELECT s.thread_id, s.account_id, s.wake_at FROM snoozes s
-             JOIN accounts a ON a.id = s.account_id
-             WHERE a.mail_protocol <> 'local'
-               AND NOT EXISTS (SELECT 1 FROM synced_snoozes ss WHERE ss.thread_id = s.thread_id)",
+            "SELECT m.id, m.thread_id FROM synced_sends s
+             JOIN messages m ON m.id = s.shadow_id
+             WHERE m.is_draft = 1",
         )?
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    for (thread_id, account_id, wake_at) in snoozes {
-        let anchor = super::repo::snoozes::anchor(conn, thread_id)?.to_string();
-        conn.execute(
-            "INSERT INTO synced_snoozes (sync_id, account_id, anchor, wake_at, thread_id)
-             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4)",
-            rusqlite::params![account_id, anchor, wake_at, thread_id],
-        )?;
+    for (draft, thread) in drafts {
+        super::repo::messages::delete(conn, draft)?;
+        if let Some(thread) = thread {
+            super::repo::threads::recompute(conn, thread)?;
+        }
     }
     Ok(())
 }
@@ -406,7 +406,6 @@ mod tests {
             "agent_activity_labels",
             "agent_drafts",
             "ai_usage_events",
-            "app_key_shares",
             "app_settings",
             "auto_replies",
             "attachment_files_fts",
@@ -424,10 +423,6 @@ mod tests {
             "contacts",
             "contact_learning_state",
             "cross_store_operations",
-            "device_sync",
-            "device_sync_local",
-            "device_sync_mirror",
-            "device_sync_outbox",
             "draft_attachments",
             "drafts_meta",
             "folders",
@@ -457,15 +452,9 @@ mod tests {
             "route_cache",
             "sender_identities",
             "server_rules",
-            "sign_in_arrivals",
-            "sign_in_holds",
-            "sign_in_shares",
             "snippets",
             "snoozes",
             "sync_failures",
-            "synced_send_files_gone",
-            "synced_sends",
-            "synced_snoozes",
             "threads",
         ]
         .into_iter()
@@ -760,34 +749,6 @@ mod tests {
                 None
             ]
         );
-    }
-
-    #[test]
-    fn snooze_upgrade_shares_the_snoozes_made_before() {
-        let mut conn = staged(30);
-        seed_mail_graph(&conn);
-        conn.execute_batch(
-            "UPDATE messages SET message_id = 'one@test.dev' WHERE id = 1;
-             INSERT INTO messages (
-               id, account_id, thread_id, folder_id, subject, from_addr, to_json, cc_json,
-               date, snippet, message_id, is_draft
-             ) VALUES (2, 1, 1, 1, 'Re: schema', 'me@test.dev', '[]', '[]', 2, '',
-                       'draft@test.dev', 1);
-             INSERT INTO snoozes (thread_id, account_id, wake_at) VALUES (1, 1, 4102444800000);",
-        )
-        .unwrap();
-        run(&mut conn).unwrap();
-        let (account, wake_at, anchor): (i64, i64, String) = conn
-            .query_row(
-                "SELECT account_id, wake_at, anchor FROM synced_snoozes WHERE thread_id = 1",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .unwrap();
-        assert_eq!((account, wake_at), (1, 4102444800000));
-        // Named by received mail, not by a draft only this device has.
-        let anchor: serde_json::Value = serde_json::from_str(&anchor).unwrap();
-        assert_eq!(anchor["messageId"], "one@test.dev");
     }
 
     #[test]
@@ -1795,6 +1756,130 @@ mod tests {
     }
 
     #[test]
+    fn leaving_device_sync_keeps_this_devices_sends_and_drops_the_rest() {
+        let mut conn = staged(74);
+        seed_mail_graph(&conn);
+        let held = i64::MAX;
+        conn.execute_batch(&format!(
+            "INSERT INTO threads (id, account_id, subject_norm) VALUES (2, 1, 'theirs');
+             INSERT INTO messages (id, account_id, thread_id, folder_id, subject, from_addr,
+                                   to_json, cc_json, date, snippet, message_id, is_draft)
+             VALUES (2, 1, 2, 1, 'Theirs', 'me@test.dev', '[]', '[]', 2, '', 'theirs@test.dev', 1),
+                    (3, 1, 1, 1, 'Mine', 'me@test.dev', '[]', '[]', 3, '', 'mine@test.dev', 1);
+             INSERT INTO pending_actions (id, account_id, kind, message_id, payload, state,
+                                          not_before, created_at) VALUES
+               -- This device's send, held for its turn.
+               (1, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":5000,
+                                  \"syncedSend\":\"{a}\"}}', 'pending', {held}, 0),
+               -- Another device's, kept here to send in its place.
+               (2, 1, 'send', 2, '{{\"draftId\":2,\"scheduled\":true,\"sendAt\":6000,
+                                  \"asIs\":true,\"syncedSend\":\"{b}\"}}', 'pending', {held}, 0),
+               -- One another device may have sent.
+               (3, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":7000,
+                                  \"checkFirst\":true}}', 'pending', 7000, 0),
+               -- One its JMAP server holds.
+               (4, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":8000,
+                                  \"jmapHeld\":{{\"submissionId\":\"S1\",\"emailId\":\"E1\"}}}}',
+                'pending', {held}, 0),
+               -- One another device sent.
+               (5, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":9000}}',
+                'pending', {held}, 0);
+             INSERT INTO synced_sends (sync_id, account_id, message_id, send_at, origin, state,
+                                       action_id, shadow_id, updated_at) VALUES
+               ('{a}', 1, 'mine@test.dev', 5000, 'aa', 'scheduled', 1, NULL, 0),
+               ('{b}', 1, 'theirs@test.dev', 6000, 'bb', 'scheduled', 2, 2, 0),
+               ('{c}', 1, 'mine@test.dev', 9000, 'aa', 'sent', 5, NULL, 0);
+             INSERT INTO snippets (name, body_text) VALUES ('Thanks', 'Thank you!');",
+            a = "a".repeat(32),
+            b = "b".repeat(32),
+            c = "c".repeat(32),
+        ))
+        .unwrap();
+        run(&mut conn).unwrap();
+
+        let send = |id: i64| -> (String, Option<i64>, serde_json::Value) {
+            conn.query_row(
+                "SELECT state, not_before, payload FROM pending_actions WHERE id = ?1",
+                [id],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        serde_json::from_str(&row.get::<_, String>(2)?).unwrap(),
+                    ))
+                },
+            )
+            .unwrap()
+        };
+        let (state, not_before, payload) = send(1);
+        assert_eq!((state.as_str(), not_before), ("pending", Some(5000)));
+        assert!(payload.get("syncedSend").is_none(), "{payload}");
+        assert_eq!(send(2).0, "cancelled");
+        let (state, _, payload) = send(3);
+        assert_eq!(state, "failed");
+        assert_eq!(payload["uncertain"], true);
+        assert!(payload.get("checkFirst").is_none(), "{payload}");
+        assert_eq!(send(4).0, "pending");
+        assert_eq!(send(4).1, Some(held), "the server still holds it");
+        assert_eq!(send(5).0, "cancelled");
+        // Another device's draft went with its send; this device's stays.
+        let drafts: Vec<i64> = conn
+            .prepare("SELECT id FROM messages ORDER BY id")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(drafts, [1, 3]);
+
+        let tables = application_tables(&conn);
+        for gone in [
+            "app_key_shares",
+            "device_sync",
+            "device_sync_local",
+            "device_sync_mirror",
+            "device_sync_outbox",
+            "sign_in_arrivals",
+            "sign_in_holds",
+            "sign_in_shares",
+            "synced_send_files_gone",
+            "synced_sends",
+            "synced_snoozes",
+        ] {
+            assert!(!tables.contains(gone), "{gone}");
+        }
+        for table in ["accounts", "snippets"] {
+            let has_sync_id: bool = conn
+                .query_row(
+                    "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = 'sync_id')",
+                    [table],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert!(!has_sync_id, "{table}");
+        }
+        // New rows need no sync id any more.
+        conn.execute(
+            "INSERT INTO snippets (name, body_text) VALUES ('Later', 'Talk later.')",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.prepare("PRAGMA foreign_key_check")
+                .unwrap()
+                .query([])
+                .unwrap()
+                .next()
+                .unwrap()
+                .is_none()
+        );
+        let integrity: String = conn
+            .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(integrity, "ok");
+    }
+
+    #[test]
     fn upgrade_drops_search_entries_of_removed_mail() {
         let mut conn = staged(21);
         seed_mail_graph(&conn);
@@ -2051,42 +2136,6 @@ mod tests {
                 .next()
                 .unwrap()
                 .is_none()
-        );
-    }
-
-    #[test]
-    fn sealed_deletions_leave_the_server_s_bare_ones_behind() {
-        let mut conn = staged(71);
-        conn.execute_batch(
-            "INSERT INTO device_sync_mirror
-               (record_id, seq, stamp_ms, stamp_counter, stamp_device, collection, schema, body)
-             VALUES (x'01010101010101010101010101010101', 3, 5, 0,
-                     x'07070707070707070707070707070707', 'pref', 1, '{}'),
-                    (x'02020202020202020202020202020202', 4, 5, 0,
-                     x'07070707070707070707070707070707', NULL, NULL, NULL),
-                    (x'03030303030303030303030303030303', 5, NULL, NULL, NULL, NULL, NULL, NULL);",
-        )
-        .unwrap();
-        upgrade_to(&mut conn, 72).unwrap();
-        let rows: Vec<(Vec<u8>, i64, String, bool)> = conn
-            .prepare("SELECT record_id, seq, collection, compacted FROM device_sync_mirror")
-            .unwrap()
-            .query_map([], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-            })
-            .unwrap()
-            .collect::<rusqlite::Result<_>>()
-            .unwrap();
-        assert_eq!(rows, vec![(vec![1; 16], 3, "pref".to_owned(), false)]);
-        // A deletion now names its collection and has a stamp of its own.
-        assert!(
-            conn.execute(
-                "INSERT INTO device_sync_mirror (record_id, seq, stamp_ms, stamp_counter,
-                   stamp_device, collection) VALUES (x'04040404040404040404040404040404', 6,
-                   NULL, NULL, NULL, NULL)",
-                [],
-            )
-            .is_err()
         );
     }
 }

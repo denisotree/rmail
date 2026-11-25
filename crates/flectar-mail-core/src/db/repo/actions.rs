@@ -4,13 +4,9 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::parse_json_column;
 
-/// `not_before` of a send held for Flectar Mail Sync: it never comes due on
-/// its own, and goes out only once this device's claim on it holds.
+/// `not_before` of a send its JMAP server holds: it never comes due on its
+/// own, and waits until the server releases it or it is cancelled.
 pub const HELD: i64 = i64::MAX;
-
-/// How long before its claim ends a device stops starting a synced send, so
-/// the next device that claims it never sends at the same time.
-pub const CLAIM_MARGIN_MS: i64 = 60_000;
 
 /// SQL over `pending_actions`: the action is a send its mail server took,
 /// as a JMAP server that accepted its submission. The message went out, and
@@ -404,32 +400,7 @@ pub fn set_payload(conn: &Connection, id: i64, payload: &serde_json::Value) -> R
 /// Atomically claim a pending action for execution. Returns false if it was
 /// cancelled (or otherwise transitioned) since being read - the executor must
 /// skip it in that case.
-///
-/// A send shared through Flectar Mail Sync goes out only while this device
-/// may send it; otherwise it is held again until its claim holds. Sends
-/// live in the mail database only: the calendar store's own queue has no
-/// shared sends to check.
 pub fn try_claim(conn: &Connection, id: i64) -> Result<bool> {
-    let send: bool = conn
-        .query_row(
-            "SELECT kind = 'send' FROM pending_actions WHERE id = ?1",
-            params![id],
-            |row| row.get(0),
-        )
-        .optional()?
-        .unwrap_or(false);
-    if send
-        && conn.execute(
-            "UPDATE pending_actions SET not_before = ?2
-             WHERE id = ?1 AND state = 'pending' AND EXISTS (
-               SELECT 1 FROM synced_sends s
-               WHERE s.action_id = ?1
-                 AND NOT (s.state = 'scheduled' AND COALESCE(s.may_send_until, 0) > ?3))",
-            params![id, HELD, now_ms().saturating_add(CLAIM_MARGIN_MS)],
-        )? > 0
-    {
-        return Ok(false);
-    }
     let n = conn.execute(
         "UPDATE pending_actions SET state = 'inflight' WHERE id = ?1 AND state = 'pending'",
         params![id],
@@ -812,17 +783,6 @@ pub fn has_pending_for_message(conn: &Connection, message_id: i64) -> Result<boo
     )?)
 }
 
-/// Whether the draft's latest edit still waits to reach the mail server.
-pub fn draft_upload_waiting(conn: &Connection, draft_id: i64) -> Result<bool> {
-    Ok(conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM pending_actions
-           WHERE kind = 'save_draft' AND state IN ('pending', 'inflight')
-             AND (message_id = ?1 OR json_extract(payload, '$.draftId') = ?1))",
-        params![draft_id],
-        |row| row.get(0),
-    )?)
-}
-
 /// Whether local intent may recreate or submit an Email that disappeared
 /// remotely. Ordinary flag/move actions cannot resurrect a destroyed Email and
 /// therefore must not keep a stale local row alive.
@@ -905,7 +865,7 @@ mod tests {
 
     #[test]
     fn the_calendar_store_claims_its_actions() {
-        // Its own queue, without the mail database's shared sends.
+        // Its own queue, beside the mail database's.
         let conn = testutil::calendar_conn();
         conn.execute(
             "INSERT INTO pending_actions (id, account_id, kind, created_at)

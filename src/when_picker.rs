@@ -3,9 +3,7 @@
 //! Snooze: mail leaves the inbox until a time the user picks, then comes back
 //! to the top of it. Send later: a message waits until a time, then goes out.
 //! Remind me if no reply: unless someone replies by a time, the conversation
-//! comes back to the top of the inbox. With Flectar Mail Sync all three
-//! follow the user to every device, and any of the user's devices sends a
-//! scheduled message.
+//! comes back to the top of the inbox.
 
 use super::*;
 use chrono::{Datelike, Local, NaiveDate, TimeZone, Timelike, Weekday};
@@ -413,7 +411,7 @@ pub(super) fn register(
             |app, sent| {
                 app.set_render_status(match sent {
                     Ok(true) => UiMessage::plain("Sending message…"),
-                    // Sent, or cancelled on another device, meanwhile.
+                    // Sent, or cancelled elsewhere, meanwhile.
                     Ok(false) => UiMessage::plain("This message is no longer scheduled."),
                     Err(error) => UiMessage::detail("Could not send the message: {}", error),
                 })

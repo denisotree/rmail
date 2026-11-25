@@ -133,9 +133,6 @@ struct MockJmap {
     forget_seen: bool,
     /// What a download of these blobs returns; any other is a short message.
     blobs: Vec<(&'static str, &'static str)>,
-    /// Email/query refuses to search headers, as a server may (RFC 8621
-    /// section 4.4.1).
-    no_header_search: bool,
     /// Email/set refuses every update.
     refuse_updates: bool,
     /// EmailSubmission/set sends at once what it was asked to hold.
@@ -159,7 +156,6 @@ impl Default for MockJmap {
             seen: Arc::default(),
             forget_seen: false,
             blobs: Vec::new(),
-            no_header_search: false,
             refuse_updates: false,
             ignore_holds: false,
         }
@@ -419,9 +415,6 @@ impl MockJmap {
                 let not_keyword = condition("notKeyword");
                 // Only Message-ID, as a value in angle brackets.
                 let header = condition("header");
-                if header.is_some() && self.no_header_search {
-                    return Err(json!({"type": "unsupportedFilter"}));
-                }
                 let message_id = header.as_ref().map(|header| {
                     assert_eq!(header[0], "Message-ID");
                     json!(header[1].as_str().unwrap().trim_matches(['<', '>']))
@@ -2589,11 +2582,6 @@ fn plans_sent(id: &str) -> Value {
     plans(id, "sent-remote", json!({"$seen": true}))
 }
 
-/// The draft's message, still a draft.
-fn plans_draft(id: &str) -> Value {
-    plans(id, "drafts-remote", json!({"$draft": true, "$seen": true}))
-}
-
 /// A send of the draft due now, with `payload` besides its draft.
 async fn send_of(ctx: &SyncCtx, draft: i64, mut payload: Value) -> i64 {
     payload["draftId"] = json!(draft);
@@ -2619,81 +2607,6 @@ fn destroyed(mock: &Mock) -> Vec<Value> {
         .iter()
         .flat_map(|call| call["destroy"].as_array().cloned().unwrap_or_default())
         .collect()
-}
-
-#[tokio::test]
-async fn a_send_that_checks_first_finds_the_message_another_device_sent() {
-    // The draft's own Email went out, and its server deleted the
-    // submission, as Cyrus does; or another Email of the message went out
-    // while this draft's stayed one.
-    for emails in [
-        vec![plans_sent("E1")],
-        vec![plans_draft("E1"), plans_sent("E7")],
-    ] {
-        let (_dir, ctx, config, mock, draft) = with_draft(MockJmap {
-            emails,
-            ..MockJmap::default()
-        })
-        .await;
-        let send = send_of(&ctx, draft, json!({"scheduled": true, "checkFirst": true})).await;
-        execute_actions(&ctx, &config, &mock.connected)
-            .await
-            .unwrap();
-        assert!(mock.calls("EmailSubmission/set").is_empty());
-        assert!(mock.calls("upload").is_empty());
-        assert!(destroyed(&mock).is_empty());
-        assert_eq!(action(&ctx, send).await.0, "done");
-        assert_eq!(
-            folder_role_of(&ctx, draft).await.as_deref(),
-            Some(roles::SENT)
-        );
-    }
-}
-
-#[tokio::test]
-async fn a_send_that_checks_first_sends_the_servers_draft_once_nothing_went_out() {
-    let (_dir, ctx, config, mock, draft) = with_draft(MockJmap {
-        emails: vec![plans_draft("E1")],
-        ..MockJmap::default()
-    })
-    .await;
-    let send = send_of(&ctx, draft, json!({"scheduled": true, "checkFirst": true})).await;
-    execute_actions(&ctx, &config, &mock.connected)
-        .await
-        .unwrap();
-    // The Email another device would have sent, as it is, and only while no
-    // other submission was made since the checks.
-    let submitted = mock.calls("EmailSubmission/set");
-    assert_eq!(submitted.len(), 1);
-    let created = submitted[0]["create"]
-        .as_object()
-        .unwrap()
-        .values()
-        .next()
-        .unwrap();
-    assert_eq!(created["emailId"], "E1");
-    assert_eq!(submitted[0]["ifInState"], "submissions-0");
-    assert!(mock.calls("upload").is_empty());
-    assert!(destroyed(&mock).is_empty());
-    assert_eq!(action(&ctx, send).await.0, "done");
-}
-
-#[tokio::test]
-async fn a_send_that_cannot_check_ends_as_one_that_may_have_gone_out() {
-    let (_dir, ctx, config, mock, draft) = with_draft(MockJmap {
-        emails: vec![plans_draft("E1")],
-        no_header_search: true,
-        ..MockJmap::default()
-    })
-    .await;
-    let send = send_of(&ctx, draft, json!({"scheduled": true, "checkFirst": true})).await;
-    execute_actions(&ctx, &config, &mock.connected)
-        .await
-        .unwrap();
-    assert!(mock.calls("EmailSubmission/set").is_empty());
-    let (state, _, payload) = action(&ctx, send).await;
-    assert_eq!(state, "failed");
-    assert_eq!(payload["uncertain"], true);
 }
 
 #[tokio::test]

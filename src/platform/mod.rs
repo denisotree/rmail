@@ -44,21 +44,6 @@ mod system_proxy;
 pub(crate) mod metered;
 pub(crate) use system_proxy::install as install_system_proxy;
 
-/// Whether this build may send people to the web checkout for Flectar Mail Sync.
-/// Direct downloads and Flathub allow it; a store that
-/// requires its own in-app purchases doesn't.
-#[cfg(desktop)]
-pub(crate) fn sells_sync() -> bool {
-    true
-}
-
-/// How this device appears in Flectar Mail Sync's device list: its host name and
-/// operating system.
-#[cfg(desktop)]
-pub(crate) fn device_description() -> flectar_mail_core::device_sync::DeviceDescription {
-    flectar_mail_core::device_sync::DeviceDescription::default()
-}
-
 /// Build the platform context for the process launcher in src/desktop.rs.
 #[cfg(desktop)]
 pub fn launch_context() -> Result<crate::PlatformContext, flectar_mail_core::error::CoreError> {

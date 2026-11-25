@@ -600,8 +600,7 @@ pub struct AccountSettings {
     pub identity_copies: std::collections::BTreeMap<String, AutomaticCopies>,
     /// The folders of an IMAP account chosen by hand for roles such as Sent,
     /// as their paths by role (#252). A role without one goes to the folder
-    /// the server suggests. Always written, empty too: Flectar Mail Sync
-    /// keeps the fields a record leaves out as a newer version's.
+    /// the server suggests. Always written, empty too.
     #[serde(default)]
     pub folder_roles: std::collections::BTreeMap<String, String>,
 }
@@ -749,7 +748,7 @@ mod account_settings_tests {
     fn copies_join_the_account_the_identity_and_its_provider() {
         let mut settings: AccountSettings = serde_json::from_str(MINIMAL_SETTINGS).unwrap();
         assert!(settings.copies.is_empty() && settings.identity_copies.is_empty());
-        // Always written, so Flectar Mail Sync carries an emptied list too.
+        // Always written, empty too.
         let json = serde_json::to_value(&settings).unwrap();
         assert_eq!(json["copies"], serde_json::json!({"cc": [], "bcc": []}));
         assert_eq!(json["identityCopies"], serde_json::json!({}));
@@ -2518,10 +2517,6 @@ pub enum CancelledSend {
     NotScheduled,
     /// The send is cancelled.
     Cancelled,
-    /// The send is cancelled here, but another of the user's devices may
-    /// still send it: it holds the send, may be sending it right now, or
-    /// can't hear of the cancel yet.
-    MayStillGoOut,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -3451,10 +3446,6 @@ pub struct Settings {
     /// Show which account each mail-list row belongs to with a color marker.
     #[serde(default)]
     pub show_account_badges: bool,
-    /// Flectar Mail Sync carries passwords and sign-ins between the user's
-    /// devices too, end-to-end encrypted, so accounts arrive signed in.
-    #[serde(default = "default_true")]
-    pub sync_sign_ins: bool,
     /// Per-account marker color (hex), keyed by stringified account id.
     /// Missing = the UI derives a stable hue from the address.
     #[serde(default)]
@@ -3780,7 +3771,6 @@ impl Default for Settings {
             signature_defaults: std::collections::HashMap::new(),
             account_themes: std::collections::HashMap::new(),
             show_account_badges: false,
-            sync_sign_ins: true,
             account_colors: std::collections::HashMap::new(),
             mail_profiles: Vec::new(),
             saved_searches: Vec::new(),

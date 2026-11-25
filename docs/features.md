@@ -35,7 +35,6 @@ A closer look at what the [README](../README.md) summarizes.
 - [Translation](#translation)
 - [AI](#ai)
 - [AI agents](#ai-agents)
-- [Flectar Mail Sync](#flectar-mail-sync)
 - [Storage and backups](#storage-and-backups)
 - [Network and proxies](#network-and-proxies)
 - [Importing accounts and mail](#importing-accounts-and-mail)
@@ -307,7 +306,7 @@ to spam**, deleting and archiving move mail into them. The sidebar shows them
 under the names of what they hold. A chosen folder renamed in Flectar Mail keeps
 its place, one deleted gives it back to the server's folder, and with
 **Subscribed folders only** a chosen folder is listed though you haven't
-subscribed to it. Flectar Mail Sync takes the choices to your other devices.
+subscribed to it.
 
 ## Sender addresses
 
@@ -333,8 +332,7 @@ and Bcc, where you see them and can take them out before sending. An address the
 message already goes to isn't added again. Choosing another sender swaps the
 copies for that sender's and keeps the addresses you typed, while a draft you
 open again keeps the ones it had. Read receipts, answers to invitations and
-other mail Flectar Mail sends for you get none. Flectar Mail Sync takes the
-copies to your other devices.
+other mail Flectar Mail sends for you get none.
 
 ## New-mail notifications
 
@@ -752,12 +750,7 @@ message goes out as soon as it starts again. A JMAP server that holds
 scheduled mail itself, in a Scheduled mailbox, sends the message even with
 all your devices off.
 
-With [Flectar Mail Sync](#flectar-mail-sync), scheduled messages show on all
-your devices, and any of them that is running sends a message when the device
-that scheduled it is off, whatever kind of account it is from. A message goes
-out once however many devices you have: a device sends only in its turn, and
-one that takes over a send another device may have started first makes sure
-it didn't go out already. When a mail server never confirms that it took a
+When a mail server never confirms that it took a
 message, Flectar Mail doesn't send it again by itself, and the message shows
 **May have gone out. Check Sent first.** Look in Sent, then send it again or
 cancel it.
@@ -795,7 +788,7 @@ mail to Spam in every account. What is in an inbox now moves there, with Undo,
 and Flectar Mail moves their new mail there as it receives it, without a
 notification. The list is kept in Flectar Mail, not by your mail provider, so
 other apps can show their new mail in the inbox until Flectar Mail checks for
-mail. Flectar Mail Sync keeps the list the same on all your devices.
+mail.
 
 **Unblock sender** in the same menu, or **Unblock** in Settings → Contacts →
 Blocked senders, stops it. Mail already in Spam stays there.
@@ -1033,37 +1026,6 @@ week after.
 What a message says comes from its sender. Agents are told to treat mail as
 data, and message text reaches them between markers that say so, but no agent
 is immune to instructions hidden in mail, so give agents only what they need.
-
-## Flectar Mail Sync
-
-Flectar Mail Sync keeps your accounts, preferences, signatures, profiles,
-templates, blocked senders, snoozes, reply reminders and scheduled messages
-the same on all your devices. Everything is end-to-end
-encrypted before it leaves a device, so not even Flectar Mail can read it, and
-there is no account to create: a 24-word recovery code brings sync back on a
-new device. Your mail, contacts and calendars keep syncing with your mail
-provider as before.
-
-Turn it on in Settings → Sync. To add a device, choose **Add a device** on one
-that already syncs and type the code it shows into **Enter code** on the new
-one, either on the welcome screen or in Settings → Sync. A device can also join
-with your recovery code. Each device keeps its own mail checking, how much mail
-history it downloads and what it downloads ahead of time, its proxy and server
-timeout, and settings that belong to the device itself, such as reduced motion
-and text size.
-
-Accounts arrive with their passwords, so they work on a new device at once.
-Google and Microsoft sign-ins go only to devices of the same kind. A
-computer's sign-in reaches your other computers, and an Outlook sign-in made
-on a phone reaches your other phones, so a new phone signs in to Gmail and
-Outlook once. Every Android phone signs in to Gmail itself. App keys entered in
-Sign-in settings go to your devices of the same kind too, so you type them once
-for each kind of device. **Passwords and sign-ins** in Settings → Sync turns
-all of this on or off for every device.
-
-Flectar Mail Sync is a paid service, with a free trial, that pays for the
-servers it runs on. Each contribution to Flectar Mail earns a free year of it,
-see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Storage and backups
 

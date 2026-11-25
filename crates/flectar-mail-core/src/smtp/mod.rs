@@ -44,7 +44,7 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long the reply to the end of a message may take. Until it comes the
 /// server may have taken the message or not, so RFC 5321 section 4.5.3.2.6
 /// asks clients to wait this long rather than time out and send it again.
-pub(crate) const MESSAGE_REPLY_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+const MESSAGE_REPLY_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// The message goes out in parts of this size, so the end of each part is a
 /// point where the send can still stop without delivering anything.
 const PART_BYTES: usize = 64 * 1024;
@@ -58,12 +58,7 @@ pub type BeforeEnd = Pin<Box<dyn Future<Output = Result<()>> + Send>>;
 /// The send's limits, shared with the stream it writes through.
 #[derive(Default)]
 struct Gate {
-    /// When the whole message must have gone out by. Past it the stream
-    /// writes nothing more, so a message not yet finished never is, and the
-    /// server discards it (RFC 5321 section 4.1.1.4).
-    deadline: Option<Instant>,
-    /// A write was turned away: at the deadline, or once `before_end`
-    /// failed.
+    /// A write was turned away once `before_end` failed.
     refused: AtomicBool,
     /// The whole message went out and only its end-of-data marker follows:
     /// from here the server may take it, and its reply may take as long as
@@ -78,13 +73,8 @@ struct Gate {
 }
 
 impl Gate {
-    fn until(
-        deadline: Option<Instant>,
-        timeout: Duration,
-        before_end: Option<BeforeEnd>,
-    ) -> Arc<Self> {
+    fn new(timeout: Duration, before_end: Option<BeforeEnd>) -> Arc<Self> {
         Arc::new(Self {
-            deadline,
             timeout,
             before_end: std::sync::Mutex::new(before_end),
             ..Self::default()
@@ -169,7 +159,7 @@ pub(crate) async fn password(
 /// consumed, so `greeting` replays one for lettre's post-upgrade EHLO. Reads
 /// and writes fail once the connection has been idle for [`IDLE_TIMEOUT`],
 /// or for [`MESSAGE_REPLY_TIMEOUT`] while the end of a message waits for its
-/// reply, and writes stop at the [`Gate`]'s deadline.
+/// reply.
 struct SmtpStream {
     inner: MailStream,
     greeting: &'static [u8],
@@ -248,16 +238,6 @@ impl AsyncWrite for SmtpStream {
         buffer: &[u8],
     ) -> Poll<std::io::Result<usize>> {
         let this = self.get_mut();
-        if this
-            .gate
-            .deadline
-            .is_some_and(|deadline| Instant::now() >= deadline)
-        {
-            this.gate.refused.store(true, Ordering::Release);
-            return Poll::Ready(Err(std::io::Error::other(
-                "the time to send this message ended before it was complete",
-            )));
-        }
         // The end-of-data marker is next: what comes before it runs first.
         if this.gate.ended.load(Ordering::Acquire) && !ready!(this.gate.poll_before_end(context)) {
             return Poll::Ready(Err(std::io::Error::other(
@@ -544,27 +524,18 @@ pub async fn send_raw(
     send_raw_from(cfg, auth, Some(from), recipients, raw).await
 }
 
-/// Send a fully built message that must have gone out by `deadline`, in
-/// milliseconds since the epoch on this device's clock. A message not
-/// complete by then is never finished, so it doesn't go out: another of the
-/// user's devices may then send it without delivering a second copy.
-/// `before_end` runs just before the end of the message goes out, from
-/// where the server may take it.
+/// Send a fully built message. `before_end` runs just before the end of the
+/// message goes out, from where the server may take it.
 pub async fn send_raw_before(
     cfg: &AccountConfig,
     auth: &SmtpAuth,
     from: &str,
     recipients: &[String],
     raw: &[u8],
-    deadline: Option<i64>,
     before_end: BeforeEnd,
 ) -> Result<()> {
-    let deadline = deadline.map(|deadline| {
-        let left = deadline.saturating_sub(crate::models::now_ms()).max(0);
-        Instant::now() + Duration::from_millis(u64::try_from(left).unwrap_or(0))
-    });
     let timeout = cfg.settings.connection.server_timeout();
-    let gate = Gate::until(deadline, timeout, Some(before_end));
+    let gate = Gate::new(timeout, Some(before_end));
     send_message(cfg, auth, Some(from), recipients, raw, gate).await
 }
 
@@ -578,7 +549,7 @@ pub async fn send_raw_from(
     recipients: &[String],
     raw: &[u8],
 ) -> Result<()> {
-    let gate = Gate::until(None, cfg.settings.connection.server_timeout(), None);
+    let gate = Gate::new(cfg.settings.connection.server_timeout(), None);
     send_message(cfg, auth, from, recipients, raw, gate).await
 }
 
@@ -648,8 +619,8 @@ impl<'a> Iterator for Parts<'a> {
 
 /// Hand one message to the server, step by step, so a failure tells whether
 /// the server can have taken it. Up to the end-of-data marker it can't: a
-/// refused command, a dropped connection or a stop at the deadline all leave
-/// the transaction unfinished, which RFC 5321 has the server discard, and so
+/// refused command or a dropped connection leaves the transaction
+/// unfinished, which RFC 5321 has the server discard, and so
 /// does a refusing reply at the end. Only a reply that never comes after the
 /// marker leaves it open (RFC 5321 section 4.5.3.2.6); that is
 /// [`CoreError::SendUncertain`], which must not be retried as if nothing went
@@ -756,7 +727,7 @@ async fn submit(
 
 /// Cheap connectivity/auth probe used by test_connection.
 pub async fn test_connection(cfg: &AccountConfig, auth: &SmtpAuth) -> Result<()> {
-    let gate = Gate::until(None, cfg.settings.connection.server_timeout(), None);
+    let gate = Gate::new(cfg.settings.connection.server_timeout(), None);
     let mut connection = connect(cfg, auth, gate).await?;
     connection
         .command(Noop)

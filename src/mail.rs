@@ -463,18 +463,6 @@ pub struct CoreMailSource {
     oldest_first: Arc<std::sync::Mutex<std::collections::HashSet<Scope>>>,
 }
 
-/// Accounts changed outside the window, such as on another device through
-/// Flectar Mail Sync.
-#[derive(Clone)]
-pub(crate) struct AccountChangeNotice(Arc<std::sync::atomic::AtomicU64>);
-
-impl AccountChangeNotice {
-    /// Snapshots of the accounts read before must not be applied.
-    pub(crate) fn note(&self) {
-        self.0.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-    }
-}
-
 pub struct AccountSnapshot {
     pub revision: u64,
     pub accounts: Vec<Account>,
@@ -629,16 +617,6 @@ impl CoreMailSource {
         Arc::clone(&self.core)
     }
 
-    /// Flectar Mail Sync's settings call the core directly.
-    pub(crate) fn device_sync_core(&self) -> Arc<Core> {
-        Arc::clone(&self.core)
-    }
-
-    /// A way to say accounts changed outside this window, which doesn't keep
-    /// the core alive.
-    pub(crate) fn account_change_notice(&self) -> AccountChangeNotice {
-        AccountChangeNotice(Arc::clone(&self.account_revision))
-    }
     pub async fn start(
         paths: Paths,
         credentials: flectar_mail_core::accounts::credentials::CredentialStoreHandle,
@@ -1517,7 +1495,7 @@ impl CoreMailSource {
             .await?
             .ok_or_else(|| "this message is not scheduled".to_owned())?;
         self.core
-            .reschedule_send(send.action_id, send.draft_id, send_at)
+            .reschedule_send(send.draft_id, send_at)
             .await
             .map_err(|error| error.to_string())
     }
@@ -2929,8 +2907,7 @@ impl CoreMailSource {
     }
 
     /// Remind the user at `remind_at` (ms since the epoch) unless someone
-    /// replies to what they sent in a row's conversation, on every device
-    /// with Flectar Mail Sync.
+    /// replies to what they sent in a row's conversation.
     pub async fn set_reply_reminder(
         &self,
         row: &MailMessage,
@@ -2958,8 +2935,8 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
-    /// Snooze the conversation until `wake_at` (ms since the epoch), on
-    /// every device with Flectar Mail Sync; `None` ends its snooze.
+    /// Snooze the conversation until `wake_at` (ms since the epoch); `None`
+    /// ends its snooze.
     pub async fn snooze(&self, target: MailTarget, wake_at: Option<i64>) -> Result<(), String> {
         self.core
             .perform_action(PerformActionArgs {

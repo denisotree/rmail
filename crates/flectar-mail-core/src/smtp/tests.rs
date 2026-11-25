@@ -15,8 +15,6 @@ enum End {
     Vanish,
     /// It closes the connection halfway through the message.
     Drop,
-    /// It stops reading the message for a while, then reads on.
-    Stall,
 }
 
 /// A plain-text SMTP server that signs anyone in. For each message it
@@ -40,9 +38,6 @@ async fn server(end: End) -> (u16, mpsc::UnboundedReceiver<bool>) {
                 "AUTH" => b"235 Authenticated\r\n",
                 "DATA" => {
                     stream.write_all(b"354 Continue\r\n").await.unwrap();
-                    if matches!(end, End::Stall) {
-                        tokio::time::sleep(Duration::from_secs(2)).await;
-                    }
                     let mut lines = 0;
                     loop {
                         let mut next = String::new();
@@ -115,17 +110,12 @@ fn message(lines: usize) -> Vec<u8> {
     raw
 }
 
-async fn send(end: End, raw: &[u8], deadline: Option<i64>) -> (Result<()>, Vec<bool>) {
-    send_noting(end, raw, deadline, Box::pin(async { Ok(()) })).await
+async fn send(end: End, raw: &[u8]) -> (Result<()>, Vec<bool>) {
+    send_noting(end, raw, Box::pin(async { Ok(()) })).await
 }
 
 /// [`send`], with `before_end` run before the end of the message.
-async fn send_noting(
-    end: End,
-    raw: &[u8],
-    deadline: Option<i64>,
-    before_end: BeforeEnd,
-) -> (Result<()>, Vec<bool>) {
+async fn send_noting(end: End, raw: &[u8], before_end: BeforeEnd) -> (Result<()>, Vec<bool>) {
     let (port, mut seen) = server(end).await;
     let result = send_raw_before(
         &account(port),
@@ -133,7 +123,6 @@ async fn send_noting(
         "me@example.test",
         &["alice@example.test".into()],
         raw,
-        deadline,
         before_end,
     )
     .await;
@@ -148,14 +137,14 @@ async fn send_noting(
 
 #[tokio::test]
 async fn an_accepted_message_is_sent() {
-    let (result, ends) = send(End::Accept, &message(3), None).await;
+    let (result, ends) = send(End::Accept, &message(3)).await;
     result.unwrap();
     assert_eq!(ends, [true]);
 }
 
 #[tokio::test]
 async fn a_refused_message_was_not_sent() {
-    let (result, ends) = send(End::Refuse, &message(3), None).await;
+    let (result, ends) = send(End::Refuse, &message(3)).await;
     match result {
         Err(CoreError::Smtp(error)) => {
             assert!(crate::queue::has_permanent_smtp_reply(&error), "{error}");
@@ -167,7 +156,7 @@ async fn a_refused_message_was_not_sent() {
 
 #[tokio::test]
 async fn a_reply_lost_after_the_message_leaves_it_uncertain() {
-    let (result, ends) = send(End::Vanish, &message(3), None).await;
+    let (result, ends) = send(End::Vanish, &message(3)).await;
     assert!(
         matches!(result, Err(CoreError::SendUncertain(_))),
         "{result:?}"
@@ -181,29 +170,9 @@ async fn a_connection_lost_mid_message_was_not_sent() {
     // writing when the server hangs up. A message that fit in them would
     // have gone out whole first, and then a missing reply is all the client
     // could know of.
-    let (result, ends) = send(End::Drop, &message(300_000), None).await;
+    let (result, ends) = send(End::Drop, &message(300_000)).await;
     assert!(matches!(result, Err(CoreError::Smtp(_))), "{result:?}");
     assert_eq!(ends, [false]);
-}
-
-#[tokio::test]
-async fn a_message_not_out_by_its_deadline_is_never_finished() {
-    // Far more than the connection buffers hold, so the client still has
-    // most of it to write when the server stops reading, and the deadline
-    // passes before the server reads on.
-    let raw = message(300_000);
-    let deadline = crate::models::now_ms() + 500;
-    let (result, ends) = send(End::Stall, &raw, Some(deadline)).await;
-    assert!(matches!(result, Err(CoreError::Smtp(_))), "{result:?}");
-    assert_eq!(ends, [false]);
-}
-
-#[tokio::test]
-async fn a_send_already_past_its_deadline_writes_nothing() {
-    let deadline = crate::models::now_ms() - 1;
-    let (result, ends) = send(End::Accept, &message(3), Some(deadline)).await;
-    assert!(matches!(result, Err(CoreError::Smtp(_))), "{result:?}");
-    assert!(ends.is_empty());
 }
 
 #[tokio::test]
@@ -226,7 +195,6 @@ async fn ehlo_never_names_the_device() {
         "me@example.test",
         &["alice@example.test".into()],
         &message(1),
-        None,
         Box::pin(async { Ok(()) }),
     )
     .await;
@@ -253,7 +221,7 @@ fn note(ran: &Arc<AtomicBool>, wait: Duration, fail: bool) -> BeforeEnd {
 async fn the_end_of_a_message_waits_for_its_note() {
     let ran = Arc::new(AtomicBool::new(false));
     let slow = Duration::from_millis(300);
-    let (result, ends) = send_noting(End::Accept, &message(3), None, note(&ran, slow, false)).await;
+    let (result, ends) = send_noting(End::Accept, &message(3), note(&ran, slow, false)).await;
     result.unwrap();
     assert!(ran.load(Ordering::Acquire));
     assert_eq!(ends, [true]);
@@ -261,7 +229,7 @@ async fn the_end_of_a_message_waits_for_its_note() {
     // A note that fails stops the message before its end, which waited for
     // it, so the server takes nothing and the note's error is the send's.
     let ran = Arc::new(AtomicBool::new(false));
-    let (result, ends) = send_noting(End::Accept, &message(3), None, note(&ran, slow, true)).await;
+    let (result, ends) = send_noting(End::Accept, &message(3), note(&ran, slow, true)).await;
     assert!(ran.load(Ordering::Acquire));
     assert!(matches!(result, Err(CoreError::Other(_))), "{result:?}");
     assert_eq!(ends, [false]);
@@ -276,21 +244,6 @@ async fn a_message_that_never_went_out_whole_notes_no_end() {
     let (result, ends) = send_noting(
         End::Drop,
         &message(300_000),
-        None,
-        note(&ran, Duration::ZERO, false),
-    )
-    .await;
-    assert!(matches!(result, Err(CoreError::Smtp(_))), "{result:?}");
-    assert_eq!(ends, [false]);
-    assert!(!ran.load(Ordering::Acquire));
-
-    // Stopped at its deadline.
-    let ran = Arc::new(AtomicBool::new(false));
-    let deadline = crate::models::now_ms() + 500;
-    let (result, ends) = send_noting(
-        End::Stall,
-        &message(300_000),
-        Some(deadline),
         note(&ran, Duration::ZERO, false),
     )
     .await;
