@@ -102,118 +102,6 @@ fn is_absent(error: &keyring::Error) -> bool {
     matches!(error, keyring::Error::NoEntry)
 }
 
-// Windows Credential Manager caps a credential blob at 2560 bytes
-// (CRED_MAX_CREDENTIAL_BLOB_SIZE) and the native store encodes secrets as
-// UTF-16, so ~1280 code units. Microsoft AAD refresh tokens routinely exceed
-// that, and the store then fails with a "secure storage error" that leaves the
-// account uncredentialed. Split oversized secrets across sibling entries on
-// Windows; other platforms have no such limit and store secrets whole.
-#[cfg(target_os = "windows")]
-const MAX_SECRET_UTF16: usize = 1024;
-#[cfg(not(target_os = "windows"))]
-const MAX_SECRET_UTF16: usize = usize::MAX;
-
-// A NUL-prefixed header no real token or password starts with. When present in
-// the primary entry it means the value is split across `<slot>:c0..cN` entries.
-const CHUNK_MARKER: &str = "\u{0}flectar-mail-chunks:";
-const GENERATION_CHUNK_MARKER: &str = "\u{0}flectar-mail-chunks:v2:";
-
-// Chunk sanity cap; MAX_SECRET_UTF16 * this is far beyond any real secret.
-const MAX_CHUNKS: usize = 512;
-
-fn chunk_entry(
-    service: &str,
-    account_id: i64,
-    slot: &Slot,
-    index: usize,
-) -> Result<keyring::Entry> {
-    let user = format!("{account_id}:{}:c{index}", slot.key());
-    keyring::Entry::new(service, &user).map_err(Into::into)
-}
-
-#[cfg(target_os = "windows")]
-fn generation_chunk_entry(
-    service: &str,
-    account_id: i64,
-    slot: &Slot,
-    generation: u8,
-    index: usize,
-) -> Result<keyring::Entry> {
-    let user = format!("{account_id}:{}:g{generation}:c{index}", slot.key());
-    keyring::Entry::new(service, &user).map_err(Into::into)
-}
-
-fn parse_generation_chunk_header(head: &str) -> Result<Option<(u8, usize)>> {
-    let Some(header) = head.strip_prefix(GENERATION_CHUNK_MARKER) else {
-        return Ok(None);
-    };
-    let (generation, count) = header
-        .split_once(':')
-        .ok_or_else(|| CoreError::Other("corrupt keyring chunk header".into()))?;
-    let generation: u8 = generation
-        .parse()
-        .map_err(|_| CoreError::Other("corrupt keyring chunk header".into()))?;
-    let count: usize = count
-        .parse()
-        .map_err(|_| CoreError::Other("corrupt keyring chunk header".into()))?;
-    if generation > 1 || count == 0 || count > MAX_CHUNKS {
-        return Err(CoreError::Other("corrupt keyring chunk header".into()));
-    }
-    Ok(Some((generation, count)))
-}
-
-/// Split on char boundaries so no chunk exceeds `max_units` UTF-16 code units
-/// (what the Windows blob limit counts). Returns a single chunk when it fits.
-fn split_utf16_chunks(secret: &str, max_units: usize) -> Vec<String> {
-    let mut chunks = Vec::new();
-    let mut cur = String::new();
-    let mut units = 0usize;
-    for ch in secret.chars() {
-        let w = ch.len_utf16();
-        if units.saturating_add(w) > max_units && !cur.is_empty() {
-            chunks.push(std::mem::take(&mut cur));
-            units = 0;
-        }
-        cur.push(ch);
-        units += w;
-    }
-    chunks.push(cur);
-    chunks
-}
-
-/// Delete `<slot>:c{index}` entries starting at `start`. Chunks are written
-/// contiguously, so stop at the first missing index and surface storage errors.
-fn delete_chunks_from(service: &str, account_id: i64, slot: &Slot, start: usize) -> Result<()> {
-    for index in start..start + MAX_CHUNKS {
-        match chunk_entry(service, account_id, slot, index)?.delete_credential() {
-            Ok(()) => {}
-            Err(error) if is_absent(&error) => break,
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "windows")]
-fn delete_generation_chunks_from(
-    service: &str,
-    account_id: i64,
-    slot: &Slot,
-    generation: u8,
-    start: usize,
-) -> Result<()> {
-    for index in start..start + MAX_CHUNKS {
-        match generation_chunk_entry(service, account_id, slot, generation, index)?
-            .delete_credential()
-        {
-            Ok(()) => {}
-            Err(keyring::Error::NoEntry) => break,
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Ok(())
-}
-
 /// Explicit test/debug fallback for machines without a Secret Service:
 /// FLECTAR_MAIL_CREDENTIALS_INSECURE_FILE=<path> stores secrets as plaintext
 /// JSON.
@@ -329,84 +217,7 @@ impl CredentialStore for DevelopmentFileCredentialStore {
 
 /// Keyring calls are blocking (D-Bus on Linux); call from spawn_blocking in async paths.
 fn system_store(service: &str, account_id: i64, slot: Slot, secret: &str) -> Result<()> {
-    let chunks = split_utf16_chunks(secret, MAX_SECRET_UTF16);
-    if chunks.len() > MAX_CHUNKS {
-        return Err(CoreError::Keyring(
-            "credential exceeds the platform storage limit".into(),
-        ));
-    }
-    if chunks.len() <= 1 {
-        // Replacing the primary entry commits the new value before stale
-        // Windows chunks are cleaned up.
-        let result = set_password(&entry(service, account_id, &slot)?, secret);
-        #[cfg(target_os = "windows")]
-        if result.is_ok() {
-            for cleanup in [
-                delete_chunks_from(service, account_id, &slot, 0),
-                delete_generation_chunks_from(service, account_id, &slot, 0, 0),
-                delete_generation_chunks_from(service, account_id, &slot, 1, 0),
-            ] {
-                if let Err(error) = cleanup {
-                    tracing::warn!(slot = %slot.key(), %error, "could not remove stale credential chunks");
-                }
-            }
-        }
-        return result;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        // Alternate between two chunk generations. The primary header is
-        // the commit point, so a crash while writing the inactive
-        // generation leaves the previously committed value intact.
-        let current_generation = match entry(service, account_id, &slot)?.get_password() {
-            Ok(head) => parse_generation_chunk_header(&head)
-                .ok()
-                .flatten()
-                .map(|(generation, _)| generation),
-            Err(keyring::Error::NoEntry) => None,
-            Err(error) => return Err(error.into()),
-        };
-        let target_generation = current_generation.map_or(0, |generation| generation ^ 1);
-        for (index, part) in chunks.iter().enumerate() {
-            generation_chunk_entry(service, account_id, &slot, target_generation, index)?
-                .set_password(part)
-                .map_err(CoreError::from)?;
-        }
-        delete_generation_chunks_from(service, account_id, &slot, target_generation, chunks.len())?;
-        entry(service, account_id, &slot)?
-            .set_password(&format!(
-                "{GENERATION_CHUNK_MARKER}{target_generation}:{}",
-                chunks.len()
-            ))
-            .map_err(CoreError::from)?;
-
-        for cleanup in [
-            delete_chunks_from(service, account_id, &slot, 0),
-            delete_generation_chunks_from(service, account_id, &slot, target_generation ^ 1, 0),
-        ] {
-            if let Err(error) = cleanup {
-                tracing::warn!(slot = %slot.key(), %error, "could not remove stale credential chunks");
-            }
-        }
-        // Other platforms compile a fallback after this block.
-        #[allow(clippy::needless_return)]
-        return Ok(());
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        // MAX_SECRET_UTF16 is unlimited on this platform, so this is only
-        // a defensive fallback for an impossible oversized branch.
-        for (index, part) in chunks.iter().enumerate() {
-            set_password(&chunk_entry(service, account_id, &slot, index)?, part)?;
-        }
-        delete_chunks_from(service, account_id, &slot, chunks.len())?;
-        set_password(
-            &entry(service, account_id, &slot)?,
-            &format!("{CHUNK_MARKER}{}", chunks.len()),
-        )
-    }
+    set_password(&entry(service, account_id, &slot)?, secret)
 }
 
 fn system_load(service: &str, account_id: i64, slot: Slot) -> Result<String> {
@@ -415,58 +226,11 @@ fn system_load(service: &str, account_id: i64, slot: Slot) -> Result<String> {
 }
 
 fn load_current_secret(service: &str, account_id: i64, slot: &Slot) -> Result<Option<String>> {
-    let head = match entry(service, account_id, slot)?.get_password() {
-        Ok(secret) => secret,
-        Err(error) if is_absent(&error) => return Ok(None),
-        Err(error) => return Err(error.into()),
-    };
-    if let Some((generation, count)) = parse_generation_chunk_header(&head)? {
-        #[cfg(target_os = "windows")]
-        {
-            let mut out = String::new();
-            for index in 0..count {
-                match generation_chunk_entry(service, account_id, slot, generation, index)?
-                    .get_password()
-                {
-                    Ok(secret) => out.push_str(&secret),
-                    Err(keyring::Error::NoEntry) => {
-                        return Err(CoreError::Auth("no stored credential".into()));
-                    }
-                    Err(error) => return Err(error.into()),
-                }
-            }
-            return Ok(Some(out));
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            let _ = (generation, count);
-            return Err(CoreError::Other(
-                "Windows keyring chunks cannot be read on this platform".into(),
-            ));
-        }
+    match entry(service, account_id, slot)?.get_password() {
+        Ok(secret) => Ok(Some(secret)),
+        Err(error) if is_absent(&error) => Ok(None),
+        Err(error) => Err(error.into()),
     }
-    let count = head.strip_prefix(CHUNK_MARKER);
-    let Some(count) = count else {
-        return Ok(Some(head));
-    };
-    let count: usize = count
-        .parse()
-        .map_err(|_| CoreError::Other("corrupt keyring chunk header".into()))?;
-    if count == 0 || count > MAX_CHUNKS {
-        return Err(CoreError::Other("corrupt keyring chunk header".into()));
-    }
-    let mut out = String::new();
-    for index in 0..count {
-        let chunk = chunk_entry(service, account_id, slot, index)?;
-        match chunk.get_password() {
-            Ok(s) => out.push_str(&s),
-            Err(e) if is_absent(&e) => {
-                return Err(CoreError::Auth("no stored credential".into()));
-            }
-            Err(e) => return Err(e.into()),
-        }
-    }
-    Ok(Some(out))
 }
 
 fn system_delete_all(service: &str, account_id: i64) -> Result<()> {
@@ -497,12 +261,6 @@ fn system_delete(service: &str, account_id: i64, slot: Slot) -> Result<()> {
         Ok(()) => {}
         Err(error) if is_absent(&error) => {}
         Err(error) => return Err(error.into()),
-    }
-    #[cfg(target_os = "windows")]
-    {
-        delete_chunks_from(service, account_id, &slot, 0)?;
-        delete_generation_chunks_from(service, account_id, &slot, 0, 0)?;
-        delete_generation_chunks_from(service, account_id, &slot, 1, 0)?;
     }
     Ok(())
 }
@@ -658,47 +416,6 @@ mod tests {
         assert!(!is_absent(&keyring::Error::PlatformFailure(Box::new(
             Error::NoResult
         ))));
-    }
-
-    #[test]
-    fn short_secret_is_one_chunk() {
-        assert_eq!(split_utf16_chunks("abc", 1024), vec!["abc"]);
-        assert_eq!(split_utf16_chunks("", 1024), vec![""]);
-    }
-
-    #[test]
-    fn oversized_secret_splits_and_rejoins() {
-        let secret: String = "a".repeat(2500);
-        let chunks = split_utf16_chunks(&secret, 1024);
-        assert!(chunks.len() > 1);
-        assert!(chunks.iter().all(|c| c.encode_utf16().count() <= 1024));
-        assert_eq!(chunks.concat(), secret);
-    }
-
-    #[test]
-    fn split_never_breaks_a_surrogate_pair() {
-        // '😀' is two UTF-16 code units; a boundary must not land mid-char.
-        let secret: String = "😀".repeat(600); // 1200 UTF-16 units
-        let chunks = split_utf16_chunks(&secret, 1023); // odd cap, forces a squeeze
-        assert!(chunks.iter().all(|c| c.encode_utf16().count() <= 1023));
-        assert_eq!(chunks.concat(), secret);
-    }
-
-    #[test]
-    fn generation_chunk_headers_are_strictly_bounded() {
-        assert_eq!(parse_generation_chunk_header("ordinary").unwrap(), None);
-        assert_eq!(
-            parse_generation_chunk_header(&format!("{GENERATION_CHUNK_MARKER}1:3")).unwrap(),
-            Some((1, 3))
-        );
-        for header in [
-            format!("{GENERATION_CHUNK_MARKER}2:3"),
-            format!("{GENERATION_CHUNK_MARKER}0:0"),
-            format!("{GENERATION_CHUNK_MARKER}0:{}", MAX_CHUNKS + 1),
-            format!("{GENERATION_CHUNK_MARKER}broken"),
-        ] {
-            assert!(parse_generation_chunk_header(&header).is_err());
-        }
     }
 
     #[test]

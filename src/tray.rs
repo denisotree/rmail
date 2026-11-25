@@ -2,11 +2,8 @@
 //! tray shows the app's own picture, and the count in its tooltip.
 //!
 //! The count follows the one on the app icon, so the same setting turns it
-//! off. It matters most on Windows, where the taskbar loses its count with
-//! the window that carries it, so the tray is all that shows it while the
-//! window is closed. Windows draws the counts of packaged apps at the top
-//! right of their icons, and so does KDE Plasma, so the tray's goes there,
-//! in their colours. macOS keeps the count on the Dock, where it stays while
+//! off. KDE Plasma draws counts at the top right of icons, so the tray's goes
+//! there, in its colours. macOS keeps the count on the Dock, where it stays while
 //! the window is closed.
 //!
 //! Most people never turn the tray on, so it is drawn, and follows the
@@ -20,8 +17,6 @@ use std::cell::{Cell, RefCell};
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
 
 struct Tray {
     handle: slint::Weak<FlectarTray>,
@@ -89,8 +84,6 @@ pub(crate) fn show_unread(count: Option<u32>, conversations: bool) {
 /// The tray turned on, or was on as it was attached.
 fn shown() {
     if !FOLLOWING.replace(true) {
-        #[cfg(target_os = "windows")]
-        windows::follow_changes();
         #[cfg(all(linux_desktop, not(feature = "flatpak")))]
         TRAY.with(|tray| {
             if let Some(tray) = tray.borrow().as_ref() {
@@ -124,8 +117,6 @@ fn refresh() {
 
 /// `icon` with `unread` on it, where the tray shows the app's own picture.
 fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> {
-    #[cfg(target_os = "windows")]
-    return windows::picture(icon, unread);
     #[cfg(all(linux_desktop, not(feature = "flatpak")))]
     return linux::picture(icon, unread);
     #[allow(unreachable_code)]

@@ -17,8 +17,6 @@ use std::{
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
 
 /// How hard the operating system asks for memory back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,8 +113,6 @@ pub(crate) fn watch_pressure(runtime: &tokio::runtime::Handle) {
     let _ = runtime;
     #[cfg(target_os = "macos")]
     macos::watch();
-    #[cfg(target_os = "windows")]
-    windows::watch();
     #[cfg(mobile)]
     crate::platform::watch_memory_pressure();
 }
@@ -162,8 +158,7 @@ pub(crate) fn release_free_heap_when_idle() {
 /// through a message leaves about half a MiB. glibc keeps freed chunks inside
 /// its heap until `malloc_trim`, the magazine allocator of macOS 15 and Intel
 /// Macs keeps freed pages until relief (xzone returns them itself), and scudo
-/// releases only while the app keeps freeing. Windows heaps decommit free
-/// blocks on their own, so the heap optimization stays with the rarer releases.
+/// releases only while the app keeps freeing.
 /// The [`on_ui_idle`] release runs first, so the trim returns its pages too.
 fn release_after_ui_work() {
     IDLE_RELEASE.with_borrow(|release| {
@@ -204,8 +199,6 @@ pub(crate) fn release_heap(level: MemoryPressure) {
     trim_heap();
     #[cfg(target_os = "macos")]
     relieve_malloc_zones();
-    #[cfg(target_os = "windows")]
-    optimize_heaps();
 }
 
 #[cfg(glibc)]
@@ -224,46 +217,6 @@ fn relieve_malloc_zones() {
     // SAFETY: a null zone asks every malloc zone to release free pages.
     unsafe {
         malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn optimize_heaps() {
-    use windows_sys::Win32::System::{
-        Memory::{HeapOptimizeResources, HeapSetInformation},
-        SystemServices::{
-            HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION, HEAP_OPTIMIZE_RESOURCES_INFORMATION,
-        },
-    };
-    let information = HEAP_OPTIMIZE_RESOURCES_INFORMATION {
-        Version: HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION,
-        Flags: 0,
-    };
-    // SAFETY: a null heap handle asks every heap of this process to decommit
-    // its free cached memory. The structure outlives the call and its size is
-    // passed with it.
-    unsafe {
-        HeapSetInformation(
-            std::ptr::null_mut(),
-            HeapOptimizeResources,
-            (&raw const information).cast(),
-            size_of::<HEAP_OPTIMIZE_RESOURCES_INFORMATION>(),
-        );
-    }
-}
-
-/// Move this process's pages out of its working set, which is what Task
-/// Manager reports. Only for a window that is hidden or stays minimized:
-/// pages in use fault back in on the next interaction.
-#[cfg(target_os = "windows")]
-pub(crate) fn trim_working_set() {
-    use windows_sys::Win32::System::{
-        Memory::SetProcessWorkingSetSizeEx, Threading::GetCurrentProcess,
-    };
-    // SAFETY: this acts on the current process's own working set only.
-    // Trimmed pages go to the standby list and fault back cheaply.
-    unsafe {
-        SetProcessWorkingSetSizeEx(GetCurrentProcess(), usize::MAX, usize::MAX, 0);
     }
 }
 

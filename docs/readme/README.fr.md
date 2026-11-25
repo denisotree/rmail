@@ -25,7 +25,7 @@
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="Langage : Rust 1.95+"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Plateformes : Windows, macOS, Linux, Android, iOS">
+    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Plateformes : macOS, Linux, Android, iOS">
   </p>
 </div>
 
@@ -64,13 +64,13 @@ Flectar Mail est une application native et légère pour vos e-mails, calendrier
 | Mailspring 1.26 | 311,4 – 314,9 Mio (+1 490 %) | 551,1 – 551,7 Mio (+442 %) | Chromium |
 | Aerion 0.3.6 | 421,9 – 437,3 Mio (+2 081 %) | 660,4 – 678,0 Mio (+558 %) | WebKitGTK |
 
-Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de réception ouverte et une newsletter HTML affichée, 60 secondes après le lancement, avec le moteur de rendu CPU par défaut. Chaque fourchette couvre deux mesures, et chaque pourcentage indique combien de mémoire une application utilise en plus de Flectar Mail, d’après la moyenne de ces mesures. Tous les processus lancés par chaque application sont comptés. La mémoire privée correspond à la colonne **Mémoire** du Gestionnaire des tâches de Windows. Sous Windows, avec 7 comptes réels et environ 69 000 messages non lus, le Gestionnaire des tâches affichait 37,8 Mio avec la fenêtre ouverte et 4,2 Mio une fois celle-ci fermée dans la zone de notification. Découvrez [comment nous mesurons et comment vérifier ces chiffres par vous-même](../performance.md).
+Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de réception ouverte et une newsletter HTML affichée, 60 secondes après le lancement, avec le moteur de rendu CPU par défaut. Chaque fourchette couvre deux mesures, et chaque pourcentage indique combien de mémoire une application utilise en plus de Flectar Mail, d’après la moyenne de ces mesures. Tous les processus lancés par chaque application sont comptés. Découvrez [comment nous mesurons et comment vérifier ces chiffres par vous-même](../performance.md).
 
 ### Comparatif
 
 | Client de messagerie | Interface | Rendu des e-mails | Plateformes |
 | --- | --- | --- | --- |
-| **Flectar Mail** | Application native en Rust | Blitz, un moteur HTML/CSS en Rust ; aucune WebView | Windows, macOS, Linux, Android, iOS (par sideloading) |
+| **Flectar Mail** | Application native en Rust | Blitz, un moteur HTML/CSS en Rust ; aucune WebView | macOS, Linux, Android, iOS (par sideloading) |
 | Thunderbird | Application de bureau basée sur Gecko | Gecko | Windows, macOS, Linux, Android |
 | Outlook pour Windows | Application Windows à interface web | Microsoft Edge WebView2 | Windows |
 | Spark | Application Electron | Chromium | macOS, Windows, iOS, Android |
@@ -209,7 +209,6 @@ Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de r
   <tbody>
     <tr>
       <th width="50%">macOS</th>
-      <th width="50%">Windows</th>
     </tr>
     <tr>
       <td width="50%">
@@ -217,13 +216,6 @@ Mesures effectuées sur Linux avec un compte IMAP (860 messages), la boîte de r
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Fenêtre sans bordure de Flectar Mail sur macOS" width="100%">
-        </picture>
-      </td>
-      <td width="50%">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/windows-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/windows-light.png">
-          <img src="../../resources/screenshots/frameless/windows-light.png" alt="Fenêtre sans bordure de Flectar Mail sur Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -310,7 +302,6 @@ Flectar Mail est en cours de développement et n’est pas encore stable. Les ve
 | Plateforme | Téléchargement | Remarques |
 | --- | --- | --- |
 | Linux x64 et arm64 | AppImage, `.deb` pour Debian/Ubuntu, `.rpm` pour Fedora/openSUSE/RHEL 10 ou paquet Flatpak | Nécessite un trousseau compatible Secret Service. Le Flatpak est une version de test à installer manuellement, pas encore disponible sur Flathub. |
-| Windows x64 et arm64 | Installateur `.exe` ou ZIP | Préversions non signées |
 | macOS 14+ (Apple silicon ou Intel) | DMG ou ZIP de l’application | Préversions avec signature ad hoc, non notariées |
 | Android 8.0+ (arm64) | APK signé | Préversions et versions stables partagent une même identité d’application. |
 | iOS 17+ (iPhone et iPad) | `.ipa` non signé | À installer avec AltStore, SideStore ou Sideloadly et votre identifiant Apple. |

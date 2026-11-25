@@ -14,7 +14,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 /// alive, so it always shuts down here, on the UI thread, while its threads
 /// are still running. With shared ownership, shutdown would happen wherever
 /// the last owner was dropped. That could be a thread-local destructor during
-/// process exit, which on Windows runs after every other thread has been
+/// process exit, which can run after every other thread has been
 /// terminated, and joining the runtime's threads there aborts the process.
 pub(crate) struct AppRuntime {
     runtime: Option<Runtime>,

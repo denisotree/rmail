@@ -544,12 +544,6 @@ async fn write_warm_start_snapshot(
             .await
             .map_err(|error| error.to_string())?;
     }
-    #[cfg(windows)]
-    if tokio::fs::try_exists(path).await.unwrap_or(false) {
-        tokio::fs::remove_file(path)
-            .await
-            .map_err(|error| error.to_string())?;
-    }
     tokio::fs::rename(&temporary, path)
         .await
         .map_err(|error| error.to_string())

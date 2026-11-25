@@ -12,7 +12,7 @@ use swash::{FontRef, GlyphId};
 
 /// The family app.slint embeds.
 const FAMILY: &str = "Google Sans Flex";
-/// Bold, as the badge's digits are on Windows.
+/// Bold, for legibility at badge sizes.
 const WEIGHT: f32 = 700.0;
 
 thread_local! {

@@ -1687,9 +1687,7 @@ export component SettingsDialog inherits Rectangle {
                                     if root.spelling_available : SettingsSwitchRow {
                                         compact: root.compact;
                                         title: @tr("Check spelling");
-                                        description: !root.spelling_installed && root.spelling_system == "windows"
-                                            ? @tr("Add a language in Windows Settings, under Time & language, to check spelling.")
-                                            : !root.spelling_installed && root.spelling_system == "android"
+                                        description: !root.spelling_installed && root.spelling_system == "android"
                                             ? @tr("Turn on the spell checker in Android's settings to check spelling.")
                                             : !root.spelling_installed
                                             ? @tr("Install Hunspell dictionaries for your languages from your system's software to check spelling.")
@@ -2005,8 +2003,7 @@ export component SettingsDialog inherits Rectangle {
                                         }
                                         mailto-note := Text {
                                             height: max(16px, self.preferred-height);
-                                            text: DefaultEmailApp.status == "not-default" && AppIcon.platform == "windows" ? @tr("Opens Default apps in Windows Settings, where you choose Flectar Mail.")
-                                                : DefaultEmailApp.status == "not-default" && AppIcon.platform == "macos" ? @tr("macOS asks you to confirm the change.")
+                                            text: DefaultEmailApp.status == "not-default" && AppIcon.platform == "macos" ? @tr("macOS asks you to confirm the change.")
                                                 : DefaultEmailApp.status == "not-installed" ? @tr("Run the AppImage with --integrate, or add it with your AppImage manager.")
                                                 : @tr("Links fill in a new message for you to review; files are never attached from them.");
                                             color: root.faint-text;
@@ -2018,22 +2015,13 @@ export component SettingsDialog inherits Rectangle {
                                     // The buttons share the width of the wider one.
                                     VerticalLayout {
                                         alignment: center;
-                                        spacing: make-default.visible && remove-registration.visible ? 8px : 0px;
                                         make-default := Button {
                                             visible: DefaultEmailApp.status == "not-default";
-                                            width: self.visible ? max(132px, self.content-width, remove-registration.visible ? remove-registration.content-width : 0px) : 0px;
+                                            width: self.visible ? max(132px, self.content-width) : 0px;
                                             height: self.visible ? 32px : 0px;
                                             text: @tr("Make default");
                                             enabled: !DefaultEmailApp.busy;
                                             clicked => { DefaultEmailApp.make-default(); }
-                                        }
-                                        remove-registration := Button {
-                                            visible: DefaultEmailApp.removable;
-                                            width: self.visible ? max(132px, self.content-width, make-default.visible ? make-default.content-width : 0px) : 0px;
-                                            height: self.visible ? 32px : 0px;
-                                            text: @tr("Remove from Windows");
-                                            enabled: !DefaultEmailApp.busy;
-                                            clicked => { DefaultEmailApp.remove(); }
                                         }
                                     }
                                 }

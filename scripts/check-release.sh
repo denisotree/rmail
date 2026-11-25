@@ -29,7 +29,6 @@ done
 
 python3 - <<'PY'
 import ast
-import struct
 import subprocess
 from pathlib import Path
 
@@ -37,11 +36,5 @@ for path in Path("scripts").glob("*.sh"):
     subprocess.run(["bash", "-n", str(path)], check=True)
 for path in Path("scripts").glob("*.py"):
     ast.parse(path.read_text(), filename=str(path))
-icon = Path("resources/app-icon/flectar-mail.ico").read_bytes()
-reserved, kind, count = struct.unpack_from("<HHH", icon)
-assert reserved == 0 and kind == 1 and count > 0, "Windows ICO header is invalid"
-for index in range(count):
-    size, offset = struct.unpack_from("<II", icon, 6 + index * 16 + 8)
-    assert size > 0 and offset + size <= len(icon), "Windows ICO image is missing"
 print("Release preflight passed; no application build was needed.")
 PY

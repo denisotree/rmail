@@ -222,7 +222,6 @@ fn system() -> &'static str {
     let name = std::env::consts::OS;
     match name {
         "linux" => "Linux",
-        "windows" => "Windows",
         "macos" => "macOS",
         "android" => "Android",
         "ios" => "iOS",
@@ -321,7 +320,7 @@ mod tests {
         );
         let plain = Environment {
             package: None,
-            system: "Windows",
+            system: "Android",
             distribution: None,
             gpu: false,
             zoom: 1.25,
@@ -333,7 +332,7 @@ mod tests {
         assert_eq!(
             plain.describe(),
             "Flectar Mail 0.1.0-alpha.7\n\
-             Windows x86_64\n\
+             Android x86_64\n\
              CPU renderer, 125% zoom, original message colors"
         );
     }

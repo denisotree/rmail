@@ -1,14 +1,10 @@
-//! The pixels of the unread count where the app draws it itself: over the
-//! taskbar button of a Windows copy without package identity, and on the
-//! tray icon. They follow the badges Windows 11 draws for packaged apps, a
-//! disc in the accent colour with the number on it, widened into a pill for
-//! longer numbers. The digits come from a text renderer as a coverage mask;
+//! The pixels of the unread count where the app draws it itself: on the
+//! tray icon. A disc in the accent colour with the number on it, widened into
+//! a pill for longer numbers. The digits come from a text renderer as a coverage mask;
 //! this sizes them, centres them and lays them on the badge.
 
 #[cfg(all(linux_desktop, not(feature = "flatpak")))]
 pub(crate) mod linux;
-#[cfg(target_os = "windows")]
-pub(crate) mod windows;
 
 /// The badge's colours, as red, green, blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,8 +13,7 @@ pub(crate) struct Palette {
     pub(crate) text: [u8; 3],
 }
 
-/// What the badge says for `count`: the number, or 99+ beyond what fits, as
-/// Windows' own badges do.
+/// What the badge says for `count`: the number, or 99+ beyond what fits.
 pub(crate) fn label(count: u32) -> String {
     if count > 99 {
         "99+".to_owned()
@@ -28,8 +23,8 @@ pub(crate) fn label(count: u32) -> String {
 }
 
 /// The height of the font for `characters` characters on a badge `height`
-/// pixels tall, as Windows' own badge numbers have it: 11 sixteenths of the
-/// badge for one character and 10 for more.
+/// pixels tall: 11 sixteenths of the badge for one character and 10 for
+/// more.
 pub(crate) fn font_height(height: usize, characters: usize) -> usize {
     let sixteenths = if characters > 1 { 10 } else { 11 };
     (height * sixteenths + 8) / 16
@@ -96,7 +91,7 @@ pub(crate) fn centre(width: usize, height: usize, text: &[u8]) -> Vec<u8> {
 
 /// A badge in `accent`, with whichever of black and white text stands out
 /// more on it, by the contrast ratio of the Web Content Accessibility
-/// Guidelines. Windows 11's own badges pair their accents the same way.
+/// Guidelines.
 #[cfg_attr(not(linux_desktop), allow(dead_code))]
 pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
     // Relative luminance, from sRGB.
@@ -122,8 +117,8 @@ pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
     }
 }
 
-/// What a tray icon's badge `height` pixels tall says for `count`. As tall
-/// as Windows' own badges, 16 pixels, it says what they say. On smaller ones
+/// What a tray icon's badge `height` pixels tall says for `count`. At 16
+/// pixels or more it says what `label` says. On smaller ones
 /// two digits blur into each other, so 9+ stands for more; the tooltip has
 /// the number.
 pub(crate) fn tray_label(count: u32, height: usize) -> String {
@@ -134,16 +129,6 @@ pub(crate) fn tray_label(count: u32, height: usize) -> String {
     } else {
         count.to_string()
     }
-}
-
-/// How tall the count is on a tray icon `size` pixels square: two thirds of
-/// it, the share Windows 11 gives its badge on a taskbar icon, 16 of 24
-/// pixels, but at least 13. Two thirds of a 16 pixel tray icon, at 100 %
-/// scale, would draw a digit 8 pixels tall and 9+ 7, which blur; 13 draws
-/// them at 9 and 8.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn tray_badge_height(size: usize) -> usize {
-    ((size * 2 + 1) / 3).max(13).min(size)
 }
 
 /// The count on an icon.
@@ -160,9 +145,7 @@ pub(crate) struct Badge {
 }
 
 /// `icon`, `size` pixels square in RGBA with straight alpha, with `badge` in
-/// its top right corner, where Windows 11 and KDE Plasma put the counts of
-/// their own icons. On a transparent icon, a badge as wide as the icon is
-/// the taskbar's disc.
+/// its top right corner, where KDE Plasma puts the counts of its own icons.
 pub(crate) fn draw(icon: &[u8], size: usize, badge: &Badge) -> Vec<u8> {
     debug_assert_eq!(icon.len(), size * size * 4);
     debug_assert!(badge.width <= size && badge.height <= size && badge.height <= badge.width);
@@ -218,61 +201,14 @@ pub(crate) fn draw(icon: &[u8], size: usize, badge: &Badge) -> Vec<u8> {
     pixels
 }
 
-/// `pixels`, `from` pixels square in RGBA with straight alpha, made `to`
-/// pixels square by averaging the area each new pixel covers. Colours are
-/// weighted by their alpha, so transparent edges don't darken.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn scale_down(pixels: &[u8], from: usize, to: usize) -> Vec<u8> {
-    debug_assert_eq!(pixels.len(), from * from * 4);
-    debug_assert!(to > 0 && to <= from);
-    if to == from {
-        return pixels.to_vec();
-    }
-    let ratio = from as f32 / to as f32;
-    // The old pixels under each new row or column, with how much of each.
-    let spans: Vec<Vec<(usize, f32)>> = (0..to)
-        .map(|new| {
-            let (first, last) = (new as f32 * ratio, (new + 1) as f32 * ratio);
-            (first.floor() as usize..(last.ceil() as usize).min(from))
-                .map(|old| (old, ((old + 1) as f32).min(last) - (old as f32).max(first)))
-                .filter(|&(_, share)| share > 0.0)
-                .collect()
-        })
-        .collect();
-    let mut scaled = vec![0_u8; to * to * 4];
-    for (pixel, index) in scaled.as_chunks_mut::<4>().0.iter_mut().zip(0..) {
-        let (rows, columns) = (&spans[index / to], &spans[index % to]);
-        let (mut colour, mut alpha, mut area) = ([0.0_f32; 3], 0.0_f32, 0.0_f32);
-        for &(y, height) in rows {
-            for &(x, width) in columns {
-                let old = &pixels[(y * from + x) * 4..][..4];
-                let weight = width * height;
-                let opacity = f32::from(old[3]) / 255.0 * weight;
-                for (sum, value) in colour.iter_mut().zip(old) {
-                    *sum += f32::from(*value) * opacity;
-                }
-                alpha += opacity;
-                area += weight;
-            }
-        }
-        if alpha > 0.0 {
-            for (channel, sum) in pixel.iter_mut().zip(colour) {
-                *channel = (sum / alpha).round().min(255.0) as u8;
-            }
-        }
-        pixel[3] = (alpha / area * 255.0).round().min(255.0) as u8;
-    }
-    scaled
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
         Badge, Palette, badge_width, centre, draw, fits, fits_narrowed, font_height, label,
-        on_accent, scale_down, tray_badge_height, tray_label,
+        on_accent, tray_label,
     };
 
-    const DARK_TASKBAR: Palette = Palette {
+    const DARK_ACCENT: Palette = Palette {
         disc: [0x4c, 0xc2, 0xff],
         text: [0, 0, 0],
     };
@@ -287,7 +223,7 @@ mod tests {
     }
 
     #[test]
-    fn the_taskbar_badge_is_a_disc_with_the_text_in_its_colour() {
+    fn a_full_width_badge_is_a_disc_with_the_text_in_its_colour() {
         let size = 16;
         let mut text = vec![0_u8; size * size];
         // A text pixel at the centre, half covered beside it.
@@ -297,7 +233,7 @@ mod tests {
             width: size,
             height: size,
             text,
-            palette: DARK_TASKBAR,
+            palette: DARK_ACCENT,
             gap: 0.0,
         };
         let pixels = draw(&vec![0; size * size * 4], size, &badge);
@@ -364,8 +300,7 @@ mod tests {
 
     #[test]
     fn accents_get_the_text_colour_that_stands_out_more() {
-        // Windows 11's own pairs: its light accent with black, its dark one
-        // with white.
+        // A light accent takes black text, a dark one white.
         assert_eq!(on_accent([0x4c, 0xc2, 0xff]).text, [0; 3]);
         assert_eq!(on_accent([0x00, 0x67, 0xc0]).text, [0xff; 3]);
         // GNOME's default blue and KDE Plasma's Breeze blue.
@@ -378,7 +313,7 @@ mod tests {
     }
 
     const RED: [u8; 4] = [0xd0, 0x30, 0x20, 255];
-    const LIGHT_TASKBAR: Palette = Palette {
+    const LIGHT_ACCENT: Palette = Palette {
         disc: [0x00, 0x67, 0xc0],
         text: [0xff, 0xff, 0xff],
     };
@@ -388,7 +323,7 @@ mod tests {
     }
 
     #[test]
-    fn text_sizes_follow_windows_own_badges() {
+    fn text_sizes_follow_the_badge() {
         // One digit at 11 sixteenths of the badge, more at 10.
         assert_eq!(font_height(16, 1), 11);
         assert_eq!(font_height(16, 3), 10);
@@ -411,23 +346,12 @@ mod tests {
             .map(|count| tray_label(count, 13))
             .collect();
         assert_eq!(small, ["1", "9", "9+", "9+", "9+"]);
-        // From 150 %, as big as Windows' own badges.
+        // From 150 %, as big as the largest badges.
         let large: Vec<String> = [1, 9, 10, 99, 100]
             .into_iter()
             .map(|count| tray_label(count, 16))
             .collect();
         assert_eq!(large, ["1", "9", "10", "99", "99+"]);
-    }
-
-    #[test]
-    fn the_tray_badge_is_two_thirds_of_the_icon_but_at_least_13_pixels() {
-        // The tray's sizes at 100, 125, 150 and 200 % scale, and on Linux.
-        let heights: Vec<usize> = [16, 20, 24, 32, 64]
-            .into_iter()
-            .map(tray_badge_height)
-            .collect();
-        assert_eq!(heights, [13, 13, 16, 21, 43]);
-        assert_eq!(tray_badge_height(10), 10);
     }
 
     #[test]
@@ -439,7 +363,7 @@ mod tests {
             width: 11,
             height: 11,
             text,
-            palette: LIGHT_TASKBAR,
+            palette: LIGHT_ACCENT,
             gap: 0.0,
         };
         let pixels = draw(&opaque_icon(size), size, &badge);
@@ -467,7 +391,7 @@ mod tests {
             width: 16,
             height: 11,
             text: vec![0; 16 * 11],
-            palette: LIGHT_TASKBAR,
+            palette: LIGHT_ACCENT,
             gap: 0.0,
         };
         let pixels = draw(&opaque_icon(size), size, &badge);
@@ -490,7 +414,7 @@ mod tests {
             width: 11,
             height: 11,
             text: vec![0; 11 * 11],
-            palette: LIGHT_TASKBAR,
+            palette: LIGHT_ACCENT,
             gap,
         };
         let icon = opaque_icon(size);
@@ -505,34 +429,5 @@ mod tests {
         // Further out it stays.
         assert_eq!(&cut[(15 * size + 2) * 4..][..4], RED);
         assert_eq!(&cut[(12 * size + 10) * 4..][..4], RED);
-    }
-
-    #[test]
-    fn scaling_down_averages_without_darkening_edges() {
-        // White and transparent black in a 2 by 2 checkerboard of 2 pixel
-        // squares, in a 4 pixel image.
-        let white = [255_u8, 255, 255, 255];
-        let clear = [0_u8, 0, 0, 0];
-        let mut pixels = Vec::new();
-        for y in 0..4 {
-            for x in 0..4 {
-                pixels.extend_from_slice(if (x / 2 + y / 2) % 2 == 0 {
-                    &white
-                } else {
-                    &clear
-                });
-            }
-        }
-        assert_eq!(scale_down(&pixels, 4, 4), pixels);
-        assert_eq!(
-            scale_down(&pixels, 4, 2),
-            [white, clear, clear, white].concat()
-        );
-        // A pixel straddling both halves is half covered and still white.
-        let one = scale_down(&pixels, 4, 1);
-        assert_eq!(one, [255, 255, 255, 128]);
-        // Shares of uneven sizes still add up: one colour stays that colour.
-        let red = RED.repeat(9);
-        assert_eq!(scale_down(&red, 3, 2), RED.repeat(4));
     }
 }

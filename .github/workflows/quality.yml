@@ -138,6 +138,8 @@ jobs:
         run: python3 scripts/check-platform-gates.py
       - name: Self-test the fork hygiene check
         run: python3 scripts/test-check-fork-hygiene.py
+      - name: Keep removed platforms out of the tree
+        run: python3 scripts/check-fork-hygiene.py --check platforms
       - name: Verify the Blitz patch queue
         run: bash scripts/blitz-patches.sh verify
       - name: Verify the Slint winit file drop patch
@@ -239,9 +241,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Windows
-            runner: windows-2025
-            command: cargo clippy --workspace --all-targets --locked -- -D warnings
           - name: macOS
             runner: macos-15
             command: cargo clippy --workspace --all-targets --locked -- -D warnings

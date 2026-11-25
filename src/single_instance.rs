@@ -1,8 +1,7 @@
 //! One desktop process per profile.
 //!
 //! The process that locks `instance.lock` in the profile's data directory owns
-//! the profile and listens on a private local endpoint: a Unix socket, or on
-//! Windows a named pipe only this user can open. A later launch asks that
+//! the profile and listens on a private local endpoint: a Unix socket. A later launch asks that
 //! process to show its window, passing on any mail links it was opened with,
 //! and exits. So opening Flectar Mail from a launcher or a `mailto:` link while
 //! it runs in the tray uses the existing window instead of starting a second
@@ -10,10 +9,7 @@
 //! application already running exits without disturbing it.
 //!
 //! Other users can't lock a file in this user's data directory, so they can't
-//! keep a launch from owning the profile. Pipe names are shared by every user
-//! of the computer, so on Windows the owner listens under a new random name
-//! each run, and a later launch talks only to this user's process in this
-//! session.
+//! keep a launch from owning the profile.
 //!
 //! Both the lock and the endpoint are released by the kernel when the owner
 //! exits, even after a crash, so a stale endpoint never blocks a later launch.
@@ -137,7 +133,7 @@ pub(crate) fn acquire(runtime: &Handle, data_dir: &Path, request: Request) -> io
 }
 
 /// A short, stable name for the profile; endpoints share a namespace across
-/// profiles and, for named pipes, across users.
+/// profiles.
 pub(crate) fn profile_key(data_dir: &Path) -> String {
     let digest = Sha256::digest(data_dir.as_os_str().as_encoded_bytes());
     hex(&digest[..12])
@@ -365,162 +361,6 @@ mod imp {
     }
 }
 
-#[cfg(windows)]
-mod imp {
-    use super::{
-        CONNECT_ATTEMPTS, CONNECT_RETRY, ShowCallback, handle_request, hex, lock, profile_key,
-        read_request,
-    };
-    use crate::platform::windows_security::{CurrentUserOnly, Peer, pipe_server};
-    use std::{fs::File, io, path::Path, sync::Arc};
-    use tokio::{
-        io::AsyncWriteExt,
-        net::windows::named_pipe::{
-            ClientOptions, NamedPipeClient, NamedPipeServer, ServerOptions,
-        },
-        task::JoinHandle,
-    };
-    use windows_sys::Win32::{
-        Foundation::ERROR_PIPE_BUSY, Security::Cryptography::ProcessPrng,
-        UI::WindowsAndMessaging::AllowSetForegroundWindow,
-    };
-
-    /// Where the owner keeps the name of the pipe it listens on.
-    const PIPE_FILE: &str = "instance.pipe";
-    /// The random part of a pipe's name.
-    const NONCE_BYTES: usize = 16;
-
-    pub(super) struct Endpoint {
-        name: String,
-        security: Arc<CurrentUserOnly>,
-        server: Option<NamedPipeServer>,
-        /// Held for the life of the process; the kernel drops the lock when
-        /// the process exits.
-        _lock: File,
-    }
-
-    impl Endpoint {
-        pub(super) fn serve(&mut self, show: ShowCallback) -> Option<JoinHandle<()>> {
-            let mut server = self.server.take()?;
-            let name = self.name.clone();
-            let security = Arc::clone(&self.security);
-            Some(tokio::spawn(async move {
-                loop {
-                    if server.connect().await.is_err() {
-                        // The client went away before it was accepted.
-                        server = match pipe(&name, &security, false) {
-                            Ok(server) => server,
-                            Err(_) => return,
-                        };
-                        continue;
-                    }
-                    // Create the next instance before handing this one off, so
-                    // the pipe name never disappears while this process runs.
-                    let connected = match pipe(&name, &security, false) {
-                        Ok(next) => std::mem::replace(&mut server, next),
-                        Err(_) => return,
-                    };
-                    let show = Arc::clone(&show);
-                    tokio::spawn(async move {
-                        handle_request(read_request(connected).await, show.as_ref());
-                    });
-                }
-            }))
-        }
-    }
-
-    /// Anyone may create a pipe under a name no one holds, so a name another
-    /// user knew in advance would let them take this user's launches. Each
-    /// owner listens under a new random name, kept in the data directory.
-    fn pipe_name(data_dir: &Path, nonce: &str) -> String {
-        format!(
-            r"\\.\pipe\com.flectar.mail-{}-{nonce}",
-            profile_key(data_dir)
-        )
-    }
-
-    fn new_nonce() -> String {
-        let mut bytes = [0u8; NONCE_BYTES];
-        // SAFETY: `bytes` holds the `NONCE_BYTES` the call writes. It always
-        // succeeds.
-        unsafe { ProcessPrng(bytes.as_mut_ptr(), bytes.len()) };
-        hex(&bytes)
-    }
-
-    /// Only this user can open the pipe. The default security descriptor
-    /// would let every user, and anonymous clients, open it for reading.
-    /// Clients open it both ways, like the agents' pipe, whose clients ask it
-    /// who serves it in the same way.
-    fn pipe(name: &str, security: &CurrentUserOnly, first: bool) -> io::Result<NamedPipeServer> {
-        let mut attributes = security.attributes();
-        // SAFETY: `attributes` points at a security descriptor that `security`
-        // keeps alive for this call.
-        unsafe {
-            ServerOptions::new()
-                .first_pipe_instance(first)
-                .reject_remote_clients(true)
-                .create_with_security_attributes_raw(name, (&raw mut attributes).cast())
-        }
-    }
-
-    pub(super) fn claim(data_dir: &Path) -> io::Result<Option<Endpoint>> {
-        let Some(lock) = lock(data_dir)? else {
-            return Ok(None);
-        };
-        let nonce = new_nonce();
-        let name = pipe_name(data_dir, &nonce);
-        let security = Arc::new(CurrentUserOnly::new()?);
-        let server = pipe(&name, &security, true)?;
-        // Only once the pipe exists, so the name leads to this process.
-        std::fs::write(data_dir.join(PIPE_FILE), &nonce)?;
-        Ok(Some(Endpoint {
-            name,
-            security,
-            server: Some(server),
-            _lock: lock,
-        }))
-    }
-
-    pub(super) async fn forward(data_dir: &Path, request: &[u8]) -> io::Result<()> {
-        let mut attempt = 0;
-        // The owner names its pipe just after taking the lock; give a
-        // starting owner a moment.
-        let (mut client, owner) = loop {
-            match connect(data_dir) {
-                Ok(connected) => break connected,
-                Err(error)
-                    if attempt + 1 < CONNECT_ATTEMPTS
-                        && (error.kind() == io::ErrorKind::NotFound
-                            || error.raw_os_error() == Some(ERROR_PIPE_BUSY as i32)) =>
-                {
-                    attempt += 1;
-                    tokio::time::sleep(CONNECT_RETRY).await;
-                }
-                Err(error) => return Err(error),
-            }
-        };
-        // This launch was started by the user and may bring a window to the
-        // foreground; pass that right on to the running instance alone.
-        // SAFETY: plain Win32 call without pointers.
-        unsafe { AllowSetForegroundWindow(owner) };
-        client.write_all(request).await?;
-        client.shutdown().await
-    }
-
-    /// The owner's pipe and the id of its process. A name an earlier run left
-    /// behind may lead to another user's pipe by now, so the request goes
-    /// only to a process of this user in this session.
-    fn connect(data_dir: &Path) -> io::Result<(NamedPipeClient, u32)> {
-        let nonce = std::fs::read_to_string(data_dir.join(PIPE_FILE))?;
-        if nonce.len() != NONCE_BYTES * 2 || !nonce.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            return Err(io::ErrorKind::NotFound.into());
-        }
-        let client = ClientOptions::new().open(pipe_name(data_dir, &nonce))?;
-        let owner = pipe_server(&client, Peer::SameSession)?;
-        Ok((client, owner))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -636,29 +476,6 @@ mod tests {
             acquire(runtime.handle(), directory.path(), Request::Nothing).unwrap(),
             Acquired::Primary(_)
         ));
-    }
-
-    /// Another user could create a pipe under a name known in advance and
-    /// take this user's launches, so no two owners use the same one.
-    #[cfg(windows)]
-    #[test]
-    fn each_owner_listens_under_a_new_pipe_name() {
-        let runtime = runtime();
-        let directory = tempfile::tempdir().unwrap();
-        let named = || std::fs::read_to_string(directory.path().join("instance.pipe")).unwrap();
-        let Acquired::Primary(first) =
-            acquire(runtime.handle(), directory.path(), show(None)).unwrap()
-        else {
-            panic!("the first launch must own the profile");
-        };
-        let first_name = named();
-        drop(first);
-        let Acquired::Primary(_second) =
-            acquire(runtime.handle(), directory.path(), show(None)).unwrap()
-        else {
-            panic!("the next launch must own the profile");
-        };
-        assert_ne!(named(), first_name);
     }
 
     #[test]

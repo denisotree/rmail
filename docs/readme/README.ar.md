@@ -25,7 +25,7 @@
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="اللغة: Rust 1.95+"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="المنصات: Windows وmacOS وLinux وAndroid وiOS">
+    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="المنصات: macOS وLinux وAndroid وiOS">
   </p>
 </div>
 
@@ -72,7 +72,7 @@
 
 </div>
 
-قيست هذه الأرقام على Linux بحساب IMAP واحد (860 رسالة)، مع فتح صندوق الوارد وعرض نشرة بريدية بتنسيق HTML، بعد 60 ثانية من التشغيل، وباستخدام محرّك العرض الافتراضي القائم على CPU. ويغطي كل نطاق قياسين، وتُبيّن كل نسبة مئوية مقدار الذاكرة الإضافية التي يستخدمها التطبيق مقارنةً بـ Flectar Mail، محسوبةً من متوسط هذين القياسين. وتُحتسب كل العمليات التي يشغّلها التطبيق. والذاكرة الخاصة هي القيمة التي تعرضها إدارة المهام في Windows ضمن عمود **الذاكرة**. وعلى Windows، مع 7 حسابات حقيقية ونحو 69,000 رسالة غير مقروءة، عرضت إدارة المهام 37.8 MiB والنافذة مفتوحة، و4.2 MiB بعد إغلاقها إلى علبة النظام. راجع [طريقة قياسنا وكيف تتحقق من النتائج بنفسك](../performance.md).
+قيست هذه الأرقام على Linux بحساب IMAP واحد (860 رسالة)، مع فتح صندوق الوارد وعرض نشرة بريدية بتنسيق HTML، بعد 60 ثانية من التشغيل، وباستخدام محرّك العرض الافتراضي القائم على CPU. ويغطي كل نطاق قياسين، وتُبيّن كل نسبة مئوية مقدار الذاكرة الإضافية التي يستخدمها التطبيق مقارنةً بـ Flectar Mail، محسوبةً من متوسط هذين القياسين. وتُحتسب كل العمليات التي يشغّلها التطبيق. راجع [طريقة قياسنا وكيف تتحقق من النتائج بنفسك](../performance.md).
 
 ### مقارنة بعملاء البريد الآخرين
 
@@ -80,7 +80,7 @@
 
 | عميل البريد | الواجهة | يعرض البريد عبر | المنصات |
 | --- | --- | --- | --- |
-| **Flectar Mail** | تطبيق Rust أصيل | Blitz، محرّك HTML/CSS بلغة Rust؛ دون WebView | Windows وmacOS وLinux وAndroid وiOS (بالتثبيت الجانبي) |
+| **Flectar Mail** | تطبيق Rust أصيل | Blitz، محرّك HTML/CSS بلغة Rust؛ دون WebView | macOS وLinux وAndroid وiOS (بالتثبيت الجانبي) |
 | Thunderbird | تطبيق سطح مكتب مبني على Gecko | Gecko | Windows وmacOS وLinux وAndroid |
 | Outlook for Windows | تطبيق Windows بواجهة ويب | Microsoft Edge WebView2 | Windows |
 | Spark | تطبيق Electron | Chromium | macOS وWindows وiOS وAndroid |
@@ -232,7 +232,6 @@
   <tbody>
     <tr>
       <th width="50%">macOS</th>
-      <th width="50%">Windows</th>
     </tr>
     <tr>
       <td width="50%">
@@ -240,13 +239,6 @@
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="نافذة Flectar Mail بلا إطار على macOS" width="100%">
-        </picture>
-      </td>
-      <td width="50%">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/windows-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/windows-light.png">
-          <img src="../../resources/screenshots/frameless/windows-light.png" alt="نافذة Flectar Mail بلا إطار على Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -342,7 +334,6 @@
 | المنصة | التنزيل | ملاحظات |
 | --- | --- | --- |
 | Linux x64 و arm64 | AppImage، أو ‎`.deb` لـ Debian/Ubuntu، أو ‎`.rpm` لـ Fedora/openSUSE/RHEL 10، أو حزمة Flatpak | يتطلب مخزن مفاتيح يدعم Secret Service. حزمة Flatpak نسخة معاينة للتثبيت اليدوي، وليست متاحة على Flathub بعد. |
-| Windows x64 و arm64 | مثبّت ‎`.exe` أو ملف ZIP | نسخ معاينة غير موقعة |
 | macOS 14+‎ (بمعالج Apple silicon أو Intel) | ملف DMG أو ZIP للتطبيق | تحمل توقيعًا مؤقتًا ad hoc ولم تخضع للتوثيق |
 | Android 8.0+ (arm64) | ملف APK موقّع | تشترك نسخ المعاينة والإصدارات المستقرة في هوية تطبيق واحدة. |
 | iOS 17+‎ (iPhone وiPad) | ملف ‎`.ipa` غير موقّع | ثبّته تثبيتًا جانبيًا عبر AltStore أو SideStore أو Sideloadly باستخدام Apple ID الخاص بك. |

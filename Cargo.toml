@@ -138,8 +138,8 @@ serde_json.workspace = true
 sys-locale = "0.3"
 tempfile = "3"
 # The application paints its own controls on Slint's winit backend. Desktop
-# Linux enables both Wayland and X11; Apple and Windows use their native winit
-# integrations. Android supplies its dedicated activity backend separately.
+# Linux enables both Wayland and X11; Apple uses its native winit
+# integration. Android supplies its dedicated activity backend separately.
 # The `gpu-renderer` feature adds WGPU and exposes its device/queue to Vello.
 slint = { version = "1.19.0", default-features = false, features = [
     "std",
@@ -153,62 +153,6 @@ tracing.workspace = true
 unicode-properties = { version = "0.1", default-features = false, features = ["emoji"] }
 url = "2"
 webbrowser = "1.2"
-
-[target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.61", features = [
-    "Win32_Foundation",
-    "Win32_Graphics_Gdi",
-    "Win32_Networking_WinHttp",
-    "Win32_Security",
-    "Win32_Security_Authorization",
-    "Win32_Security_Cryptography",
-    "Win32_Security_Isolation",
-    "Win32_Storage_FileSystem",
-    "Win32_Storage_Packaging_Appx",
-    "Win32_System_JobObjects",
-    "Win32_System_LibraryLoader",
-    "Win32_System_Memory",
-    "Win32_System_Pipes",
-    "Win32_System_Registry",
-    "Win32_System_SystemInformation",
-    "Win32_System_SystemServices",
-    "Win32_System_Threading",
-    "Win32_UI_HiDpi",
-    "Win32_UI_Input_KeyboardAndMouse",
-    "Win32_UI_Shell",
-    "Win32_UI_WindowsAndMessaging",
-] }
-# The Microsoft Store build's startup task and new-mail toasts are WinRT
-# APIs, as are the accent colours of the taskbar's unread count and the
-# connection's cost (src/platform/metered); the toast activator is a COM
-# server. Slint and wgpu already build
-# this version of the crate.
-windows = { version = "0.62", default-features = false, features = [
-    "std",
-    "ApplicationModel",
-    "Data_Xml_Dom",
-    "Foundation",
-    "Foundation_Collections",
-    "Networking_Connectivity",
-    "UI_Notifications",
-    "UI_ViewManagement",
-    "Win32_Foundation",
-    "Win32_Globalization",
-    "Win32_Storage_EnhancedStorage",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage",
-    "Win32_System_Variant",
-    "Win32_UI_Notifications",
-    "Win32_UI_Shell",
-    "Win32_UI_Shell_PropertiesSystem",
-    "Win32_UI_WindowsAndMessaging",
-] }
-# `windows::core::implement` expands to paths in this crate.
-windows-core = { version = "0.62", default-features = false, features = ["std"] }
-# A portable copy registers its toast identity; already in the build through
-# the `windows` crate's dependents.
-windows-registry = "0.6"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -242,10 +186,6 @@ wayland-backend = { version = "0.3", default-features = false, features = ["clie
 wayland-client = { version = "0.31", default-features = false }
 wayland-protocols = { version = "0.32", default-features = false, features = ["client", "staging"] }
 
-# Integrated window frames use winit window attributes and native window events.
-[target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))'.dependencies]
-slint = { version = "1.19.0", default-features = false, features = ["backend-winit", "unstable-winit-030"] }
-
 # The integrated title bar adjusts the native window, which winit cannot
 # change after creation, and the chosen app icon replaces the Dock icon.
 # These AppKit bindings are already in the build.
@@ -261,6 +201,8 @@ objc2-service-management = { version = "0.3", default-features = false, features
 # New-mail notifications through Apple's User Notifications. This is
 # `user_notifications`; keep it in step with the alias in build.rs.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+# Integrated window frames use winit window attributes and native window events.
+slint = { version = "1.19.0", default-features = false, features = ["backend-winit", "unstable-winit-030"] }
 objc2 = { version = "0.6", default-features = false, features = ["std"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
 # Warms CoreText's Han font lookups off the UI thread (src/han_fallback.rs),
@@ -308,13 +250,11 @@ auto_link_exclude_list = [
 # transitive font stacks. `wayland-backend` is reached through
 # `wayland_client::backend`; the direct dependency guarantees its
 # `client_system` feature, which attaching to winit's display requires.
-# `slint-build`, iOS-only `cc`, and Windows-only `winresource` are consumed by build.rs.
-# Windows-only `windows-core` is named only by what `windows::core::implement`
-# expands to.
+# `slint-build` and iOS-only `cc` are consumed by build.rs.
 # These do not appear as normal Rust paths on every host, so dependency
 # scanners need the explicit exceptions.
 [package.metadata.cargo-machete]
-ignored = ["fontique_0_12", "wayland-backend", "slint-build", "winresource", "cc", "cfg_aliases", "rspolib", "windows-core"]
+ignored = ["fontique_0_12", "wayland-backend", "slint-build", "cc", "cfg_aliases", "rspolib"]
 
 # tests/text_fit.rs measures laid-out text through Slint's item tree, which
 # only the internal crate exposes. It must stay on the version `slint` uses.
@@ -332,7 +272,6 @@ cfg_aliases = "0.2"
 # without the window (build.rs).
 rspolib = "0.1.2"
 slint-build = "1.19.0"
-winresource = "0.1"
 
 [profile.release]
 opt-level = 3

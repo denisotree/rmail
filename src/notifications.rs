@@ -39,9 +39,6 @@ use tokio::sync::{
 
 pub use flectar_mail_core::{NewMailNotification, NotificationBatch, NotificationOutcome};
 
-#[cfg(target_os = "windows")]
-#[path = "notifications/windows.rs"]
-mod platform;
 #[cfg(user_notifications)]
 #[path = "notifications/apple.rs"]
 mod platform;
@@ -49,10 +46,7 @@ mod platform;
 #[path = "notifications/linux.rs"]
 mod platform;
 /// Other desktops have no notification service the app knows.
-#[cfg(all(
-    desktop,
-    not(any(target_os = "windows", target_os = "macos", linux_desktop))
-))]
+#[cfg(all(desktop, not(any(target_os = "macos", linux_desktop))))]
 mod platform {
     pub(crate) fn host() -> Option<std::sync::Arc<dyn super::NotificationHost>> {
         None
@@ -71,18 +65,6 @@ pub(crate) use platform::host;
 /// notifications.
 #[cfg(desktop)]
 pub(crate) use platform::launched_for_click;
-
-/// Whether the system started this process with `argument` to deliver a
-/// click on a notification. Only Windows passes arguments of its own.
-#[cfg(target_os = "windows")]
-pub(crate) use platform::click_argument;
-/// The app id this copy's taskbar button and shortcuts carry.
-#[cfg(target_os = "windows")]
-pub(crate) use platform::{Unpackaged, unpackaged};
-#[cfg(all(desktop, not(target_os = "windows")))]
-pub(crate) fn click_argument(_argument: &std::ffi::OsStr) -> bool {
-    false
-}
 
 /// A future a [`NotificationHost`] returns.
 pub type HostFuture<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;

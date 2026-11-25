@@ -4,8 +4,8 @@
     scripts/memory-snapshot.py PID [PID ...]
     scripts/memory-snapshot.py --exe-dir /opt/thunderbird   # every process of an app
 
-private: anonymous resident memory (RssAnon), the kind of figure Windows Task
-         Manager shows; it excludes code and libraries mapped from files.
+private: anonymous resident memory (RssAnon), the kind of figure the system
+         monitor shows; it excludes code and libraries mapped from files.
 pss:     proportional set size; shared pages are split between their users,
          so it adds up correctly across processes.
 rss:     resident set size, as in top/htop; summed over several processes it

@@ -177,17 +177,10 @@ async fn write_replacing(
                 .map_err(|error| CoreError::Other(format!("{context}: {error}")))?;
         }
         drop(file);
-        #[cfg(windows)]
-        if tokio::fs::symlink_metadata(path).await.is_ok() {
-            tokio::fs::remove_file(path)
-                .await
-                .map_err(|error| CoreError::Other(format!("{context}: {error}")))?;
-        }
         tokio::fs::rename(&temporary, path)
             .await
             .map_err(|error| CoreError::Other(format!("{context}: {error}")))?;
-        // The rename is only durable once the directory is. Windows can't
-        // open a directory for this, and NTFS journals the rename itself.
+        // The rename is only durable once the directory is.
         #[cfg(unix)]
         if durable {
             let directory = tokio::fs::File::open(parent)
@@ -243,7 +236,6 @@ pub(crate) fn publish_directory(staging: &Path, destination: &Path) -> Result<()
     }
     #[cfg(not(rename_noreplace))]
     {
-        // Windows directory rename fails if the destination already exists.
         std::fs::rename(staging, destination)?;
     }
     Ok(())

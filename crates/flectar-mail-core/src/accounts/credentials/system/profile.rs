@@ -267,9 +267,9 @@ mod shared {
     }
 }
 
-/// On Windows and macOS every build used the same folder per user, so a
-/// profile from before is the only one. A later one, such as a Store
-/// package's own, is new and has a service of its own.
+/// On macOS every build used the same folder per user, so a profile from
+/// before is the only one. A later one, such as a sandboxed package's own, is
+/// new and has a service of its own.
 #[cfg(not(secret_service))]
 mod shared {
     use crate::error::Result;

@@ -19,8 +19,8 @@ mod macos;
 #[cfg(desktop)]
 pub(crate) const MAX_LAUNCH_LINKS: usize = 16;
 
-/// The option the Windows registration puts before the link it passes:
-/// `flectar-mail.exe --mailto "%1"`.
+/// The option that puts a mail link on the command line:
+/// `flectar-mail --mailto <link>`.
 #[cfg(desktop)]
 pub(crate) const MAILTO_OPTION: &str = "--mailto";
 

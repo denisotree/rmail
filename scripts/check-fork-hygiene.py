@@ -17,7 +17,8 @@ CHECKS = {
     ),
     "flectar": re.compile(r"(?i)flectar"),
 }
-SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
+# The self-test holds sample hits as fixtures.
+SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/", "scripts/test-check-fork-hygiene.py")
 # Old and new crate names are both scanned; every other crate is vendored.
 SCANNED_CRATES = ("flectar-mail-core", "flectar-spell", "rmail-core", "rmail-spell", "renderer-probe")
 FLECTAR_PATHS = {

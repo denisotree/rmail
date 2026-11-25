@@ -37,13 +37,6 @@ pub enum BackgroundRefresh {
 #[cfg(any(test, target_os = "android"))]
 mod memory_levels;
 
-/// How this copy is installed on Windows, whose command parsing every
-/// platform tests.
-#[cfg(any(test, target_os = "windows"))]
-pub(crate) mod windows_install;
-/// Pipes and other kernel objects only the current user can open.
-#[cfg(target_os = "windows")]
-pub(crate) mod windows_security;
 
 /// The operating system's proxy settings.
 mod system_proxy;
@@ -52,7 +45,7 @@ pub(crate) mod metered;
 pub(crate) use system_proxy::install as install_system_proxy;
 
 /// Whether this build may send people to the web checkout for Flectar Mail Sync.
-/// Direct downloads, Flathub and the Microsoft Store allow it; a store that
+/// Direct downloads and Flathub allow it; a store that
 /// requires its own in-app purchases doesn't.
 #[cfg(desktop)]
 pub(crate) fn sells_sync() -> bool {

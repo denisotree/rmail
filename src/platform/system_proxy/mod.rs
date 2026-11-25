@@ -9,10 +9,6 @@ mod apple;
 mod apple_settings;
 #[cfg(linux_desktop)]
 mod linux;
-#[cfg(target_os = "windows")]
-mod windows;
-#[cfg(any(test, target_os = "windows"))]
-mod windows_settings;
 
 use flectar_mail_core::net::proxy::SystemProxies;
 
@@ -29,13 +25,11 @@ pub(crate) fn install() {
 /// This platform's reader. Android's host brings its own
 /// (`configure_system_proxy`).
 fn reader() -> Option<Box<dyn SystemProxies>> {
-    #[cfg(target_os = "windows")]
-    let reader: Option<Box<dyn SystemProxies>> = Some(Box::new(windows::Reader::new()));
     #[cfg(target_vendor = "apple")]
     let reader: Option<Box<dyn SystemProxies>> = Some(Box::new(apple::Reader::new()));
     #[cfg(linux_desktop)]
     let reader: Option<Box<dyn SystemProxies>> = Some(Box::new(linux::Reader::new()));
-    #[cfg(not(any(target_os = "windows", target_vendor = "apple", linux_desktop)))]
+    #[cfg(not(any(target_vendor = "apple", linux_desktop)))]
     let reader = None;
     reader
 }

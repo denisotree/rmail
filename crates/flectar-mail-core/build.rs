@@ -56,7 +56,7 @@ fn main() {
         // without an OCSP responder.
         platform_trust: { target_os = "android" },
         // Which system resolver net::dns asks: Android's own (API 29+),
-        // Apple's DNS-SD, Windows' DNS client, or the C library's res_query.
+        // Apple's DNS-SD, or the C library's res_query.
         android_resolver: { target_os = "android" },
         apple_resolver: { target_vendor = "apple" },
         res_query: { all(unix, not(any(android_resolver, apple_resolver))) },

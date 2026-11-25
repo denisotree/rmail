@@ -40,13 +40,6 @@ pub fn set_secret(text: &str) -> bool {
             }
             slot.as_mut().is_some_and(|clipboard| {
                 let set = clipboard.set();
-                #[cfg(target_os = "windows")]
-                let set = {
-                    use arboard::SetExtWindows;
-                    set.exclude_from_monitoring()
-                        .exclude_from_cloud()
-                        .exclude_from_history()
-                };
                 #[cfg(target_os = "macos")]
                 let set = {
                     use arboard::SetExtApple;

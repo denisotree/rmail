@@ -6,10 +6,6 @@
 //! move the window. Each platform keeps the window-manager behavior users
 //! already rely on:
 //!
-//! - Windows keeps its native frame, so DWM still provides the shadow, rounded
-//!   corners, Aero Snap and the system menu. Only the caption is removed, and
-//!   the drawn caption buttons are reported to Windows through non-client
-//!   hit-testing, which also enables the Snap Layouts flyout.
 //! - macOS keeps the native traffic lights over a transparent, full-size
 //!   title bar and follows the system's title-bar double-click preference.
 //! - Linux draws GTK-style controls in the order configured for GTK and KDE
@@ -29,25 +25,6 @@ mod activation;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
-/// The unread count over the taskbar button of a copy without package
-/// identity, which draws its own.
-#[cfg(target_os = "windows")]
-mod taskbar_badge;
-
-/// Show the unread count on the main window's taskbar button, as a copy
-/// without package identity must: Windows' own badges need one.
-#[cfg(target_os = "windows")]
-pub(crate) fn set_taskbar_badge(badge: Option<(u32, String)>) {
-    windows::set_taskbar_badge(badge);
-}
-
-/// The main window, while it exists.
-#[cfg(target_os = "windows")]
-pub(crate) fn main_window() -> Option<windows_sys::Win32::Foundation::HWND> {
-    windows::main_window()
-}
 
 /// The integrated frame is the default; unknown saved values fall back to the
 /// system frame so a window can never start without any controls.
@@ -75,8 +52,8 @@ impl WindowFrame {
 }
 
 /// What a title-bar gesture does, in the vocabulary GNOME and KWin share.
-/// Linux follows every configurable action; Windows and macOS only map the
-/// gestures their own title bars support.
+/// Linux follows every configurable action; macOS only maps the
+/// gestures its own title bars support.
 #[cfg_attr(not(linux_desktop), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TitleBarAction {
@@ -89,9 +66,7 @@ enum TitleBarAction {
 
 /// Platform name shared with the window controls; empty where the platform
 /// always owns the window frame.
-pub(crate) const PLATFORM: &str = if cfg!(target_os = "windows") {
-    "windows"
-} else if cfg!(target_os = "macos") {
+pub(crate) const PLATFORM: &str = if cfg!(target_os = "macos") {
     "macos"
 } else if cfg!(linux_desktop) {
     "linux"
@@ -109,22 +84,15 @@ thread_local! {
 /// Native window attributes for the main window, applied by the backend
 /// selector before the window is created. Composer windows keep the
 /// platform's own frame.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-#[cfg_attr(target_os = "windows", allow(unused_variables))]
+#[cfg(target_os = "macos")]
 pub(crate) fn window_attributes(
     startup: WindowFrame,
 ) -> impl Fn(winit::window::WindowAttributes) -> winit::window::WindowAttributes + 'static {
     move |attributes| {
         if CREATING_COMPOSER.get() {
-            #[cfg(target_os = "windows")]
-            let attributes = windows::composer_window_attributes(attributes);
             return attributes;
         }
-        #[cfg(target_os = "windows")]
-        let attributes = windows::window_attributes(attributes);
-        #[cfg(target_os = "macos")]
-        let attributes = macos::window_attributes(attributes, startup);
-        attributes
+        macos::window_attributes(attributes, startup)
     }
 }
 
@@ -145,8 +113,6 @@ pub(crate) fn composer_window<T>(
 /// after selecting the backend and before showing the main window.
 pub(crate) fn prepare(startup: WindowFrame) {
     STARTUP_FRAME.set(startup);
-    #[cfg(target_os = "windows")]
-    windows::prepare(startup);
 }
 
 pub(crate) fn register(app: &AppWindow, runtime: &tokio::runtime::Handle) {
@@ -174,8 +140,6 @@ pub(crate) fn register(app: &AppWindow, runtime: &tokio::runtime::Handle) {
 
     #[cfg(linux_desktop)]
     linux::register(app, runtime);
-    #[cfg(target_os = "windows")]
-    windows::register(app);
     #[cfg(target_os = "macos")]
     macos::register(app);
     #[cfg(not(linux_desktop))]
@@ -285,7 +249,6 @@ fn register_desktop_events(app: &AppWindow) {
                 let chrome = app.global::<WindowChrome>();
                 chrome.set_active(*focused);
                 if *focused {
-                    crate::default_email_app::window_focused(&app);
                     crate::notifications::ui::refresh_availability();
                 }
                 #[cfg(linux_desktop)]
@@ -301,7 +264,7 @@ fn register_desktop_events(app: &AppWindow) {
                 // transitions, which moves the traffic lights back.
                 #[cfg(target_os = "macos")]
                 macos::refresh(&app);
-                // Windows reports minimizing as a resize to zero.
+                // Some platforms report minimizing as a resize to zero.
                 if size.width == 0
                     || size.height == 0
                     || crate::window_controller::reported_minimized()
@@ -346,8 +309,6 @@ pub(crate) fn apply_preference(app: &AppWindow, frame: WindowFrame) {
     if integrated {
         linux::refresh(app);
     }
-    #[cfg(target_os = "windows")]
-    windows::set_enabled(integrated);
     #[cfg(target_os = "macos")]
     macos::set_integrated(app, integrated);
 }
@@ -357,8 +318,6 @@ pub(crate) fn apply_preference(app: &AppWindow, frame: WindowFrame) {
 fn title_bar_action(app: &AppWindow, gesture: &str) -> Option<TitleBarAction> {
     #[cfg(linux_desktop)]
     return linux::title_bar_action(app, gesture);
-    #[cfg(target_os = "windows")]
-    return windows::title_bar_action(gesture);
     #[cfg(target_os = "macos")]
     return macos::title_bar_action(gesture);
     #[allow(unreachable_code)]
@@ -383,7 +342,7 @@ fn perform(app: &AppWindow, action: TitleBarAction, x: f32, y: f32) {
 /// Open the window manager's window menu at a window-relative position.
 #[cfg(desktop)]
 fn show_window_menu(window: &slint::Window, x: f32, y: f32) {
-    // Winit implements the window menu on Windows and Wayland.
+    // Winit implements the window menu on Wayland.
     #[cfg(linux_desktop)]
     if linux::show_x11_window_menu(window) {
         return;
@@ -458,14 +417,6 @@ pub(crate) fn focus(app: &AppWindow, activation_token: Option<String>) {
         let _ = activation_token;
         window.focus_window();
     });
-}
-
-/// Prepare platform hooks before the main window is shown again. Hiding it
-/// destroys the native window, and Slint creates the new one without the
-/// attributes hook passed to the backend selector.
-pub(crate) fn before_show() {
-    #[cfg(target_os = "windows")]
-    windows::rearm();
 }
 
 /// Follow the same path as the platform close button so tray and

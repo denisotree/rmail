@@ -10,7 +10,7 @@ Flectar Mail is one shared application with thin, per-platform hosts.
 | Hosts | `platform/<name>/` | Native entry points, packaging and native services (JNI, Objective-C). |
 
 Desktop builds use the `flectar-mail` binary (`src/desktop.rs`), and the
-release workflows package it for Linux, Windows and macOS. Mobile hosts embed
+release workflows package it for Linux and macOS. Mobile hosts embed
 the same library.
 
 ## Capability aliases
@@ -40,7 +40,7 @@ alias. Keep the two in step.
 `scripts/check-platform-gates.py` runs in CI and rejects `target_os =
 "android"` or `"ios"` outside the build scripts and
 `src/platform/`, and a bare `target_os = "linux"` anywhere in the application.
-Windows and macOS conditions are allowed where code really is specific to them,
+macOS conditions are allowed where code really is specific to it,
 such as native window chrome or keyboard shortcut conventions.
 
 ## Host contract
@@ -136,7 +136,7 @@ up changes that one function.
 
 | Tier | Platforms | Expectations |
 | --- | --- | --- |
-| 1 | Linux, Windows, macOS | Release packages. Lint and tests pass on every pull request. |
+| 1 | Linux, macOS | Release packages. Lint and tests pass on every pull request. |
 | 2 | Android, iOS | Experimental builds. Lint passes on every pull request; a broken build blocks merging. |
 
 New platforms start at tier 2. A maintainer may promote a platform once it has

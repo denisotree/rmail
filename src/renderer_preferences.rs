@@ -174,11 +174,11 @@ pub(crate) fn select_backend(
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let winit = || {
         let selector = slint::BackendSelector::new().backend_name("winit".into());
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        #[cfg(target_os = "macos")]
         let selector = selector.with_winit_window_attributes_hook(
             crate::window_chrome::window_attributes(window_frame),
         );
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        #[cfg(not(target_os = "macos"))]
         let _ = window_frame;
         selector
     };
@@ -210,14 +210,12 @@ pub(crate) fn restart_cpu(error: &dyn std::error::Error) -> Result<(), Box<dyn s
     // The fallback reopens the window rather than the tray: GPU failures
     // surface while the window is being created or shown, and a hidden
     // restart could leave the user with neither. So it drops what starts the
-    // app hidden: a sign-in launch's argument, and a notification click's,
-    // whose click went to this process.
+    // app hidden: a sign-in launch's argument.
     command
         .args(
             std::env::args_os()
                 .skip(1)
-                .filter(|argument| argument != crate::autostart::BACKGROUND_ARGUMENT)
-                .filter(|argument| !crate::notifications::click_argument(argument)),
+                .filter(|argument| argument != crate::autostart::BACKGROUND_ARGUMENT),
         )
         .env(GPU_FALLBACK, "1");
     // This process took the launcher's token out of the environment.

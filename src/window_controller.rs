@@ -157,7 +157,6 @@ pub(super) fn composer_closed() {
 
 pub(super) fn show_from_tray(app: &AppWindow) {
     LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.set(false));
-    crate::window_chrome::before_show();
     if let Err(error) = app.show() {
         eprintln!("could not restore window: {error}");
         return;
@@ -340,8 +339,6 @@ async fn status_notifier_host_registered() -> bool {
 /// Return memory once the window has gone to the tray or stayed minimized.
 fn release_free_memory() {
     crate::memory::release_free_heap();
-    #[cfg(target_os = "windows")]
-    crate::memory::trim_working_set();
 }
 
 pub(super) fn register_window_preference_callbacks(
@@ -598,9 +595,6 @@ impl LaunchAtLogin {
                     Ok(Applied::Done) => {
                         UiMessage::plain("Flectar Mail will no longer start when you sign in.")
                     }
-                    Ok(Applied::NeedsApproval) if cfg!(target_os = "windows") => UiMessage::plain(
-                        "Turn on Flectar Mail under Startup apps in Windows Settings to finish.",
-                    ),
                     Ok(Applied::NeedsApproval) => UiMessage::plain(
                         "Allow Flectar Mail under Login Items in System Settings to finish.",
                     ),

@@ -29,16 +29,11 @@ pub(super) fn state() -> io::Result<State> {
     };
     Ok(State {
         status,
-        removable: false,
     })
 }
 
 pub(super) fn make_default(done: Done) {
     done(Dirs::from_env().and_then(|dirs| dirs.set_default()));
-}
-
-pub(super) fn remove() -> io::Result<()> {
-    Ok(())
 }
 
 /// The directories the specification searches, most important first.

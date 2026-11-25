@@ -35,22 +35,9 @@ const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(60 * 60);
 const FOUND_FILE: &str = "update-check.json";
 
 /// Whether this build tells of new releases: only the builds made for direct
-/// download, which their release workflow marks, and not the Microsoft
-/// Store's, which shares the setup program's executable.
+/// download, which their release workflow marks.
 pub(crate) fn offered() -> bool {
-    option_env!("FLECTAR_UPDATE_CHECKS") == Some("github") && !from_microsoft_store()
-}
-
-/// This copy came from the Microsoft Store, which updates it.
-fn from_microsoft_store() -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        crate::platform::windows_install::package_family_name().is_some()
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        false
-    }
+    option_env!("FLECTAR_UPDATE_CHECKS") == Some("github")
 }
 
 /// What the window shows about updates.

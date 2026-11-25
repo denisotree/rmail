@@ -15,11 +15,7 @@ mod auto_replies;
 #[cfg(desktop)]
 mod autostart;
 /// The unread count where the app draws it itself.
-#[cfg(any(
-    test,
-    target_os = "windows",
-    all(linux_desktop, not(feature = "flatpak"))
-))]
+#[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
 mod badge_pixels;
 mod block_sender;
 mod browser;
@@ -1908,8 +1904,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             }
         }
     };
-    // Set up by the process that owns the profile, before any window: Windows
-    // takes the app's identity before the first one, and macOS needs the
+    // Set up by the process that owns the profile, before any window: macOS needs the
     // notification delegate before the application finishes launching, so a
     // click that launched it reaches the app.
     #[cfg(desktop)]

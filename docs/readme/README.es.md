@@ -25,7 +25,7 @@
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="Lenguaje: Rust 1.95+"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Plataformas: Windows, macOS, Linux, Android, iOS">
+    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Plataformas: macOS, Linux, Android, iOS">
   </p>
 </div>
 
@@ -71,17 +71,13 @@ entrada abierta y un boletín HTML en pantalla, 60 segundos después de abrir la
 aplicación y con el renderizador por CPU, que es el predeterminado. Cada rango
 abarca dos mediciones, y cada porcentaje indica cuánta más memoria usa una
 aplicación que Flectar Mail, comparando la media de esas mediciones. Se cuentan
-todos los procesos que inicia cada aplicación. La memoria privada es lo que el
-Administrador de tareas de Windows muestra como **Memoria**. En Windows, con 7
-cuentas reales y unos 69.000 mensajes sin leer, el Administrador de tareas
-mostró 37,8 MiB con la ventana abierta y 4,2 MiB al cerrarla a la bandeja del
-sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../performance.md).
+todos los procesos que inicia cada aplicación. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../performance.md).
 
 ### Comparación con otros clientes
 
 | Cliente de correo | Interfaz | Renderiza el correo con | Plataformas |
 | --- | --- | --- | --- |
-| **Flectar Mail** | Aplicación nativa en Rust | Blitz, un renderizador HTML/CSS en Rust; sin WebView | Windows, macOS, Linux, Android, iOS (mediante sideloading) |
+| **Flectar Mail** | Aplicación nativa en Rust | Blitz, un renderizador HTML/CSS en Rust; sin WebView | macOS, Linux, Android, iOS (mediante sideloading) |
 | Thunderbird | Aplicación de escritorio basada en Gecko | Gecko | Windows, macOS, Linux, Android |
 | Outlook para Windows | Aplicación de Windows con interfaz web | Microsoft Edge WebView2 | Windows |
 | Spark | Aplicación Electron | Chromium | macOS, Windows, iOS, Android |
@@ -220,7 +216,6 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
   <tbody>
     <tr>
       <th width="50%">macOS</th>
-      <th width="50%">Windows</th>
     </tr>
     <tr>
       <td width="50%">
@@ -228,13 +223,6 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Ventana sin marco de Flectar Mail en macOS" width="100%">
-        </picture>
-      </td>
-      <td width="50%">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/windows-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/windows-light.png">
-          <img src="../../resources/screenshots/frameless/windows-light.png" alt="Ventana sin marco de Flectar Mail en Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -334,7 +322,6 @@ se publican en [GitHub Releases](https://github.com/flectar/mail/releases).
 | Plataforma | Descarga | Notas |
 | --- | --- | --- |
 | Linux x64 y arm64 | AppImage, `.deb` para Debian/Ubuntu, `.rpm` para Fedora/openSUSE/RHEL 10 o un paquete Flatpak | Necesita un llavero compatible con Secret Service. El Flatpak es una versión de prueba para instalar manualmente y todavía no está en Flathub. |
-| Windows x64 y arm64 | Instalador `.exe` o ZIP | Versiones de prueba sin firmar |
 | macOS 14+ (Apple silicon o Intel) | DMG o ZIP de la aplicación | Firma ad hoc, sin notarizar |
 | Android 8.0+ (arm64) | APK firmado | Las versiones de prueba y las estables comparten una misma identidad de aplicación. |
 | iOS 17+ (iPhone y iPad) | `.ipa` sin firmar | Se instala con AltStore, SideStore o Sideloadly usando tu ID de Apple. |

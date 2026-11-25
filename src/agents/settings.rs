@@ -755,9 +755,6 @@ fn shell_word(word: &str) -> String {
             .all(|c| c.is_ascii_alphanumeric() || "/._-=:@+,".contains(c));
     if plain {
         word.to_owned()
-    } else if cfg!(windows) {
-        // Windows paths can't hold quotes, so double quotes always do.
-        format!("\"{word}\"")
     } else {
         format!("'{}'", word.replace('\'', r"'\''"))
     }
@@ -832,16 +829,14 @@ mod tests {
     #[test]
     fn shell_words_and_toml_strings_survive_odd_paths() {
         assert_eq!(shell_word("/usr/bin/flectar-mail"), "/usr/bin/flectar-mail");
-        if !cfg!(windows) {
-            assert_eq!(
-                shell_word("/Applications/Flectar Mail.app/x"),
-                "'/Applications/Flectar Mail.app/x'"
-            );
-            assert_eq!(shell_word("it's"), r"'it'\''s'");
-        }
         assert_eq!(
-            toml_string(r#"C:\Program Files\Flectar "Mail"\flectar-mail.exe"#),
-            r#""C:\\Program Files\\Flectar \"Mail\"\\flectar-mail.exe""#
+            shell_word("/Applications/Flectar Mail.app/x"),
+            "'/Applications/Flectar Mail.app/x'"
+        );
+        assert_eq!(shell_word("it's"), r"'it'\''s'");
+        assert_eq!(
+            toml_string(r#"/opt/odd\dir/Flectar "Mail"/flectar-mail"#),
+            r#""/opt/odd\\dir/Flectar \"Mail\"/flectar-mail""#
         );
     }
 

@@ -41,7 +41,7 @@ pub use platform::{PlatformTrust, PlatformTrustError, use_platform_trust};
 
 /// The operating system's certificate verifier, which checks certificates the
 /// way the system's own mail and browser apps do: Security.framework and the
-/// Keychain on Apple platforms, the CryptoAPI chain engine on Windows, the
+/// Keychain on Apple platforms, the
 /// system CA bundle elsewhere, and on Android the TrustManager, through the
 /// checks the platform layer installs (`use_platform_trust`). Certificates
 /// installed by an administrator, a company network or antivirus software

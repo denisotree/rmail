@@ -1,15 +1,15 @@
 //! The operating system's request to reduce motion (#231). While the Reduce
-//! motion setting is System, `MotionSettings.system-reduced` follows Windows'
-//! animation effects, macOS' Reduce motion, the desktop portal's reduced
+//! motion setting is System, `MotionSettings.system-reduced` follows
+//! macOS' Reduce motion, the desktop portal's reduced
 //! motion or GNOME's animations switch on Linux, Android's Remove animations,
 //! and iOS' Reduce Motion.
 
 use crate::{AppWindow, MotionSettings};
 use slint::ComponentHandle;
-#[cfg(any(target_os = "windows", mobile))]
+#[cfg(mobile)]
 use std::cell::RefCell;
 
-#[cfg(any(target_os = "windows", mobile))]
+#[cfg(mobile)]
 thread_local! {
     /// The window to update when the system reports a change later.
     static APP: RefCell<Option<slint::Weak<AppWindow>>> = const { RefCell::new(None) };
@@ -17,7 +17,7 @@ thread_local! {
 
 /// Read the system setting now and follow its changes.
 pub(crate) fn watch(app: &AppWindow, runtime: &tokio::runtime::Handle) {
-    #[cfg(any(target_os = "windows", mobile))]
+    #[cfg(mobile)]
     {
         APP.with_borrow_mut(|weak| *weak = Some(app.as_weak()));
         publish(app, system_reduced());
@@ -38,18 +38,13 @@ fn publish(app: &AppWindow, reduced: bool) {
     app.global::<MotionSettings>().set_system_reduced(reduced);
 }
 
-#[cfg(target_os = "windows")]
-fn system_reduced() -> bool {
-    windows::reduced()
-}
-
 #[cfg(mobile)]
 fn system_reduced() -> bool {
     crate::platform::reduce_motion()
 }
 
 /// Read the setting again and update the interface. UI thread only.
-#[cfg(any(target_os = "windows", mobile))]
+#[cfg(mobile)]
 fn refresh() {
     let app = APP.with_borrow(|weak| weak.as_ref().and_then(slint::Weak::upgrade));
     if let Some(app) = app {
@@ -61,41 +56,11 @@ fn refresh() {
     }
 }
 
-/// Windows tells every top-level window when its animation setting changes,
-/// and the main window's subclass passes that on.
-#[cfg(target_os = "windows")]
-pub(crate) fn system_changed() {
-    // The window procedure is mid-dispatch, so update the interface after it.
-    slint::Timer::single_shot(std::time::Duration::ZERO, refresh);
-}
-
 /// The phone reported a change, or the app came back to the front, where the
 /// user may have changed it in the system settings. Any thread may call it.
 #[cfg(mobile)]
 pub(crate) fn system_changed() {
     let _ = slint::invoke_from_event_loop(refresh);
-}
-
-#[cfg(target_os = "windows")]
-mod windows {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
-    };
-
-    /// Settings > Accessibility > Visual effects > Animation effects is off.
-    pub(super) fn reduced() -> bool {
-        let mut animations: i32 = 1;
-        // SAFETY: SPI_GETCLIENTAREAANIMATION writes a BOOL through the pointer.
-        let read = unsafe {
-            SystemParametersInfoW(
-                SPI_GETCLIENTAREAANIMATION,
-                0,
-                (&mut animations as *mut i32).cast(),
-                0,
-            )
-        };
-        read != 0 && animations == 0
-    }
 }
 
 #[cfg(target_os = "macos")]

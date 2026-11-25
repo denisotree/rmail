@@ -2,9 +2,7 @@
 //! when close to expiry. Refresh tokens live in the keyring; access tokens are
 //! cached in memory only. They are deliberately NOT written to the keyring:
 //! nothing ever reads them back (a restart just refreshes from the refresh
-//! token), and a Microsoft access-token JWT is large enough to blow past the
-//! Windows Credential Manager blob limit (~2560 bytes), which failed the whole
-//! store with a "secure storage error" and left the account uncredentialed.
+//! token), and an access-token JWT can be large for a keyring entry.
 
 use crate::accounts::credentials::{self, CredentialStoreHandle, Slot};
 use crate::error::{CoreError, Result};

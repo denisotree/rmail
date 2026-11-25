@@ -25,7 +25,7 @@
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="Язык: Rust 1.95+"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Платформы: Windows, macOS, Linux, Android, iOS">
+    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Платформы: macOS, Linux, Android, iOS">
   </p>
 </div>
 
@@ -54,23 +54,13 @@ Flectar Mail — лёгкое нативное приложение для по�
 
 ## ⚡ Производительность
 
-| В простое, один и тот же почтовый ящик | Приватная память | С учётом кода и библиотек (PSS) | Отображение писем |
-| --- | ---: | ---: | --- |
-| **Flectar Mail** | **19,6 – 19,8 МиБ** | **101,6 – 101,8 МиБ** | Blitz |
-| Geary 46 | 126,1 – 126,2 МиБ (+540%) | 309,6 – 311,4 МиБ (+205%) | WebKitGTK |
-| Evolution 3.56 | 191,0 – 192,2 МиБ (+873%) | 395,0 – 395,9 МиБ (+289%) | WebKitGTK |
-| Thunderbird 159 | 244,1 – 248,1 МиБ (+1149%) | 424,4 – 427,1 МиБ (+318%) | Gecko |
-| Betterbird 153 | 243,9 – 247,8 МиБ (+1148%) | 411,9 – 419,7 МиБ (+309%) | Gecko |
-| Mailspring 1.26 | 311,4 – 314,9 МиБ (+1490%) | 551,1 – 551,7 МиБ (+442%) | Chromium |
-| Aerion 0.3.6 | 421,9 – 437,3 МиБ (+2081%) | 660,4 – 678,0 МиБ (+558%) | WebKitGTK |
-
-Измерения проведены в Linux через 60 секунд после запуска: один аккаунт IMAP (860 писем), открыты папка входящих и HTML-рассылка, используется рендерер CPU по умолчанию. Каждый диапазон охватывает два замера, а процент показывает, на сколько больше памяти приложение использует по сравнению с Flectar Mail, по средним значениям этих замеров. Учтены все процессы, которые запускает каждое приложение. Приватная память — это значение, которое диспетчер задач Windows показывает в столбце **Память**. В Windows с 7 реальными аккаунтами и примерно 69 000 непрочитанных писем диспетчер задач показал 37,8 МиБ при открытом окне и 4,2 МиБ после закрытия в системный трей. Подробнее о том, [как мы измеряем память и как проверить результаты самостоятельно](../performance.md).
+| В простое, один и тот же почтовый ящик | Подробнее о том, [как мы измеряем память и как проверить результаты самостоятельно](../performance.md).
 
 ### Сравнение с другими клиентами
 
 | Почтовый клиент | Интерфейс | Отображение писем | Платформы |
 | --- | --- | --- | --- |
-| **Flectar Mail** | Нативное приложение на Rust | Blitz, движок HTML/CSS на Rust; без WebView | Windows, macOS, Linux, Android, iOS (сторонняя установка) |
+| **Flectar Mail** | Нативное приложение на Rust | Blitz, движок HTML/CSS на Rust; без WebView | macOS, Linux, Android, iOS (сторонняя установка) |
 | Thunderbird | Настольное приложение на основе Gecko | Gecko | Windows, macOS, Linux, Android |
 | Outlook для Windows | Приложение Windows с веб-интерфейсом | Microsoft Edge WebView2 | Windows |
 | Spark | Приложение на Electron | Chromium | macOS, Windows, iOS, Android |
@@ -209,7 +199,6 @@ Flectar Mail — лёгкое нативное приложение для по�
   <tbody>
     <tr>
       <th width="50%">macOS</th>
-      <th width="50%">Windows</th>
     </tr>
     <tr>
       <td width="50%">
@@ -217,13 +206,6 @@ Flectar Mail — лёгкое нативное приложение для по�
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
           <img src="../../resources/screenshots/frameless/macos-light.png" alt="Окно Flectar Mail без рамки в macOS" width="100%">
-        </picture>
-      </td>
-      <td width="50%">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/windows-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/windows-light.png">
-          <img src="../../resources/screenshots/frameless/windows-light.png" alt="Окно Flectar Mail без рамки в Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -310,7 +292,6 @@ Flectar Mail находится в разработке и пока не явл�
 | Платформа | Загрузка | Примечания |
 | --- | --- | --- |
 | Linux x64 и arm64 | AppImage, `.deb` для Debian/Ubuntu, `.rpm` для Fedora/openSUSE/RHEL 10 или пакет Flatpak | Нужно хранилище ключей с поддержкой Secret Service. Пакет Flatpak — предварительная версия для ручной установки; во Flathub его пока нет. |
-| Windows x64 и arm64 | Установщик `.exe` или ZIP | Предварительные сборки без подписи |
 | macOS 14+ (Apple silicon или Intel) | DMG или ZIP приложения | Подпись ad hoc, без нотарификации |
 | Android 8.0+ (arm64) | Подписанный APK | Предварительные и стабильные выпуски используют одну идентичность приложения. |
 | iOS 17+ (iPhone и iPad) | Неподписанный `.ipa` | Устанавливается через AltStore, SideStore или Sideloadly с вашим Apple ID. |

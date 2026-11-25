@@ -1192,7 +1192,7 @@ const MONOSPACE_FONTS: [&str; 9] = [
 ];
 
 /// Points the serif and monospace families at the first of their fonts installed. cosmic-text
-/// picks fonts of some Linux systems, which Windows and macOS don't have, and a family without
+/// picks fonts of some Linux systems, which macOS doesn't have, and a family without
 /// its font falls back to another kind of type.
 fn choose_generic_families(db: &mut cosmic_text::fontdb::Database) {
     let installed = |fonts: &[&'static str]| {

@@ -127,7 +127,7 @@ impl ProfileFiles for DirectoryFiles {
 
     fn relative_of(&self, absolute: &str) -> Option<String> {
         // Compare text first: resolving an arbitrary recorded path could reach
-        // a network share (and send Windows credentials) or a dead mount.
+        // a network share (and send credentials) or a dead mount.
         let path = Path::new(absolute);
         let relative = [&self.chosen, &self.root]
             .into_iter()
@@ -246,7 +246,7 @@ pub fn read_profile_dir(directory: &Path) -> Result<ImportInventory, SourceError
             .or_else(|| (profiles.len() == 1).then(|| &profiles[0]));
         match chosen {
             // This folder may come from anywhere. Opening a network path it
-            // names would make Windows send the user's credentials there.
+            // names would send the user's credentials there.
             Some(profile) if !is_local(&profile.path) => {
                 return Err(SourceError::NetworkProfile);
             }
@@ -843,9 +843,7 @@ pub struct DetectedProfile {
 #[cfg(desktop)]
 pub fn discover_profiles() -> Vec<DetectedProfile> {
     let mut roots = Vec::new();
-    if cfg!(target_os = "windows") {
-        roots.extend(dirs::config_dir().map(|dir| dir.join("Thunderbird")));
-    } else if cfg!(target_os = "macos") {
+    if cfg!(target_os = "macos") {
         roots.extend(dirs::home_dir().map(|home| home.join("Library/Thunderbird")));
     } else if let Some(home) = dirs::home_dir() {
         roots.push(home.join(".thunderbird"));
@@ -959,8 +957,8 @@ fn parse_profiles_ini(root: &Path, text: &str) -> Vec<DetectedProfile> {
     profiles
 }
 
-/// Whether opening `path` stays on this computer. Windows connects to a
-/// network share or device path, sending the user's credentials.
+/// Whether opening `path` stays on this computer. Only a drive-letter path
+/// does; a network share or device path would send the user's credentials.
 fn is_local(path: &Path) -> bool {
     match path.components().next() {
         Some(Component::Prefix(prefix)) => matches!(
@@ -976,11 +974,7 @@ mod tests {
     use super::*;
 
     /// An absolute path on the platform running the test.
-    const OLD: &str = if cfg!(windows) {
-        r"C:\srv\old"
-    } else {
-        "/srv/old"
-    };
+    const OLD: &str = "/srv/old";
 
     #[test]
     fn profiles_ini_prefers_the_installation_default() {
@@ -1029,21 +1023,6 @@ mod tests {
                 .collect::<Vec<_>>(),
             [("work", false), ("main", true)]
         );
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn network_locations_are_not_local() {
-        for path in [
-            r"\\server\share\p",
-            r"\\?\UNC\server\share\p",
-            r"\\.\pipe\p",
-        ] {
-            assert!(!is_local(Path::new(path)), "{path}");
-        }
-        for path in [r"C:\Users\me\p", r"\\?\C:\Users\me\p"] {
-            assert!(is_local(Path::new(path)), "{path}");
-        }
     }
 
     #[test]

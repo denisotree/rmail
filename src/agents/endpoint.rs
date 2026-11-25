@@ -1,7 +1,6 @@
 //! The local endpoint the bridge reaches the running app on. A Unix socket in
-//! a directory only this user can enter, or on Windows a named pipe only this
-//! user can open. Each side also checks that the other runs as this user, so
-//! neither talks to another user's process.
+//! a directory only this user can enter. Each side also checks that the other
+//! runs as this user, so neither talks to another user's process.
 
 use std::path::Path;
 
@@ -16,25 +15,6 @@ fn endpoint_name(data_dir: &Path) -> String {
 
 #[cfg(unix)]
 pub(crate) use unix::{Listener, connect};
-#[cfg(windows)]
-pub(crate) use windows::{Listener, connect};
-
-/// Hands over the pipe instance `waiting` once a client has `connected` to
-/// it, with a new instance from `create` waiting in its place first, so the
-/// pipe name never disappears while the app listens. An instance whose
-/// client left before the app took it can't take another client, so it's
-/// replaced as well, and the error goes back: the next call waits on the new
-/// instance. Kept apart from the pipes so it can be tested anywhere.
-#[cfg(any(windows, test))]
-fn hand_over<P>(
-    waiting: &mut P,
-    connected: std::io::Result<()>,
-    create: impl FnOnce() -> std::io::Result<P>,
-) -> std::io::Result<P> {
-    let next = create()?;
-    let taken = std::mem::replace(waiting, next);
-    connected.map(|()| taken)
-}
 
 #[cfg(unix)]
 mod unix {
@@ -221,130 +201,5 @@ mod unix {
             drop(listener);
             assert!(!path.exists());
         }
-    }
-}
-
-#[cfg(windows)]
-mod windows {
-    use super::endpoint_name;
-    use crate::platform::windows_security::{Peer, pipe_server};
-    use std::{io, path::Path, time::Duration};
-    use tokio::net::windows::named_pipe::{
-        ClientOptions, NamedPipeClient, NamedPipeServer, ServerOptions,
-    };
-    use windows_sys::Win32::Foundation::ERROR_PIPE_BUSY;
-
-    /// How long the bridge waits while every pipe instance is busy.
-    const BUSY_ATTEMPTS: u32 = 40;
-    const BUSY_RETRY: Duration = Duration::from_millis(50);
-
-    fn pipe_name(data_dir: &Path) -> String {
-        format!(r"\\.\pipe\{}", endpoint_name(data_dir))
-    }
-
-    pub(crate) struct Listener {
-        name: String,
-        security: crate::platform::windows_security::CurrentUserOnly,
-        next: tokio::sync::Mutex<NamedPipeServer>,
-    }
-
-    impl Listener {
-        pub(crate) fn bind(data_dir: &Path) -> io::Result<Self> {
-            let name = pipe_name(data_dir);
-            let security = crate::platform::windows_security::CurrentUserOnly::new()?;
-            let first = create(&name, &security, true)?;
-            Ok(Self {
-                name,
-                security,
-                next: tokio::sync::Mutex::new(first),
-            })
-        }
-
-        /// The next connection. Only this user can open the pipe.
-        pub(crate) async fn accept(&self) -> io::Result<NamedPipeServer> {
-            let mut waiting = self.next.lock().await;
-            // A client that closes its end before this connects leaves the
-            // instance unable to take another, and every later client would
-            // find the pipe busy, so a failed instance is replaced too.
-            let connected = waiting.connect().await;
-            super::hand_over(&mut *waiting, connected, || {
-                create(&self.name, &self.security, false)
-            })
-        }
-    }
-
-    fn create(
-        name: &str,
-        security: &crate::platform::windows_security::CurrentUserOnly,
-        first: bool,
-    ) -> io::Result<NamedPipeServer> {
-        let mut attributes = security.attributes();
-        // SAFETY: `attributes` points at a security descriptor that `security`
-        // keeps alive for this call.
-        unsafe {
-            ServerOptions::new()
-                .first_pipe_instance(first)
-                .reject_remote_clients(true)
-                .create_with_security_attributes_raw(name, (&raw mut attributes).cast())
-        }
-    }
-
-    /// Reaches the running app's pipe and checks that the app runs as this
-    /// user. `NotFound` when nothing listens.
-    pub(crate) async fn connect(data_dir: &Path) -> io::Result<NamedPipeClient> {
-        let name = pipe_name(data_dir);
-        let mut attempt = 0;
-        let client = loop {
-            match ClientOptions::new().open(&name) {
-                Ok(client) => break client,
-                Err(error)
-                    if attempt + 1 < BUSY_ATTEMPTS
-                        && error.raw_os_error() == Some(ERROR_PIPE_BUSY as i32) =>
-                {
-                    attempt += 1;
-                    tokio::time::sleep(BUSY_RETRY).await;
-                }
-                Err(error) => return Err(error),
-            }
-        };
-        pipe_server(&client, Peer::SameUser)?;
-        Ok(client)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io;
-
-    #[test]
-    fn a_client_that_leaves_early_never_keeps_the_next_one_out() {
-        // Pipe instances, numbered as they're made. The first one waits.
-        let mut made = 1;
-        let mut waiting = 1;
-        let mut create = || {
-            made += 1;
-            Ok(made)
-        };
-        // A client left before the app took it, so its instance can't take
-        // another. A new one waits in its place.
-        let left = hand_over(
-            &mut waiting,
-            Err(io::ErrorKind::BrokenPipe.into()),
-            &mut create,
-        );
-        assert!(left.is_err());
-        assert_eq!(waiting, 2);
-        // The next client connects to that one and is handed over, with
-        // another instance waiting for the one after.
-        assert_eq!(hand_over(&mut waiting, Ok(()), &mut create).unwrap(), 2);
-        assert_eq!(waiting, 3);
-        // Without a new instance, the connected one stays, for the next call
-        // to hand over.
-        let failed = hand_over(&mut waiting, Ok(()), || {
-            Err::<i32, _>(io::Error::other("out of pipes"))
-        });
-        assert!(failed.is_err());
-        assert_eq!(waiting, 3);
     }
 }

@@ -3,7 +3,7 @@
 //! library on first preview and return one bounded RGBA page.
 //! No PDF scripts, links, forms actions, or document attachments are executed.
 //! The desktop renderer runs in a sandbox, built from Landlock and seccomp on
-//! Linux, Apple's sandbox on macOS and an AppContainer on Windows.
+//! Linux and Apple's sandbox on macOS.
 #[cfg(desktop)]
 use std::sync::Arc;
 
@@ -44,7 +44,6 @@ pub(crate) async fn render(data: Arc<Vec<u8>>, index: u32, zoom: u32) -> Result<
     }
     // Do not pass credentials, profile paths, PATH or dynamic-loader
     // overrides to PDFium.
-    #[cfg(not(target_os = "windows"))]
     let mut child = tokio::process::Command::new(&executable)
         .arg(WORKER)
         .env_clear()
@@ -54,14 +53,6 @@ pub(crate) async fn render(data: Arc<Vec<u8>>, index: u32, zoom: u32) -> Result<
         .kill_on_drop(true)
         .spawn()
         .map_err(|e| e.to_string())?;
-    // Without its sandbox the worker doesn't start at all.
-    #[cfg(target_os = "windows")]
-    let mut child = windows_worker::Worker::spawn(&executable, &[&executable, &library], WORKER)
-        .map_err(|error| {
-            tracing::warn!(%error, "Could not start the sandboxed PDF renderer");
-            "Unable to preview this PDF safely on this device. Download it to view locally."
-                .to_string()
-        })?;
     let work = async {
         let mut input = child.stdin.take().ok_or("Missing PDF input pipe")?;
         input
@@ -116,9 +107,6 @@ pub(crate) async fn render(data: Arc<Vec<u8>>, index: u32, zoom: u32) -> Result<
 #[cfg(any(test, mobile))]
 #[path = "pdf_preview_mobile.rs"]
 mod mobile;
-#[cfg(target_os = "windows")]
-#[path = "pdf_preview_windows.rs"]
-mod windows_worker;
 #[cfg(mobile)]
 pub use mobile::cancel_active;
 #[cfg(mobile)]

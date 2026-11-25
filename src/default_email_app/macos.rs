@@ -39,7 +39,6 @@ pub(super) fn state() -> io::Result<State> {
         } else {
             Status::NotDefault
         },
-        removable: false,
     })
 }
 
@@ -76,8 +75,4 @@ pub(super) fn make_default(done: Done) {
             ns_string!("mailto"),
             Some(&finished),
         );
-}
-
-pub(super) fn remove() -> io::Result<()> {
-    Ok(())
 }

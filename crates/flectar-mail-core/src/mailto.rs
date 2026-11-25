@@ -21,8 +21,8 @@ use mail_parser::{HeaderValue, MessageParser};
 use percent_encoding::percent_decode_str;
 use std::collections::HashSet;
 
-/// Longer links are refused rather than cut. Command lines stop at 32 KiB on
-/// Windows and 128 KiB per argument on Linux; this leaves room for pasted
+/// Longer links are refused rather than cut. Command lines stop at 128 KiB per
+/// argument on Linux; this leaves room for pasted
 /// bodies while bounding what a page can make the composer load.
 pub const MAX_URI_BYTES: usize = 1024 * 1024;
 

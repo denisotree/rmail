@@ -6,7 +6,7 @@ import { TypeScale } from "typography.slint";
 // the window controls in the application's own top toolbars; each platform
 // keeps its native window-manager behavior.
 export global WindowChrome {
-    // "windows" | "macos" | "linux"; empty where the platform always owns the
+    // "macos" | "linux"; empty where the platform always owns the
     // window frame.
     in property <string> platform;
     // Saved preference ("system" | "integrated") and the frame in effect.
@@ -19,10 +19,6 @@ export global WindowChrome {
     in property <[string]> trailing-controls: ["minimize", "maximize", "close"];
     // Linux button style: "breeze" on KDE Plasma, "adwaita" elsewhere.
     in property <string> linux-style: "adwaita";
-    // Windows reports caption-button input as non-client messages, so Rust
-    // forwards hover and press state for the drawn buttons.
-    in property <string> hovered-control;
-    in property <string> pressed-control;
     // Window geometry, kept current by AppWindow.
     in property <length> window-width;
     in property <bool> full-screen;
@@ -36,12 +32,9 @@ export global WindowChrome {
     // The controls share the top bar, or the toolbars' row: 64px on
     // desktop, 60px compact.
     out property <length> band-height: root.top-bar ? 44px : root.compact ? 60px : 64px;
-    out property <length> caption-button-width: 46px;
-    // Space toolbars leave free at the window's top corners. Windows uses
-    // full-height Fluent caption buttons; Linux uses 34px Adwaita targets with
-    // 3px spacing; macOS draws its traffic lights in a 28px title-bar area.
+    // Space toolbars leave free at the window's top corners. Linux uses
+    // 34px Adwaita targets with 3px spacing; macOS draws its traffic lights in a 28px title-bar area.
     out property <length> trailing-width: !root.controls-visible ? 0px
-        : root.platform == "windows" ? 3 * root.caption-button-width + 8px
         : root.platform == "linux" ? root.linux-cluster-width(root.trailing-controls.length)
         : 0px;
     // Leading controls sit in the window's top-left corner, above the
@@ -88,7 +81,7 @@ export global WindowChrome {
     // Title-bar gestures at window-relative logical coordinates: "double",
     // "middle", "secondary-press", "secondary-release".
     callback title-bar-gesture(string, length, length);
-    // Rust mirrors the control geometry for Windows non-client hit-testing.
+    // Rust mirrors the control geometry to place the native controls.
     callback geometry-changed();
 }
 
@@ -176,50 +169,6 @@ component WindowControlGlyph inherits Path {
     accessible-role: none;
 }
 
-// Windows 11 caption button: full-bleed 46px backplate, red close hover.
-component FluentCaptionButton inherits Rectangle {
-    in property <string> kind;
-    in property <bool> maximized;
-    in property <color> foreground;
-    private property <bool> hovered: WindowChrome.hovered-control == root.kind;
-    private property <bool> pressed: WindowChrome.pressed-control == root.kind;
-    private property <bool> close: root.kind == "close";
-
-    width: WindowChrome.caption-button-width;
-    background: root.close
-        ? (root.pressed ? #c42b1ce6 : root.hovered ? #c42b1c : #c42b1c00)
-        // Fluent SubtleFillColorTertiary and SubtleFillColorSecondary.
-        : root.pressed ? (AppTheme.dark ? #ffffff0a : #00000006)
-        : root.hovered ? (AppTheme.dark ? #ffffff0f : #00000009)
-        : transparent;
-    animate background {
-        duration: MotionSettings.enabled && !root.hovered ? 150ms : 0ms;
-        easing: ease-out;
-    }
-    accessible-role: button;
-    accessible-label: root.kind == "minimize" ? @tr("Minimize")
-        : root.kind == "close" ? @tr("Close")
-        : root.maximized ? @tr("Restore") : @tr("Maximize");
-    accessible-action-default => {
-        if root.kind == "minimize" { WindowChrome.minimize(); }
-        else if root.kind == "close" { WindowChrome.close(); }
-        else { WindowChrome.toggle-maximize(); }
-    }
-
-    WindowControlGlyph {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: 10px;
-        height: 10px;
-        fluent: true;
-        kind: root.kind;
-        maximized: root.maximized;
-        stroke: root.close && (root.hovered || root.pressed)
-            ? (root.pressed ? #ffffffb3 : white)
-            : root.foreground;
-    }
-}
-
 // Linux window control in a 34px target. Adwaita (GNOME and most GTK
 // desktops) always shows a tinted 24px circle; Breeze (KDE Plasma) shows a
 // bare glyph and fills the circle on hover, red for close.
@@ -292,18 +241,6 @@ export component WindowControls inherits Rectangle {
     // Native controls dim while the window is inactive.
     private property <float> content-opacity: WindowChrome.active ? 1 : 0.5;
     private property <color> glyph-color: root.foreground.with-alpha(root.content-opacity);
-
-    // Inactive windows dim the glyphs; hover and press stay at full strength.
-    if WindowChrome.platform == "windows" : HorizontalLayout {
-        x: parent.width - self.width;
-        y: 0px;
-        width: 3 * WindowChrome.caption-button-width;
-        height: WindowChrome.band-height;
-
-        FluentCaptionButton { kind: "minimize"; foreground: root.glyph-color; }
-        FluentCaptionButton { kind: "maximize"; maximized: root.maximized; foreground: root.glyph-color; }
-        FluentCaptionButton { kind: "close"; foreground: root.glyph-color; }
-    }
 
     if WindowChrome.platform == "linux" : HorizontalLayout {
         x: 8px;

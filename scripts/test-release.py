@@ -541,78 +541,6 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(exec_lines, [f'Exec="{installed}" %U', f'Exec="{installed}" mailto:'])
             self.assertIn("MimeType=x-scheme-handler/mailto;\n", desktop)
 
-    def test_windows_notifications_use_the_identity_the_app_knows(self):
-        # Clicks on toasts reach the app through the COM class each kind of
-        # copy registers, started with the argument the app recognizes, and
-        # the installed copy's Start menu shortcut names its app id.
-        root = SCRIPTS.parent
-        source = (root / "src/notifications/windows.rs").read_text()
-
-        def constant(name):
-            return re.search(rf'const {name}: &str = "([^"]+)"', source).group(1)
-
-        def class_id(name):
-            digits = re.search(rf"const {name}: GUID = GUID::from_u128\(0x([0-9A-F_]+)\)", source)
-            return digits.group(1).replace("_", "-")
-
-        argument = constant("ACTIVATION_ARGUMENT")
-        installed = class_id("INSTALLED_ACTIVATOR")
-        installer = (root / "platform/windows/installer.iss").read_text()
-        shortcut = next(line for line in installer.splitlines() if line.startswith('Name: "{userprograms}'))
-        self.assertIn(f'AppUserModelID: "{constant("INSTALLED_AUMID")}"', shortcut)
-        self.assertIn(f'AppUserModelToastActivatorCLSID: "{installed}"', shortcut)
-        self.assertIn(
-            rf'Subkey: "Software\Classes\CLSID\{{{{{installed}}}\LocalServer32"; ValueType: string; '
-            rf'ValueName: ""; ValueData: """{{app}}\flectar-mail.exe"" {argument}"',
-            installer,
-        )
-        manifest = ET.parse(root / "platform/windows/msix/AppxManifest.xml.in").getroot()
-        com = "{http://schemas.microsoft.com/appx/manifest/com/windows10}"
-        desktop = "{http://schemas.microsoft.com/appx/manifest/desktop/windows10}"
-        server = manifest.find(f".//{com}ExeServer")
-        activation = manifest.find(f".//{desktop}ToastNotificationActivation")
-        self.assertEqual(server.get("Arguments"), argument)
-        self.assertEqual(server.find(f"{com}Class").get("Id"), class_id("PACKAGED_ACTIVATOR"))
-        self.assertEqual(activation.get("ToastActivatorCLSID"), class_id("PACKAGED_ACTIVATOR"))
-        self.assertNotEqual(class_id("PACKAGED_ACTIVATOR"), installed)
-        self.assertNotEqual(class_id("PORTABLE_ACTIVATOR"), installed)
-
-    def test_windows_installer_registers_the_mail_link_handler_the_app_knows(self):
-        # The installer registers the installed copy; the app finds that
-        # registration, opens its Default apps page and writes the same
-        # layout for a portable copy.
-        root = SCRIPTS.parent
-        installer = (root / "platform/windows/installer.iss").read_text()
-        windows = (root / "src/default_email_app/windows.rs").read_text()
-        option = re.search(
-            r'MAILTO_OPTION: &str = "([^"]+)"', (root / "src/mailto_links.rs").read_text(),
-        ).group(1)
-        name, prog_id = re.search(
-            r'const INSTALLED: Registration = Registration \{\s*name: "([^"]+)",\s*prog_id: "([^"]+)"',
-            windows,
-        ).groups()
-        description = re.search(r'const DESCRIPTION: &str = "([^"]+)"', windows).group(1)
-        self.assertIn("\nChangesAssociations=yes\n", installer)
-        entries = {}
-        for line in installer.splitlines():
-            if not line.startswith("Root: HKA;"):
-                continue
-            fields = dict(
-                re.match(r'\s*(\w+): (?:"((?:[^"]|"")*)"|(\S+))', field).group(1, 2)
-                for field in line.split(";")[1:] if field.strip()
-            )
-            if "ValueName" in fields:
-                entries[(fields["Subkey"], fields["ValueName"])] = fields["ValueData"]
-        capabilities = rf"Software\Clients\Mail\{name}\Capabilities"
-        self.assertEqual(entries[(rf"Software\RegisteredApplications", name)], capabilities)
-        self.assertEqual(entries[(capabilities, "ApplicationName")], name)
-        self.assertEqual(entries[(capabilities, "ApplicationDescription")], description)
-        self.assertEqual(entries[(rf"{capabilities}\URLAssociations", "mailto")], prog_id)
-        self.assertEqual(
-            entries[(rf"Software\Classes\{prog_id}\shell\open\command", "")],
-            rf'""{{app}}\flectar-mail.exe"" {option} ""%1""',
-        )
-
     def test_linux_package_metadata(self):
         # Exercise the actual shell packagers and dpkg with a tiny existing ELF,
         # so shell expansion bugs cannot hide behind Python-only asset tests.
@@ -941,169 +869,6 @@ output.write_text(json.dumps({
             git(directory, "clone", "--quiet", "--depth=1", "--branch=main", root.as_uri(), str(shallow))
             with self.assertRaisesRegex(ValueError, "whole history"):
                 on_main(cwd=shallow)
-
-    def test_store_versions_order_like_android_version_codes(self):
-        versions = (
-            "0.1.0-alpha.8", "0.1.0-alpha.999", "0.1.0-beta.1", "0.1.0-beta.999",
-            "0.1.0-rc.1", "0.1.0-rc.999", "0.1.0", "0.1.1-alpha.1", "0.1.1",
-            "0.2.0-alpha.1", "0.99.99", "1.0.0-alpha.1", "20.99.99",
-        )
-        store = [tuple(map(int, metadata(version)["msix_version"].split("."))) for version in versions]
-        self.assertEqual(store, sorted(set(store)))
-        self.assertEqual(
-            sorted(versions, key=android_version_code),
-            sorted(versions, key=lambda version: tuple(map(int, metadata(version)["msix_version"].split(".")))),
-        )
-        # The Store reserves the last part and rejects a zero first part.
-        for parts in store:
-            self.assertEqual(len(parts), 4)
-            self.assertGreater(parts[0], 0)
-            self.assertEqual(parts[3], 0)
-            self.assertTrue(all(part <= 65535 for part in parts))
-        self.assertEqual(metadata("0.1.0-alpha.8")["msix_version"], "1.100.8.0")
-        self.assertEqual(metadata("0.1.0")["msix_version"], "1.100.9999.0")
-        for version in ("21.0.0", "0.100.0", "0.0.100", "0.1.0-alpha.1000"):
-            with self.subTest(version=version), self.assertRaises(ValueError):
-                metadata(version)
-
-    def test_store_package_layout_and_manifest(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            layout = root / "package/windows"
-            (layout / "LICENSES").mkdir(parents=True)
-            for name in ("flectar-mail.exe", "pdfium.dll", "LICENSE", "LICENSES/MIT.txt"):
-                (layout / name).write_text(name)
-            # Stand-ins for the Windows SDK tools record their arguments and
-            # keep what they would have packaged.
-            tools = root / "tools"
-            tools.mkdir()
-            calls = root / "calls.jsonl"
-            for name, body in (
-                ("makepri", """
-if sys.argv[1] == "createconfig":
-    path = Path(sys.argv[sys.argv.index("/cf") + 1])
-    path.write_text('<resources targetOsVersion="10.0.0" majorVersion="1"><index root="\\\\" startIndexAt="\\\\"/>'
-                    '<packaging><autoResourcePackage qualifier="Scale"/></packaging></resources>')
-else:
-    indexed = Path(sys.argv[sys.argv.index("/pr") + 1])
-    config = Path(sys.argv[sys.argv.index("/cf") + 1]).read_text()
-    Path(sys.argv[sys.argv.index("/of") + 1]).write_text(json.dumps({
-        "indexed": sorted(str(path.relative_to(indexed)) for path in indexed.rglob("*") if path.is_file()),
-        "config": config,
-    }))
-"""),
-                ("makeappx", """
-if sys.argv[1] == "pack":
-    source = Path(sys.argv[sys.argv.index("/d") + 1])
-    keep = Path(os.environ["KEEP"]) / Path(sys.argv[sys.argv.index("/p") + 1]).name
-    shutil.copytree(source, keep)
-    Path(sys.argv[sys.argv.index("/p") + 1]).write_text("msix")
-else:
-    source = Path(sys.argv[sys.argv.index("/d") + 1])
-    Path(sys.argv[sys.argv.index("/p") + 1]).write_text(json.dumps(sorted(path.name for path in source.iterdir())))
-"""),
-            ):
-                tool = tools / name
-                tool.write_text(
-                    "#!/usr/bin/env python3\n"
-                    "import json, os, shutil, sys\nfrom pathlib import Path\n"
-                    f"with open({str(calls)!r}, 'a') as output:\n"
-                    f"    output.write(json.dumps([{name!r}, *sys.argv[1:]]) + '\\n')\n" + body
-                )
-                tool.chmod(0o755)
-            keep = root / "kept"
-            keep.mkdir()
-            environment = {**os.environ, "MAKEAPPX": str(tools / "makeappx"),
-                           "MAKEPRI": str(tools / "makepri"), "KEEP": str(keep), "GITHUB_ACTIONS": ""}
-            build = [sys.executable, str(SCRIPTS / "build-msix.py")]
-            for arch in ("x64", "arm64"):
-                result = subprocess.run(
-                    [*build, "pack", "--arch", arch, "--version", "1.100.8.0", str(layout),
-                     str(root / f"out/flectar-mail-{arch}.msix")],
-                    env=environment, capture_output=True, text=True,
-                )
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("placeholder identity", result.stdout)
-                packaged = keep / f"flectar-mail-{arch}.msix"
-                self.assertEqual((packaged / "flectar-mail.exe").read_text(), "flectar-mail.exe")
-                self.assertTrue((packaged / "LICENSES/MIT.txt").is_file())
-                manifest = ET.parse(packaged / "AppxManifest.xml").getroot()
-                ns = {
-                    "m": "http://schemas.microsoft.com/appx/manifest/foundation/windows10",
-                    "uap": "http://schemas.microsoft.com/appx/manifest/uap/windows10",
-                    "uap3": "http://schemas.microsoft.com/appx/manifest/uap/windows10/3",
-                    "uap5": "http://schemas.microsoft.com/appx/manifest/uap/windows10/5",
-                }
-                identity = manifest.find("m:Identity", ns)
-                self.assertEqual(identity.get("Version"), "1.100.8.0")
-                self.assertEqual(identity.get("ProcessorArchitecture"), arch)
-                # Every logo the manifest names resolves to packaged variants.
-                visuals = manifest.find("m:Applications/m:Application/uap:VisualElements", ns)
-                logos = [manifest.find("m:Properties/m:Logo", ns).text,
-                         visuals.get("Square150x150Logo"), visuals.get("Square44x44Logo")]
-                for logo in logos:
-                    stem = Path(logo.replace("\\", "/"))
-                    variants = list((packaged / stem.parent).glob(f"{stem.stem}.*.png"))
-                    self.assertTrue(variants, logo)
-                # resources.pri indexes only the logos, without split resource packages.
-                pri = json.loads((packaged / "resources.pri").read_text())
-                self.assertTrue(pri["indexed"])
-                self.assertTrue(all(name.startswith("Assets/") for name in pri["indexed"]))
-                self.assertNotIn("packaging", pri["config"])
-                # Mail links arrive the way the app accepts them, as the
-                # whole command line after its option, with a packaged logo.
-                protocol = manifest.find(
-                    "m:Applications/m:Application/m:Extensions/uap3:Extension/uap3:Protocol", ns,
-                )
-                self.assertEqual(protocol.get("Name"), "mailto")
-                option, link = protocol.get("Parameters").split(" ")
-                self.assertIn(
-                    f'MAILTO_OPTION: &str = "{option}"',
-                    (SCRIPTS.parent / "src/mailto_links.rs").read_text(),
-                )
-                self.assertEqual(link, '"%1"')
-                logo = Path(protocol.find("uap:Logo", ns).text.replace("\\", "/"))
-                self.assertTrue(list((packaged / logo.parent).glob(f"{logo.stem}.*.png")), logo)
-            # The startup task is the one the app enables, and its launch
-            # starts in the background like the other sign-in entries.
-            autostart = (SCRIPTS.parent / "src/autostart.rs").read_text()
-            extension = manifest.find("m:Applications/m:Application/m:Extensions/uap5:Extension", ns)
-            self.assertEqual(extension.get("Category"), "windows.startupTask")
-            self.assertEqual(extension.get("Executable"), "flectar-mail.exe")
-            task = extension.find("uap5:StartupTask", ns).get("TaskId")
-            self.assertIn(f'h!("{task}")', autostart)
-            parameters = extension.get("{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}Parameters")
-            self.assertIn(f'BACKGROUND_ARGUMENT: &str = "{parameters}"', autostart)
-
-            result = subprocess.run(
-                [*build, "bundle", "--version", "1.100.8.0", str(root / "out/flectar-mail.msixbundle"),
-                 str(root / "out/flectar-mail-x64.msix"), str(root / "out/flectar-mail-arm64.msix")],
-                env=environment, capture_output=True, text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(json.loads((root / "out/flectar-mail.msixbundle").read_text()),
-                             ["flectar-mail-arm64.msix", "flectar-mail-x64.msix"])
-            bundled = [json.loads(line) for line in calls.read_text().splitlines()][-1]
-            self.assertEqual(bundled[:5], ["makeappx", "bundle", "/o", "/bv", "1.100.8.0"])
-
-            # The Store rejects a zero first part, a nonzero last part and parts over 65535.
-            for version in ("0.100.8.0", "1.100.8.1", "1.70000.8.0", "1.100.8"):
-                with self.subTest(version=version):
-                    result = subprocess.run(
-                        [*build, "pack", "--arch", "x64", "--version", version, str(layout),
-                         str(root / "out/rejected.msix")],
-                        env=environment, capture_output=True, text=True,
-                    )
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Major.Minor.Build.0", result.stderr)
-            (layout / "pdfium.dll").unlink()
-            result = subprocess.run(
-                [*build, "pack", "--arch", "x64", "--version", "1.100.8.0", str(layout),
-                 str(root / "out/incomplete.msix")],
-                env=environment, capture_output=True, text=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("pdfium.dll is missing", result.stderr)
 
     def test_ios_app_packages_into_an_unsigned_ipa(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1449,10 +1214,6 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 "flectar-mail-rpm-arm64/flectar-mail.rpm",
                 "flectar-mail-flatpak-x64/flectar-mail.flatpak",
                 "flectar-mail-flatpak-arm64/flectar-mail.flatpak",
-                "flectar-mail-windows-x64/flectar-mail-windows-x64.zip",
-                "flectar-mail-windows-x64/flectar-mail-windows-x64-setup.exe",
-                "flectar-mail-windows-arm64/flectar-mail-windows-arm64.zip",
-                "flectar-mail-windows-arm64/flectar-mail-windows-arm64-setup.exe",
                 "flectar-mail-macos-arm64/flectar-mail-macos-arm64.zip",
                 "flectar-mail-macos-arm64/flectar-mail-macos-arm64.dmg",
                 "flectar-mail-macos-x64/flectar-mail-macos-x64.zip",
@@ -1469,7 +1230,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             (source / "flectar-mail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
             prepare(source, dist, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
-            self.assertEqual(len(list(dist.iterdir())), 20)
+            self.assertEqual(len(list(dist.iterdir())), 16)
             self.assertTrue((dist / "flectar-mail-0.1.0-beta.1-android-arm64.apk").is_file())
             self.assertEqual((dist / ios_release.ipa_name("0.1.0-beta.1")).read_bytes(), ipa.read_bytes())
             # The AltStore source describes the staged IPA and is checksummed
@@ -1488,8 +1249,6 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 # GitHub must not rewrite a download name after we checksum it.
                 ("flectar-mail_0.1.0.beta.1_amd64.deb", names[1]),
                 ("flectar-mail_0.1.0.beta.1_arm64.deb", names[3]),
-                ("flectar-mail-0.1.0-beta.1-windows-arm64.zip", names[10]),
-                ("flectar-mail-0.1.0-beta.1-windows-arm64-setup.exe", names[11]),
             ):
                 self.assertEqual((dist / download).read_bytes(), name.encode())
             for path in dist.iterdir():
@@ -1535,7 +1294,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.write_ios_ipa(source / "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa", "0.1.0")
             stable_dist = root / "stable"
             prepare(source, stable_dist, "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
-            self.assertEqual(len(list(stable_dist.iterdir())), 20)
+            self.assertEqual(len(list(stable_dist.iterdir())), 16)
             self.assertTrue((stable_dist / "flectar-mail_0.1.0_amd64.deb").is_file())
             self.assertTrue((stable_dist / "flectar-mail_0.1.0_arm64.deb").is_file())
             self.assertTrue((stable_dist / "flectar-mail-0.1.0-android-arm64.apk").is_file())
@@ -1549,7 +1308,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("does not receive Flathub updates", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("build-provenance attestations", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Apple silicon and Intel", release_assets.release_notes("0.1.0-beta.1"))
-        self.assertIn("Linux and Windows on x64 and arm64", release_assets.release_notes("0.1.0-beta.1"))
+        self.assertIn("Linux on x64 and arm64", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("-linux-arm64.rpm", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Sideload it with AltStore", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn(ios_release.source_address("flectar/mail"), release_assets.release_notes("0.1.0-beta.1"))

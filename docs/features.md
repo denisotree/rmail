@@ -219,7 +219,7 @@ On a metered connection, such as mobile data or a hotspot, downloading ahead of
 time can wait. With **Pause downloads** on in Settings → Network, accounts
 still check for new mail, and messages and attachments download when you open
 them until the connection isn't metered anymore. Each device keeps its own
-choice. Windows tells from the connection's data plan, macOS and iOS from
+choice. macOS and iOS tell from
 cellular data, a hotspot or Low Data Mode, Android from mobile data or a
 network marked as metered, and Linux from the desktop portal or NetworkManager.
 
@@ -360,7 +360,7 @@ Settings → General, or **Keep running in the background** in the Flatpak.
 
 macOS asks for permission the first time Flectar Mail has a notification to
 show. If notifications are turned off for Flectar Mail in the system's settings,
-Settings → Notifications says so, and on Windows and macOS its **Open system
+Settings → Notifications says so, and on macOS its **Open system
 settings** button goes straight there. On Linux, the desktop's notification
 server shows them, or the notification portal in the Flatpak, where the desktop
 also decides whether they play a sound.
@@ -388,10 +388,9 @@ same mail as notifications: Important mail, or every message with **All new
 mail**. The number stays until the mail is read, here or on another device;
 turn it off with **Unread count on the app icon** in Settings → Notifications.
 macOS shows it on the Dock and iOS on the Home Screen icon when badges are
-allowed for Flectar Mail in its notification settings, Windows on the taskbar
-button, and Linux on docks that show counts, such as KDE Plasma's, Ubuntu Dock
+allowed for Flectar Mail in its notification settings, and Linux on docks that show counts, such as KDE Plasma's, Ubuntu Dock
 and Dash to Dock, elementary OS's and Plank. With **Keep running in system
-tray** on, the tray icon shows the count too on Windows and Linux, so it stays
+tray** on, the tray icon shows the count too on Linux, so it stays
 in sight while the window is closed. Pointing at the tray icon shows the number
 as well, except in GNOME, whose top bar has no tooltips.
 
@@ -426,9 +425,8 @@ Choose the workspace that fits the way you handle email. Keep the detailed
 three-pane layout, switch to a streamlined minimal view, choose a light or dark
 theme, select a built-in color palette or create a custom one, and show or hide
 sender avatars. You can also give the app icon a different color: on the
-taskbar or Dock, in the system tray, in the Linux app launcher, and on Android
-and iOS home screens. On Windows, Flectar Mail's Start menu shortcut, taskbar
-pins and desktop shortcuts change color with it.
+Dock, in the system tray, in the Linux app launcher, and on Android
+and iOS home screens.
 
 The full workspace keeps your folders, message list, and selected email visible
 together. The minimal layout reduces visual noise and gives each part of your
@@ -446,7 +444,7 @@ address** or **Copy name and email address**, and click the sender to see whom
 the message went to, where every address can be selected and copied too.
 
 Turn on **Reduce motion** in Settings → General → Interface, or leave it on
-System to follow Animation effects on Windows, Reduce motion on macOS and iOS,
+System to follow Reduce motion on macOS and iOS,
 the desktop's reduced motion setting on Linux, or Remove animations on Android.
 Panels, rows and dialogs then appear at once instead of sliding or growing, and
 only fades remain.
@@ -466,7 +464,7 @@ account beside the time.
 Flectar Mail replaces the system title bar with window controls in the toolbar
 by default; turn off **Frameless window** in Settings → General → Interface to
 bring the system title bar back. Each platform keeps its own behavior: macOS
-keeps the native traffic lights, Windows keeps Snap Layouts and the system menu,
+keeps the native traffic lights,
 and Linux follows the button order and title-bar actions configured for GNOME or
 KDE.
 
@@ -653,7 +651,7 @@ upload back, and a draft keeps its links.
 
 ## Spell check
 
-Flectar Mail underlines misspelled words as you write. On Windows, macOS, iOS
+Flectar Mail underlines misspelled words as you write. On macOS, iOS
 and Android it uses the system's own spell checker, and on Linux the Hunspell
 dictionaries installed on your system, the ones other apps there use too.
 Right-click an underlined word for corrections, **Add to dictionary**, or
@@ -666,7 +664,7 @@ underlined once you move past it, and quoted text, code and the signature the
 composer added aren't checked. Turn spell checking off with **Check spelling**
 in Settings → General, which also says when there's nothing to check with.
 
-On Windows and Linux, the **Spelling** submenu also chooses your languages.
+On Linux, the **Spelling** submenu also chooses your languages.
 Flectar Mail starts with the display language you chose in Settings, if any,
 and the languages your system is set to, and a word passes when any of the
 chosen languages has it, so mail in two languages needs no switching. On iOS it
@@ -677,18 +675,16 @@ Keyboard, Text Input. On Android, the spell checker chosen in Android's
 settings checks, usually the keyboard's, in the language set there.
 
 Words you add go where the system keeps them, so other apps share them. On
-Windows that's the list in Windows Settings, and on macOS the dictionary
-**Learn Spelling** adds to. On Linux it's the lists GNOME apps use, in
+macOS that's the dictionary **Learn Spelling** adds to. On Linux it's the lists GNOME apps use, in
 `~/.config/enchant/<language>.dic`, and the Flatpak keeps its own. On iOS the
 system learns the word. On Android, **Add to dictionary** opens Android's own
-dialog for the personal dictionary, as its text fields do. Windows checks the
-languages added in Windows Settings, under Time & language. On Linux, most
+dialog for the personal dictionary, as its text fields do. On Linux, most
 distributions package dictionaries as `hunspell-` and the language. In the
 Flatpak, English comes with the runtime, and other languages come with the
 translations Flatpak installs for the languages your system uses.
 
 Checking keeps no dictionary in memory, and nothing is set up until you write.
-Windows and macOS check in a system process, and Android in the spell
+macOS checks in a system process, and Android in the spell
 checker's own process, usually the keyboard's. On Linux, the first time a
 dictionary is used, a short-lived Flectar Mail process indexes its words into
 the app's cache, and each check reads them from that file and lets go when it's
@@ -1099,7 +1095,7 @@ SOCKS proxy, if one is set, and everything else through the system's web
 proxy. Web proxies often refuse connections to mail servers, so mail goes
 through one only when you enter it yourself.
 
-The system's settings are Internet Options on Windows, the network settings on
+The system's settings are the network settings on
 macOS and iOS, the desktop's own settings on Linux (GNOME's, KDE's and others,
 read through the desktop portal) and the Wi-Fi settings on Android, with
 automatic proxy configuration scripts too. Proxy environment variables such as

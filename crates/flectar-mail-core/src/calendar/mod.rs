@@ -244,7 +244,7 @@ fn nth_weekday(year: i32, month: u32, weekday: Weekday, nth: i32) -> Option<Naiv
 }
 
 /// Collect VTIMEZONE definitions into TZID -> observances. Uses the offsets the
-/// invite carries in-band, so we never need a Windows/IANA zone-name table.
+/// invite carries in-band, so we never need a zone-name table.
 fn parse_vtimezones(lines: &[Cow<'_, str>]) -> HashMap<String, Vec<TzObservance>> {
     let mut map: HashMap<String, Vec<TzObservance>> = HashMap::new();
     let mut tzid: Option<String> = None;

@@ -32,8 +32,6 @@ async fn connect_address(address: SocketAddr) -> io::Result<TcpStream> {
     } else {
         TcpSocket::new_v6()?
     };
-    #[cfg(windows)]
-    windows::fail_fast_on_loopback(&socket, address);
     socket.connect(address).await
 }
 
@@ -79,7 +77,7 @@ where
     loop {
         // An attempt that is due starts here rather than after a sleep: even
         // a sleep that has already expired waits for the timer's next tick,
-        // up to about 15 ms on Windows.
+        // up to a timer tick.
         if Instant::now() >= next_start
             && let Some((index, address)) = waiting.next()
         {
@@ -124,81 +122,6 @@ pub(crate) async fn closed_loopback_port() -> (u16, impl Sized) {
     let client = TcpStream::connect(address).await.unwrap();
     let (server, _) = listener.accept().await.unwrap();
     (address.port(), (client, server))
-}
-
-#[cfg(windows)]
-mod windows {
-    use std::net::SocketAddr;
-    use std::os::windows::io::AsRawSocket;
-    use std::sync::OnceLock;
-    use tokio::net::TcpSocket;
-    use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
-    use windows_sys::Win32::Networking::WinSock::{
-        SIO_TCP_INITIAL_RTO, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS,
-        WSAIoctl,
-    };
-    use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
-
-    /// `TCP_INITIAL_RTO_UNSPECIFIED_RTT` from mstcpip.h, `((USHORT) -1)`,
-    /// which windows-sys doesn't carry: keep the system's or the
-    /// administrator's round-trip estimate.
-    const UNSPECIFIED_RTT: u16 = u16::MAX;
-
-    /// Windows answers a refused connection by sending the SYN again, so a
-    /// closed port on this machine takes about two seconds to fail where
-    /// other systems fail at once. A loopback SYN can't get lost, so the
-    /// resends are turned off there, as Go, libuv, curl, OpenJDK and
-    /// Chromium do. This is best effort: if the call fails, connecting still
-    /// works, only slower.
-    pub(super) fn fail_fast_on_loopback(socket: &TcpSocket, address: SocketAddr) {
-        if !address.ip().is_loopback() {
-            return;
-        }
-        let parameters = TCP_INITIAL_RTO_PARAMETERS {
-            Rtt: UNSPECIFIED_RTT,
-            MaxSynRetransmissions: if accepts_no_syn_retransmissions() {
-                // mstcpip.h defines it as `((UCHAR) -2)`; windows-sys widens
-                // it to u16.
-                TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8
-            } else {
-                1
-            },
-        };
-        let mut returned = 0;
-        // SAFETY: the socket is open, the input buffer is a live
-        // TCP_INITIAL_RTO_PARAMETERS of the size passed, and the call is
-        // synchronous: no output buffer, no OVERLAPPED, no completion routine.
-        unsafe {
-            WSAIoctl(
-                socket.as_raw_socket() as usize,
-                SIO_TCP_INITIAL_RTO,
-                (&raw const parameters).cast(),
-                size_of::<TCP_INITIAL_RTO_PARAMETERS>() as u32,
-                std::ptr::null_mut(),
-                0,
-                &mut returned,
-                std::ptr::null_mut(),
-                None,
-            );
-        }
-    }
-
-    /// Windows 10 1709 (build 16299) is the first to accept "no SYN
-    /// retransmissions". Older builds read that value as 254
-    /// retransmissions, so they get the smallest count they accept, 1.
-    fn accepts_no_syn_retransmissions() -> bool {
-        static ACCEPTS: OnceLock<bool> = OnceLock::new();
-        *ACCEPTS.get_or_init(|| {
-            // SAFETY: OSVERSIONINFOW is plain data, so all zeroes is valid.
-            let mut version: OSVERSIONINFOW = unsafe { std::mem::zeroed() };
-            version.dwOSVersionInfoSize = size_of::<OSVERSIONINFOW>() as u32;
-            // RtlGetVersion reports the real version whatever the
-            // application manifest declares.
-            // SAFETY: `version` is a live OSVERSIONINFOW with its size set.
-            let status = unsafe { RtlGetVersion(&mut version) };
-            status == 0 && (version.dwMajorVersion, version.dwBuildNumber) >= (10, 16299)
-        })
-    }
 }
 
 #[cfg(test)]
@@ -405,7 +328,7 @@ mod tests {
     }
 
     /// The first attempt starts on the first poll. Waiting on even an expired
-    /// timer first could cost up to a timer tick, about 15 ms on Windows.
+    /// timer first could cost up to a timer tick.
     #[tokio::test]
     async fn the_first_attempt_starts_without_waiting_on_a_timer() {
         let script = Script::new(&[(v6(1), Outcome::Hang), (v4(1), Outcome::Hang)]);
@@ -449,25 +372,5 @@ mod tests {
         let (port, _port_in_use) = closed_loopback_port().await;
         let error = connect_tcp("127.0.0.1", port).await.unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::ConnectionRefused);
-    }
-
-    /// Go's TestDialClosedPortFailFast: without the loopback setting,
-    /// Windows takes about two seconds to report the refusal.
-    #[cfg(windows)]
-    #[tokio::test]
-    async fn a_closed_loopback_port_fails_fast_on_windows() {
-        let (port, _port_in_use) = closed_loopback_port().await;
-        // A busy machine can be slow once; Go's test retries too.
-        let mut fastest = Duration::MAX;
-        for _ in 0..3 {
-            let started = std::time::Instant::now();
-            let error = connect_tcp("127.0.0.1", port).await.unwrap_err();
-            assert_eq!(error.kind(), io::ErrorKind::ConnectionRefused);
-            fastest = fastest.min(started.elapsed());
-            if fastest < Duration::from_secs(1) {
-                return;
-            }
-        }
-        panic!("refusals took {fastest:?} at best");
     }
 }

@@ -6,10 +6,7 @@ export global DefaultEmailApp {
     // only the system settings can tell and change it (Flatpak);
     // "not-installed" for an AppImage that is not in the applications menu.
     in property <string> status;
-    // A portable Windows copy registered itself and can undo that.
-    in property <bool> removable;
     // A change is being applied or waits for the user's confirmation.
     in property <bool> busy;
     callback make-default();
-    callback remove();
 }

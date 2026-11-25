@@ -2,8 +2,7 @@
 //! picture the tray sends to their icon size: 22 pixels in KDE Plasma's tray
 //! by default, 16 with its small icons and in GNOME's top bar. So the count
 //! goes on the full tray picture, sized to read at 16 pixels. The disc takes
-//! the desktop's accent colour from the settings portal, as the Windows one
-//! takes the taskbar's, and a gap keeps it apart from the icon, as KDE
+//! the desktop's accent colour from the settings portal, and a gap keeps it apart from the icon, as KDE
 //! Plasma's task manager draws counts.
 
 use crate::badge_pixels::{self, Badge};

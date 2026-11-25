@@ -8,7 +8,7 @@ The builds from GitHub Releases tell you when a newer version is out. Once a
 day, Flectar Mail asks GitHub for the list of releases, without any account or
 mail details, and a newer one shows up in the sidebar and in Settings → About,
 where you can also turn the check off. Copies that update another way, such as
-the Microsoft Store package, Flathub or a distribution's package, don't ask.
+Flathub or a distribution's package, don't ask.
 
 ## Signing in to Gmail and Outlook
 
@@ -30,18 +30,13 @@ separately once its configuration is saved. A Google app needs the Gmail API
 turned on in its Google Cloud project, and the Google Drive API as well for
 sending large files from Google Drive.
 
-## Windows and macOS
+## macOS
 
-Windows previews are unsigned; macOS previews are ad-hoc signed and not
+macOS previews are ad-hoc signed and not
 notarized, so operating-system security prompts are expected. Install updates
 manually. On macOS, move Flectar Mail to the Applications folder and open it
 from there: macOS may not show notifications from a copy anywhere else, such as
 one in a temporary folder.
-
-Windows downloads come in x64 and arm64 builds. A Windows on Arm PC can run
-the x64 build through emulation, but the arm64 build runs natively. The
-[Microsoft Store package](microsoft-store.md) is built with every release and
-is not published in the Store yet.
 
 On macOS, the PDF preview runs in a sandbox that can't read the installed
 fonts. PDFs that don't embed their fonts are drawn with built-in fonts

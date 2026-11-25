@@ -24,8 +24,6 @@ ASSETS = {
     "ios-device-arm64": ("eb1687fd3398dd1632682915c41c1d0783dfc1d2ac513da63493c2e0d046402e", "lib/libpdfium.dylib"),
     "ios-simulator-arm64": ("e2fe1160057ea1cf3af75562babdd270f67e5e2bc68e5fbe5edc1f8fbc3b2473", "lib/libpdfium.dylib"),
     "ios-simulator-x64": ("4af23ca931ef1b742ca43b4aafb6a809d3b9aebf3304c54a5ef8215c5d4bbfb7", "lib/libpdfium.dylib"),
-    "win-x64": ("836a77c9053f624839c66010cddea7b675628a36b8831d2330178bb169d241b6", "bin/pdfium.dll"),
-    "win-arm64": ("9c659bf0cd9bdefcbf7ec0e4b1675c2961e0fdfd4ce097b411efd9742832fe06", "bin/pdfium.dll"),
 }
 
 

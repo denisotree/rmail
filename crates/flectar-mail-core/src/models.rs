@@ -3417,7 +3417,7 @@ pub struct Settings {
     pub spelling_languages: Option<Vec<String>>,
     /// Show on the app icon how many unread messages in the Inboxes the
     /// new-mail notifications cover (see `notification_scope`): the Dock,
-    /// the taskbar, a Linux dock or a phone's home screen.
+    /// a Linux dock or a phone's home screen.
     #[serde(default = "default_true")]
     pub unread_badge_enabled: bool,
     /// Ask GitHub once a day whether a newer release is out. Only builds made

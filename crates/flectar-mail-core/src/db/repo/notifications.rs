@@ -294,8 +294,8 @@ pub fn recover_delivering(conn: &Connection, retry_at: i64) -> Result<usize> {
 /// How long a notification waits for its thread's AI route before another look.
 pub const ROUTE_WAIT_MS: i64 = 60_000;
 
-/// How long a notification stays up, and settled rows are kept. Windows and
-/// Android drop their own notifications after three days; macOS and the Linux
+/// How long a notification stays up, and settled rows are kept. Android
+/// drops its own notifications after three days; macOS and the Linux
 /// desktops keep them, so one shown this long ago is taken back (see
 /// [`stale`]), and its row forgotten this long after that (see [`prune`]).
 pub const KEEP_MS: i64 = 7 * 24 * 60 * 60 * 1000;

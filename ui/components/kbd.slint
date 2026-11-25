@@ -16,12 +16,11 @@ export global KeyboardKeys {
     // Slint cannot take a `keys` value apart, so Rust does.
     pure callback chord(keys) -> KeyChord;
     out property <bool> apple: Platform.os == OperatingSystemType.macos || Platform.os == OperatingSystemType.ios;
-    out property <bool> windows: Platform.os == OperatingSystemType.windows;
 
     // The name printed on a key or modifier; Apple keyboards print symbols.
     public pure function label(key: string) -> string {
         if key == "Control" { return apple ? "⌘" : @tr("Keyboard key" => "Ctrl"); }
-        if key == "Meta" { return apple ? "⌃" : windows ? "Win" : @tr("Keyboard key" => "Super"); }
+        if key == "Meta" { return apple ? "⌃" : @tr("Keyboard key" => "Super"); }
         if key == "Alt" { return apple ? "⌥" : @tr("Keyboard key" => "Alt"); }
         if key == "Shift" { return apple ? "⇧" : @tr("Keyboard key" => "Shift"); }
         if key == Key.Delete { return apple ? "⌦" : @tr("Keyboard key" => "Delete"); }

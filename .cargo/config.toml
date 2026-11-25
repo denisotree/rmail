@@ -15,14 +15,6 @@ jobs = 1
 [env]
 LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_PCACHE_INITSZ=0"
 
-# Slint's desktop guide recommends matching Linux's larger main-thread stack on
-# Windows. This prevents stack overflows in debug builds with deep UI trees.
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "link-arg=/STACK:8000000"]
-
-[target.aarch64-pc-windows-msvc]
-rustflags = ["-C", "link-arg=/STACK:8000000"]
-
 # NDK r27 and newer devices must agree on 16 KiB ELF load alignment. This also
 # remains compatible with 4 KiB Android devices and matches bundled PDFium.
 # `-z defs` turns a symbol the libraries lack into a link error. Without it,

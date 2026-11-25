@@ -16,8 +16,6 @@ mod apple;
 mod res_query;
 #[cfg(test)]
 mod tests;
-#[cfg(windows)]
-mod windows;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 const TYPE_MX: u16 = 15;
@@ -115,10 +113,8 @@ use android::records;
 use apple::records;
 #[cfg(res_query)]
 use res_query::records;
-#[cfg(windows)]
-use windows::records;
 
-#[cfg(not(any(res_query, android_resolver, apple_resolver, windows)))]
+#[cfg(not(any(res_query, android_resolver, apple_resolver)))]
 fn records(_name: &str, _kind: u16) -> Option<Vec<Record>> {
     None
 }

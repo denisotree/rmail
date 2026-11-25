@@ -38,10 +38,6 @@ def prepare(source: Path, destination: Path, version: str, repository: str, date
         ("flectar-mail-rpm-arm64", "flectar-mail.rpm", f"flectar-mail-{version}-linux-arm64.rpm"),
         ("flectar-mail-flatpak-x64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-x64.flatpak"),
         ("flectar-mail-flatpak-arm64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-arm64.flatpak"),
-        ("flectar-mail-windows-x64", "flectar-mail-windows-x64.zip", f"flectar-mail-{version}-windows-x64.zip"),
-        ("flectar-mail-windows-x64", "flectar-mail-windows-x64-setup.exe", f"flectar-mail-{version}-windows-x64-setup.exe"),
-        ("flectar-mail-windows-arm64", "flectar-mail-windows-arm64.zip", f"flectar-mail-{version}-windows-arm64.zip"),
-        ("flectar-mail-windows-arm64", "flectar-mail-windows-arm64-setup.exe", f"flectar-mail-{version}-windows-arm64-setup.exe"),
         ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.zip", f"flectar-mail-{version}-macos-arm64.zip"),
         ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.dmg", f"flectar-mail-{version}-macos-arm64.dmg"),
         ("flectar-mail-macos-x64", "flectar-mail-macos-x64.zip", f"flectar-mail-{version}-macos-x64.zip"),
@@ -83,7 +79,7 @@ def release_notes(version: str) -> str:
         "identity; desktop keys alone do not enable it.\n"
     )
     return (
-        "Desktop builds for Linux and Windows on x64 and arm64, and macOS Apple "
+        "Desktop builds for Linux on x64 and arm64, and macOS Apple "
         "silicon and Intel. Linux testers can choose AppImage, Debian, RPM, or "
         "Flatpak on either architecture.\n\n"
         "The RPMs support Fedora 43 and 44, openSUSE Tumbleweed and Leap 16.0, and "
@@ -98,7 +94,7 @@ def release_notes(version: str) -> str:
         "Gmail and Outlook sign-in require a bundled OAuth registration or your own "
         "keys in **Sign-in settings** on the welcome screen. IMAP/SMTP and JMAP "
         "do not require Google or Microsoft app keys. Provider policies still apply.\n\n"
-        "Windows downloads are unsigned. macOS downloads are ad-hoc signed, "
+        "macOS downloads are ad-hoc signed, "
         "not Developer ID signed or notarized; OS security prompts are expected. "
         "macOS requires version 14 or later. Updates are installed manually.\n\n"
         "Download the installer for your platform, or use a ZIP for manual "

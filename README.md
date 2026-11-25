@@ -25,7 +25,7 @@
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="Language: Rust 1.95+"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Platforms: Windows, macOS, Linux, Android, iOS">
+    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-475569?style=flat" alt="Platforms: macOS, Linux, Android, iOS">
   </p>
 </div>
 
@@ -70,17 +70,14 @@ Measured on Linux with one IMAP account (860 messages), the inbox open and an
 HTML newsletter displayed, 60 seconds after launch, with the default CPU
 renderer. Each range covers two runs, and each percentage shows how much more
 memory an app uses than Flectar Mail, comparing the means of those runs. Every
-process an app starts is counted. Private memory is what Windows Task Manager
-lists as **Memory**. On Windows, with 7 real accounts and about 69,000 unread
-messages, Task Manager showed 37.8 MiB with the window open and 4.2 MiB once
-it was closed to the tray. See
+process an app starts is counted. See
 [how we measure and how to check it yourself](docs/performance.md).
 
 ### How it compares
 
 | Email client | Interface | Renders email with | Platforms |
 | --- | --- | --- | --- |
-| **Flectar Mail** | Native Rust app | Blitz, a Rust HTML/CSS renderer; no WebView | Windows, macOS, Linux, Android, iOS (sideloaded) |
+| **Flectar Mail** | Native Rust app | Blitz, a Rust HTML/CSS renderer; no WebView | macOS, Linux, Android, iOS (sideloaded) |
 | Thunderbird | Gecko-based desktop app | Gecko | Windows, macOS, Linux, Android |
 | Outlook for Windows | Windows shell with a web UI | Microsoft Edge WebView2 | Windows |
 | Spark | Electron app | Chromium | macOS, Windows, iOS, Android |
@@ -219,7 +216,6 @@ it was closed to the tray. See
   <tbody>
     <tr>
       <th width="50%">macOS</th>
-      <th width="50%">Windows</th>
     </tr>
     <tr>
       <td width="50%">
@@ -227,13 +223,6 @@ it was closed to the tray. See
           <source media="(prefers-color-scheme: dark)" srcset="resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="resources/screenshots/frameless/macos-light.png">
           <img src="resources/screenshots/frameless/macos-light.png" alt="Flectar Mail frameless window on macOS" width="100%">
-        </picture>
-      </td>
-      <td width="50%">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="resources/screenshots/frameless/windows-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="resources/screenshots/frameless/windows-light.png">
-          <img src="resources/screenshots/frameless/windows-light.png" alt="Flectar Mail frameless window on Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -332,7 +321,6 @@ Flectar Mail is in development and not yet stable. Preview builds are on
 | Platform | Download | Notes |
 | --- | --- | --- |
 | Linux x64 and arm64 | AppImage, Debian/Ubuntu `.deb`, Fedora/openSUSE/RHEL 10 `.rpm`, or a Flatpak bundle | Needs a Secret Service keyring. The Flatpak is a sideloaded preview, not on Flathub yet. |
-| Windows x64 and arm64 | Setup `.exe` or ZIP | Unsigned previews |
 | macOS 14+ (Apple silicon or Intel) | DMG or application ZIP | Ad-hoc signed, not notarized |
 | Android 8.0+ (arm64) | Signed APK | Previews and stable releases share one app identity. |
 | iOS 17+ (iPhone and iPad) | Unsigned `.ipa` | Sideload it with AltStore, SideStore, or Sideloadly and your Apple ID. |
