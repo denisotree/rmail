@@ -1,9 +1,8 @@
--- What only Flectar Mail Sync kept, once 075 left the group: its group
--- state, the shared copies of snoozes and scheduled sends, the passwords,
--- sign-ins and app keys it carried between devices, and the ids accounts and
--- templates had on every device. Nothing else refers to these tables;
--- dropping `synced_sends` drops its triggers, which write to
--- `synced_send_files_gone`, so it goes first.
+-- What only Flectar Mail Sync kept: its group state, the shared copies of
+-- snoozes and scheduled sends, the passwords, sign-ins and app keys it
+-- carried between devices, and the ids accounts and templates had on every
+-- device. Nothing else refers to these tables; dropping `synced_sends` drops
+-- its triggers, which write to `synced_send_files_gone`, so it goes first.
 DROP TABLE IF EXISTS synced_sends;
 DROP TABLE IF EXISTS synced_send_files_gone;
 DROP TABLE IF EXISTS synced_snoozes;

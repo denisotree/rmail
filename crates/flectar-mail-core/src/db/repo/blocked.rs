@@ -29,12 +29,13 @@ pub fn block(conn: &Connection, address: &str, now: i64) -> Result<bool> {
     )? == 1)
 }
 
-/// Stop blocking `address`. False when it wasn't blocked.
-pub fn unblock(conn: &Connection, address: &str) -> Result<bool> {
-    Ok(conn.execute(
+/// Stop blocking `address`.
+pub fn unblock(conn: &Connection, address: &str) -> Result<()> {
+    conn.execute(
         "DELETE FROM blocked_senders WHERE address = ?1",
         params![address],
-    )? == 1)
+    )?;
+    Ok(())
 }
 
 pub fn is_blocked(conn: &Connection, address: &str) -> Result<bool> {
@@ -125,9 +126,11 @@ mod tests {
                 },
             ]
         );
-        assert!(unblock(&conn, "news@example.com").unwrap());
-        assert!(!unblock(&conn, "news@example.com").unwrap());
+        unblock(&conn, "news@example.com").unwrap();
         assert!(!is_blocked(&conn, "news@example.com").unwrap());
+        assert!(is_blocked(&conn, "ads@example.com").unwrap());
+        // Unblocking twice is not an error.
+        unblock(&conn, "news@example.com").unwrap();
     }
 
     #[test]

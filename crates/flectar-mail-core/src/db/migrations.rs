@@ -91,8 +91,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration::Plain(include_str!("migrations/072_sealed_deletions.sql")),
     Migration::Plain(include_str!("migrations/073_sync_turned_away.sql")),
     Migration::Plain(include_str!("migrations/074_sign_in_holds.sql")),
-    Migration::Plain(include_str!("migrations/075_leave_device_sync.sql")),
-    Migration::Plain(include_str!("migrations/076_drop_device_sync.sql")),
+    Migration::Plain(include_str!("migrations/075_drop_device_sync.sql")),
 ];
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
 
@@ -103,30 +102,8 @@ fn convert(conn: &Connection, version: i64) -> Result<()> {
         13 => super::repo::contact_entries::migrate(conn),
         19 => clean_snippets(conn),
         21 => find_verification_codes(conn),
-        75 => drop_shared_send_drafts(conn),
         _ => Ok(()),
     }
-}
-
-/// The drafts that stood here for another device's scheduled message go
-/// with its send (see 075): the message was that device's. One that went
-/// out meanwhile is sent mail now, and stays.
-fn drop_shared_send_drafts(conn: &Connection) -> Result<()> {
-    let drafts: Vec<(i64, Option<i64>)> = conn
-        .prepare(
-            "SELECT m.id, m.thread_id FROM synced_sends s
-             JOIN messages m ON m.id = s.shadow_id
-             WHERE m.is_draft = 1",
-        )?
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    for (draft, thread) in drafts {
-        super::repo::messages::delete(conn, draft)?;
-        if let Some(thread) = thread {
-            super::repo::threads::recompute(conn, thread)?;
-        }
-    }
-    Ok(())
 }
 
 /// Finds the codes in received mail stored before codes were looked for,
@@ -1756,81 +1733,45 @@ mod tests {
     }
 
     #[test]
-    fn leaving_device_sync_keeps_this_devices_sends_and_drops_the_rest() {
+    fn dropping_device_sync_keeps_local_data() {
         let mut conn = staged(74);
         seed_mail_graph(&conn);
-        let held = i64::MAX;
-        conn.execute_batch(&format!(
-            "INSERT INTO threads (id, account_id, subject_norm) VALUES (2, 1, 'theirs');
-             INSERT INTO messages (id, account_id, thread_id, folder_id, subject, from_addr,
+        conn.execute_batch(
+            "INSERT INTO messages (id, account_id, thread_id, folder_id, subject, from_addr,
                                    to_json, cc_json, date, snippet, message_id, is_draft)
-             VALUES (2, 1, 2, 1, 'Theirs', 'me@test.dev', '[]', '[]', 2, '', 'theirs@test.dev', 1),
-                    (3, 1, 1, 1, 'Mine', 'me@test.dev', '[]', '[]', 3, '', 'mine@test.dev', 1);
+             VALUES (3, 1, 1, 1, 'Later', 'me@test.dev', '[]', '[]', 3, '', 'later@test.dev', 1);
              INSERT INTO pending_actions (id, account_id, kind, message_id, payload, state,
-                                          not_before, created_at) VALUES
-               -- This device's send, held for its turn.
-               (1, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":5000,
-                                  \"syncedSend\":\"{a}\"}}', 'pending', {held}, 0),
-               -- Another device's, kept here to send in its place.
-               (2, 1, 'send', 2, '{{\"draftId\":2,\"scheduled\":true,\"sendAt\":6000,
-                                  \"asIs\":true,\"syncedSend\":\"{b}\"}}', 'pending', {held}, 0),
-               -- One another device may have sent.
-               (3, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":7000,
-                                  \"checkFirst\":true}}', 'pending', 7000, 0),
-               -- One its JMAP server holds.
-               (4, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":8000,
-                                  \"jmapHeld\":{{\"submissionId\":\"S1\",\"emailId\":\"E1\"}}}}',
-                'pending', {held}, 0),
-               -- One another device sent.
-               (5, 1, 'send', 3, '{{\"draftId\":3,\"scheduled\":true,\"sendAt\":9000}}',
-                'pending', {held}, 0);
-             INSERT INTO synced_sends (sync_id, account_id, message_id, send_at, origin, state,
-                                       action_id, shadow_id, updated_at) VALUES
-               ('{a}', 1, 'mine@test.dev', 5000, 'aa', 'scheduled', 1, NULL, 0),
-               ('{b}', 1, 'theirs@test.dev', 6000, 'bb', 'scheduled', 2, 2, 0),
-               ('{c}', 1, 'mine@test.dev', 9000, 'aa', 'sent', 5, NULL, 0);
+                                          not_before, created_at)
+             VALUES (1, 1, 'send', 3, '{\"draftId\":3,\"scheduled\":true,\"sendAt\":5000}',
+                     'pending', 5000, 0);
              INSERT INTO snippets (name, body_text) VALUES ('Thanks', 'Thank you!');",
-            a = "a".repeat(32),
-            b = "b".repeat(32),
-            c = "c".repeat(32),
-        ))
+        )
         .unwrap();
-        run(&mut conn).unwrap();
-
-        let send = |id: i64| -> (String, Option<i64>, serde_json::Value) {
-            conn.query_row(
-                "SELECT state, not_before, payload FROM pending_actions WHERE id = ?1",
-                [id],
-                |row| {
-                    Ok((
-                        row.get(0)?,
-                        row.get(1)?,
-                        serde_json::from_str(&row.get::<_, String>(2)?).unwrap(),
-                    ))
-                },
+        let sends = |conn: &Connection| -> Vec<(i64, String, String, Option<i64>, String)> {
+            conn.prepare(
+                "SELECT id, kind, state, not_before, payload FROM pending_actions ORDER BY id",
             )
             .unwrap()
-        };
-        let (state, not_before, payload) = send(1);
-        assert_eq!((state.as_str(), not_before), ("pending", Some(5000)));
-        assert!(payload.get("syncedSend").is_none(), "{payload}");
-        assert_eq!(send(2).0, "cancelled");
-        let (state, _, payload) = send(3);
-        assert_eq!(state, "failed");
-        assert_eq!(payload["uncertain"], true);
-        assert!(payload.get("checkFirst").is_none(), "{payload}");
-        assert_eq!(send(4).0, "pending");
-        assert_eq!(send(4).1, Some(held), "the server still holds it");
-        assert_eq!(send(5).0, "cancelled");
-        // Another device's draft went with its send; this device's stays.
-        let drafts: Vec<i64> = conn
-            .prepare("SELECT id FROM messages ORDER BY id")
-            .unwrap()
-            .query_map([], |row| row.get(0))
+            .query_map([], |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            })
             .unwrap()
             .collect::<rusqlite::Result<_>>()
-            .unwrap();
-        assert_eq!(drafts, [1, 3]);
+            .unwrap()
+        };
+        let before = sends(&conn);
+        run(&mut conn).unwrap();
+        assert_eq!(
+            sends(&conn),
+            before,
+            "local scheduled sends stay as they were"
+        );
 
         let tables = application_tables(&conn);
         for gone in [
@@ -1858,9 +1799,29 @@ mod tests {
                 .unwrap();
             assert!(!has_sync_id, "{table}");
         }
+        let leftovers: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE name IN (
+                   'accounts_sync_id', 'idx_accounts_sync_id',
+                   'snippets_sync_id', 'idx_snippets_sync_id')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(leftovers, 0, "sync id triggers and indexes are gone");
+
         // New rows need no sync id any more.
         conn.execute(
             "INSERT INTO snippets (name, body_text) VALUES ('Later', 'Talk later.')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO accounts (
+               email, provider, auth_kind, mail_protocol, username, incoming_host,
+               incoming_port, smtp_host, smtp_port, created_at, settings_json
+             ) VALUES ('new@test.dev', 'generic', 'password', 'imap', 'new', 'h', 993,
+                       'h', 587, 0, '{}')",
             [],
         )
         .unwrap();

@@ -124,8 +124,8 @@ pub fn delete(conn: &Connection, sync_id: &str) -> Result<Option<i64>> {
 }
 
 /// Forget the reminder of the message a draft would send: its send was
-/// cancelled or undone, or the draft deleted. Returns whether one went.
-pub fn forget_draft(conn: &Connection, draft_id: i64) -> Result<bool> {
+/// cancelled or undone, or the draft deleted.
+pub fn forget_draft(conn: &Connection, draft_id: i64) -> Result<()> {
     let named: Option<(i64, Option<String>)> = conn
         .query_row(
             "SELECT account_id, message_id FROM messages WHERE id = ?1 AND is_draft = 1",
@@ -134,7 +134,7 @@ pub fn forget_draft(conn: &Connection, draft_id: i64) -> Result<bool> {
         )
         .optional()?;
     let Some((account_id, Some(message_id))) = named else {
-        return Ok(false);
+        return Ok(());
     };
     let sync_id: Option<String> = conn
         .query_row(
@@ -143,13 +143,10 @@ pub fn forget_draft(conn: &Connection, draft_id: i64) -> Result<bool> {
             |row| row.get(0),
         )
         .optional()?;
-    match sync_id {
-        Some(sync_id) => {
-            delete(conn, &sync_id)?;
-            Ok(true)
-        }
-        None => Ok(false),
+    if let Some(sync_id) = sync_id {
+        delete(conn, &sync_id)?;
     }
+    Ok(())
 }
 
 /// Forget the reminders of a conversation: the user dismissed them, or the
@@ -348,9 +345,10 @@ mod tests {
         )
         .unwrap();
         set(&conn, 1, "later@test.dev", 5000).unwrap();
-        assert!(forget_draft(&conn, 40).unwrap());
+        forget_draft(&conn, 40).unwrap();
         assert!(all(&conn).unwrap().is_empty());
-        assert!(!forget_draft(&conn, 40).unwrap());
+        // Nothing left to forget is not an error.
+        forget_draft(&conn, 40).unwrap();
     }
 
     #[test]
