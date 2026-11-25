@@ -6,11 +6,9 @@ fn main() {
     // operating system. A new platform joins these groups here (and in the
     // core's build.rs) instead of editing call sites. See platform/README.md.
     cfg_aliases! {
-        mobile: { any(target_os = "android", target_os = "ios", target_env = "ohos") },
+        mobile: { any(target_os = "android", target_os = "ios") },
         desktop: { not(mobile) },
-        // OpenHarmony reports target_os = "linux" without a desktop session,
-        // portals, X11 or a Secret Service.
-        linux_desktop: { all(desktop, target_os = "linux", not(target_env = "ohos")) },
+        linux_desktop: { all(desktop, target_os = "linux") },
         glibc: { all(target_os = "linux", target_env = "gnu") },
         // New-mail notifications through Apple's User Notifications.
         user_notifications: { any(target_os = "macos", target_os = "ios") },

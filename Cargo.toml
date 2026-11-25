@@ -214,7 +214,7 @@ windows-registry = "0.6"
 libc = "0.2"
 
 # Cargo cannot evaluate build.rs aliases; this is `linux_desktop`.
-[target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 # Portals use zbus's async-io backend, as Slint's tray already does. With
 # zbus 5's `tokio` feature on, the tray connection's driver thread starts
 # a Tokio runtime with one idle worker per CPU.
@@ -281,7 +281,7 @@ objc2-security = { version = "0.3", default-features = false, features = ["std",
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UITextChecker"] }
 
 # This is `desktop`; keep it in step with the `mobile` alias in build.rs.
-[target.'cfg(not(any(target_os = "android", target_os = "ios", target_env = "ohos")))'.dependencies]
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["image-data", "wayland-data-control"] }
 # The same async-io backend for the file chooser portal; see ashpd above.
 rfd = { version = "0.16", default-features = false, features = ["async-std", "xdg-portal"] }

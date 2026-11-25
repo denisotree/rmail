@@ -217,12 +217,6 @@ directly. Your own keys in **Sign-in settings** must be iOS registrations: a
 Google OAuth client of type iOS, or a Microsoft app registration with the
 iOS / macOS platform and the redirect `msauth.com.flectar.mail://auth`.
 
-## HarmonyOS and OpenHarmony
-
-HarmonyOS and OpenHarmony have a community port maintained by
-[springmin](https://github.com/springmin). It isn't part of GitHub releases;
-see [platform/ohos](../platform/ohos/README.md) to build it.
-
 ## Building from source
 
 Install the [Rust toolchain](https://rustup.rs/), then run:

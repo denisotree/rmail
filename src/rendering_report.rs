@@ -226,7 +226,6 @@ fn system() -> &'static str {
         "macos" => "macOS",
         "android" => "Android",
         "ios" => "iOS",
-        "ohos" => "OpenHarmony",
         other => other,
     }
 }

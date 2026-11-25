@@ -121,11 +121,6 @@ pub(crate) fn show_app_icon(icon: AppIcon) {
     }
 }
 
-/// Android and iOS reach system fonts through the fontique system backend.
-pub(crate) fn email_fonts() -> Option<&'static super::EmailFonts> {
-    None
-}
-
 static SELLS_SYNC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 /// Whether this copy may send people to the web checkout for Flectar Mail

@@ -23,13 +23,13 @@ these aliases with [`cfg_aliases`](https://crates.io/crates/cfg_aliases):
 | --- | --- |
 | `mobile` | A host-managed sandbox: no file dialogs, tray, GnuPG, desktop renderer choice or system keychain access from the core. |
 | `desktop` | `not(mobile)` |
-| `linux_desktop` | A Linux desktop session (portals, X11/Wayland, Secret Service). Excludes OpenHarmony, which also reports `target_os = "linux"`. |
+| `linux_desktop` | A Linux desktop session (portals, X11/Wayland, Secret Service). |
 | `glibc` | Linux with the GNU C library. |
 | `user_notifications` | New-mail notifications through Apple's User Notifications framework (macOS, iOS). |
 | `background_checks` | The system suspends the app in the background and wakes it to check for new mail (iOS, Android). |
 | `background_engine` | The system may start the app without its window, for a check for new mail or a button on a notification (Android). |
 | `rename_noreplace` | Core only: kernels with an atomic no-replace directory rename. |
-| `secret_service` | Core only: desktops where `keyring` stores secrets through the freedesktop Secret Service (Linux, FreeBSD and OpenBSD, not OpenHarmony). |
+| `secret_service` | Core only: desktops where `keyring` stores secrets through the freedesktop Secret Service (Linux, FreeBSD and OpenBSD). |
 
 Use them like any other `cfg`: `#[cfg(desktop)]`, `cfg!(mobile)`.
 
@@ -38,7 +38,7 @@ the manifests repeat the operating-system lists there with a comment naming the
 alias. Keep the two in step.
 
 `scripts/check-platform-gates.py` runs in CI and rejects `target_os =
-"android"`, `"ios"` or `target_env = "ohos"` outside the build scripts and
+"android"` or `"ios"` outside the build scripts and
 `src/platform/`, and a bare `target_os = "linux"` anywhere in the application.
 Windows and macOS conditions are allowed where code really is specific to them,
 such as native window chrome or keyboard shortcut conventions.
@@ -94,7 +94,6 @@ provides these crate-internal items, which shared code calls without a `cfg`:
 | `NAME` | The platform's name, which Settings uses to describe where the app icon appears. |
 | `SWITCHES_APP_ICON` | Whether apps may switch their home screen icon. Settings offers the choice only where they may. |
 | `show_app_icon(icon)` | Show the app icon chosen in Settings on the home screen. Android forwards it to the bridge its host registers with `configure_launcher_icon`; iOS switches to the alternate icon sets declared in `platform/ios/project.yml`. |
-| `email_fonts()` | Platform font directory and fallback policy for the email (Blitz/Parley) renderer and the composer on hosts without Fontconfig; `None` when the fontique system backend provides the fonts. The OpenHarmony host supplies its backend's policy with `configure_email_fonts`. |
 
 Hosts that launch through `src/desktop.rs` (desktop and iOS) also provide
 `platform::launch_context()`.
@@ -139,9 +138,8 @@ up changes that one function.
 | --- | --- | --- |
 | 1 | Linux, Windows, macOS | Release packages. Lint and tests pass on every pull request. |
 | 2 | Android, iOS | Experimental builds. Lint passes on every pull request; a broken build blocks merging. |
-| 3 | OpenHarmony | In-tree with a named maintainer listed in the host README. Built by a manually dispatched workflow, not on pull requests. A port that stays broken while its maintainer can't be reached is marked unmaintained, and is removed only if nobody takes it over. |
 
-New platforms start at tier 3. A maintainer may promote a platform once it has
+New platforms start at tier 2. A maintainer may promote a platform once it has
 been kept green for several releases and has an owner for its release builds.
 
 ## Signing and secrets

@@ -1994,7 +1994,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     app.set_privacy_consent_withdrawable(privacy_consent.is_supported());
     app.on_withdraw_privacy_consent(move || {
         // Withdrawal only fails when the host never wired its hook. Hosts log
-        // `tracing` where stderr is not visible, such as OpenHarmony's hilog.
+        // `tracing` where stderr is not visible.
         if let Err(error) = privacy_consent.withdraw() {
             tracing::warn!(%error, "withdrawing privacy consent failed");
         }

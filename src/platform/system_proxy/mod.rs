@@ -27,8 +27,7 @@ pub(crate) fn install() {
 }
 
 /// This platform's reader. Android's host brings its own
-/// (`configure_system_proxy`), and OpenHarmony has none, so the environment
-/// counts there.
+/// (`configure_system_proxy`).
 fn reader() -> Option<Box<dyn SystemProxies>> {
     #[cfg(target_os = "windows")]
     let reader: Option<Box<dyn SystemProxies>> = Some(Box::new(windows::Reader::new()));

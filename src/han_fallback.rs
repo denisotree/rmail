@@ -203,8 +203,8 @@ impl HanFonts {
         if chain.is_empty() {
             return chain;
         }
-        // Keep families someone else added, such as the platform faces
-        // OpenHarmony hands over, after the chain.
+        // Keep families someone else added, such as the faces
+        // a host adds, after the chain.
         let default_key = FallbackKey::new(HAN, None);
         let added: Vec<FamilyId> = collection.fallback_families(default_key).collect();
         let default_chain = chain.into_iter().chain(added).fold(Vec::new(), push_new);

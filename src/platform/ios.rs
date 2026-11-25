@@ -272,11 +272,6 @@ pub(crate) fn show_app_icon(icon: AppIcon) {
     unsafe { flectar_set_app_icon(name.map_or(std::ptr::null(), CStr::as_ptr)) }
 }
 
-/// iOS reaches system fonts through the fontique system backend.
-pub(crate) fn email_fonts() -> Option<&'static super::EmailFonts> {
-    None
-}
-
 /// Whether this build may send people to the web checkout for Flectar Mail Sync.
 /// Sideloaded builds may; an App Store build would need Apple's in-app
 /// purchases.
