@@ -223,7 +223,7 @@ Flectar Mail 是一个轻量、原生的客户端，用来承载你的邮件、�
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-buttons-left-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-buttons-left-light.png">
-          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Linux（按钮在左侧） 上的 Flectar Mail 无边框窗口" width="100%">
+          <img src="../../resources/screenshots/frameless/linux-buttons-left-light.png" alt="Linux 上按钮在左侧的 Flectar Mail 无边框窗口" width="100%">
         </picture>
       </td>
     </tr>

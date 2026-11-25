@@ -3,10 +3,10 @@
 //! The process that locks `instance.lock` in the profile's data directory owns
 //! the profile and listens on a private local endpoint: a Unix socket. A later
 //! launch asks that process to show its window, passing on any mail links it
-//! was opened with, and exits. So opening Flectar Mail from a launcher or a `mailto:` link while
-//! it runs in the tray uses the existing window instead of starting a second
-//! sync engine on the same database. A sign-in launch that finds the
-//! application already running exits without disturbing it.
+//! was opened with, and exits. So opening Flectar Mail from a launcher or a
+//! `mailto:` link while it runs in the tray uses the existing window instead
+//! of starting a second sync engine on the same database. A sign-in launch that
+//! finds the application already running exits without disturbing it.
 //!
 //! Other users can't lock a file in this user's data directory, so they can't
 //! keep a launch from owning the profile.
