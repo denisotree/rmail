@@ -6,8 +6,7 @@ positive `slnt` slants counter-clockwise, though, so the request points the
 wrong way, and fonts whose axis only goes right-leaning clamp it to upright.
 Italic text in such a font stayed upright. The bundled Google Sans Flex is one
 (its `slnt` axis runs from -10 to 0). It is the last sans-serif fallback for
-message text, and on OpenHarmony, where fontique finds no system fonts, the
-only one. The same went for CSS obliques.
+message text. The same went for CSS obliques.
 
 ## Sources and adaptation
 
@@ -30,7 +29,7 @@ python3 scripts/verify-fontique.py
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patch, and compares every file with the vendored crate. It also
-checks that the root, Android and OpenHarmony workspaces patch the crate and
+checks that the root, Android workspaces patch the crate and
 that their lockfiles resolve it locally.
 
 When Slint and Blitz move to Parley 0.13, remove the vendored crate, this

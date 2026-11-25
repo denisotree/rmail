@@ -31,7 +31,7 @@ python3 scripts/verify-slint-renderer-software.py
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patch, and compares every file with the vendored crate. It also
-checks that the root, Android and OpenHarmony workspaces patch the crate and
+checks that the root, Android workspaces patch the crate and
 that their lockfiles resolve it locally for Slint 1.19.0.
 
 When a Slint release fixes this, remove the vendored crate, this directory, the

@@ -36,7 +36,7 @@ python3 scripts/verify-jmap-client.py
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patches in order, and compares every file with the vendored
-crate. It also checks that the root, Android and OpenHarmony workspaces patch
+crate. It also checks that the root, Android workspaces patch
 the crate and that their lockfiles resolve it locally.
 
 When a jmap-client release lets callers choose the proxy and the TLS

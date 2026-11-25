@@ -39,7 +39,7 @@ cargo test --manifest-path crates/smithay-clipboard/Cargo.toml --lib --locked
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patch, and compares every file with the vendored crate. It also
-checks that the root, Android and OHOS workspaces patch the crate and that
+checks that the root, Android workspaces patch the crate and that
 their lockfiles resolve it locally.
 
 When Flectar Mail moves to a Slint release on winit 0.31, which reports drops

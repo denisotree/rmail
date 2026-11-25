@@ -143,7 +143,7 @@ python3 scripts/verify-slint-winit.py
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patches, and compares every file with the vendored crate. It also
-checks that the root, Android and OpenHarmony workspaces patch the crate, that
+checks that the root, Android workspaces patch the crate, that
 their lockfiles resolve it locally for Slint 1.19.0, and the smithay-clipboard
 pin.
 

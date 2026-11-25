@@ -31,7 +31,7 @@ python3 scripts/verify-vello.py
 
 The verifier downloads the checksum-pinned archive, checks its revision,
 applies the patch, and compares every file with the vendored crate. It also
-checks that the root and OpenHarmony workspaces patch the crate and that their
+checks that the root workspace patches the crate and that its
 lockfiles resolve it locally. `issue_342_bitmap_strikes_draw_from_outlines` in
 `src/renderer/regression.rs` paints the test fonts described in
 `resources/test-fonts/README.md`.
