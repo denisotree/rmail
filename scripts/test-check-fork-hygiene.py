@@ -19,6 +19,9 @@ FILES = {
     "crates/rmail-core/ok.rs": "fn main() {}\n",
     "crates/rmail-core/win.rs": "cfg!(windows)\n",
     "crates/flectar-mail-core/old.rs": "Provider::Microsoft\n",
+    "src/x.rs": "// based on Flectar Mail\n",
+    "ui/e.slint": '@tr("rmail основан на Flectar Mail")\n',
+    "crates/flectar-mail-core/src/z.rs": "// Flectar\n",
     "LICENSE": "Flectar\n",
     "lang/es/LC_MESSAGES/rmail.po": (
         'msgid "rmail is based on Flectar Mail. Flectar does not produce or support rmail."\n'
@@ -53,12 +56,15 @@ def main():
 
     assert run("platforms") == (1, ["crates/rmail-core/win.rs:1", "src/a.rs:1"]), run("platforms")
     assert run("microsoft") == (1, ["crates/flectar-mail-core/old.rs:1", "src/b.rs:1"]), run("microsoft")
-    assert run("flectar") == (1, ["lang/es/LC_MESSAGES/rmail.po:5", "ui/c.slint:1"]), run("flectar")
+    assert run("flectar") == (
+        1,
+        ["crates/flectar-mail-core/src/z.rs:1", "lang/es/LC_MESSAGES/rmail.po:5", "src/x.rs:1", "ui/c.slint:1"],
+    ), run("flectar")
     # multiple --check combine
     assert run("platforms", "microsoft")[0] == 1
 
     for name in ("src/a.rs", "src/b.rs", "ui/c.slint", "crates/rmail-core/win.rs",
-                 "crates/flectar-mail-core/old.rs", "lang/es/LC_MESSAGES/rmail.po"):
+                 "crates/flectar-mail-core/old.rs", "src/x.rs", "crates/flectar-mail-core/src/z.rs", "lang/es/LC_MESSAGES/rmail.po"):
         (WORK / name).write_text("clean\n")
     assert run("platforms", "microsoft", "flectar") == (0, []), run("platforms", "microsoft", "flectar")
     shutil.rmtree(WORK)

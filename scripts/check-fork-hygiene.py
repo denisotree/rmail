@@ -78,6 +78,7 @@ def main():
             continue
         lines = data.decode("utf-8", "replace").splitlines()
         is_po = path.endswith((".po", ".pot"))
+        is_ui_text = is_po or path.endswith(".slint")
         po_ok = po_attribution_lines(lines) if is_po else set()
         for name in args.check:
             if name == "flectar" and flectar_allowed_path(path):
@@ -85,11 +86,12 @@ def main():
             for i, line in enumerate(lines):
                 if not CHECKS[name].search(line):
                     continue
-                if name == "flectar" and (i in po_ok or any(a in line for a in ATTRIBUTION)):
+                if name == "flectar" and (i in po_ok or is_ui_text and any(a in line for a in ATTRIBUTION)):
                     continue
                 print(f"{path}:{i + 1}: {line.strip()[:120]}")
                 found += 1
     sys.exit(1 if found else 0)
 
 
-main()
+if __name__ == "__main__":
+    main()
