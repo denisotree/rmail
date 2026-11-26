@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/flectar-mail-core", "crates/flectar-spell", "crates/renderer-probe"]
+members = ["crates/rmail-core", "crates/rmail-spell", "crates/renderer-probe"]
 exclude = ["crates/blitz-dom", "crates/blitz-paint", "crates/fontique", "crates/i-slint-backend-android-activity", "crates/i-slint-backend-winit", "crates/i-slint-core", "crates/i-slint-renderer-software", "crates/jmap-client", "crates/smithay-clipboard", "crates/spellbook", "crates/vello"]
 resolver = "3"
 
@@ -37,7 +37,7 @@ vello = { path = "crates/vello" }
 jmap-client = { path = "crates/jmap-client" }
 
 [package]
-name = "flectar-mail"
+name = "rmail"
 version = "0.1.0-alpha.7"
 description = "A native email client built with Rust, Slint, and Blitz"
 license = "AGPL-3.0-only"
@@ -53,7 +53,7 @@ autobins = false
 path = "src/lib.rs"
 
 [[bin]]
-name = "flectar-mail"
+name = "rmail"
 path = "src/desktop.rs"
 
 [features]
@@ -111,10 +111,10 @@ pulldown-cmark = "0.13.6"
 vello = { version = "0.11", optional = true }
 # This native shell currently exposes keyword/FTS search, not local semantic
 # search. Do not link Candle, tokenizers, or Hugging Face into every AppImage.
-flectar-mail-core = { path = "crates/flectar-mail-core", default-features = false }
+rmail-core = { path = "crates/rmail-core", default-features = false }
 # Which words spelling checks, everywhere, and on Linux the checking itself, with the system's
 # Hunspell dictionaries read in place from disk.
-flectar-spell = { path = "crates/flectar-spell" }
+rmail-spell = { path = "crates/rmail-spell" }
 # Slint and Blitz share Fontique 0.12, which loads Fontconfig dynamically so
 # both rendering stacks agree on the native ABI.
 fontique_0_12 = { package = "fontique", version = "=0.12.0", features = ["fontconfig-dlopen"] }
@@ -225,13 +225,13 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "
 arboard = { version = "3.6", default-features = false, features = ["image-data", "wayland-data-control"] }
 # The same async-io backend for the file chooser portal; see ashpd above.
 rfd = { version = "0.16", default-features = false, features = ["async-std", "xdg-portal"] }
-# The official MCP SDK, for `flectar-mail mcp`. Only that bridge process runs
+# The official MCP SDK, for `rmail mcp`. Only that bridge process runs
 # it; the running app answers the bridge over its own small protocol.
 rmcp = { version = "3.10", default-features = false, features = ["server", "transport-io"] }
 
 [package.metadata.appimage]
-icon = "resources/app-icon/flectar-mail-masked-512.png"
-desktop_entry = "resources/com.flectar.mail.desktop"
+icon = "resources/app-icon/rmail-masked-512.png"
+desktop_entry = "resources/io.github.denisotree.rmail.desktop"
 auto_link = true
 auto_link_exclude_list = [
     "ld-linux*.so*",

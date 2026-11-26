@@ -10,14 +10,14 @@ mod apple_settings;
 #[cfg(linux_desktop)]
 mod linux;
 
-use flectar_mail_core::net::proxy::SystemProxies;
+use rmail_core::net::proxy::SystemProxies;
 
 /// Hand the platform's reader to the core. Later calls do nothing.
 pub(crate) fn install() {
     static INSTALLED: std::sync::Once = std::sync::Once::new();
     INSTALLED.call_once(|| {
         if let Some(reader) = reader() {
-            flectar_mail_core::net::proxy::set_system_source(reader);
+            rmail_core::net::proxy::set_system_source(reader);
         }
     });
 }

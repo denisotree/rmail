@@ -4,8 +4,8 @@
 //! (ui/dialogs/contact-import-dialog.slint).
 
 use super::*;
-use flectar_mail_core::carddav::import::MAX_FILE_BYTES;
-use flectar_mail_core::models::{ContactFileProblem, ContactImportPreview, ImportedDuplicates};
+use rmail_core::carddav::import::MAX_FILE_BYTES;
+use rmail_core::models::{ContactFileProblem, ContactImportPreview, ImportedDuplicates};
 use std::path::PathBuf;
 use std::sync::Arc;
 

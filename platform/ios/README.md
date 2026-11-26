@@ -18,15 +18,15 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 brew install xcodegen
 cd platform/ios
 xcodegen generate
-open FlectarMail.xcodeproj
+open Rmail.xcodeproj
 ```
 
 Choose a simulator, or your team under **Signing & Capabilities** to run on a
-device. The **Build Rust application** phase builds `flectar-mail` with Cargo
+device. The **Build Rust application** phase builds `rmail` with Cargo
 for each architecture Xcode asks for and embeds PDFium as a framework.
 
 `scripts/package-ios.sh target/ios` builds what releases publish: an unsigned
-archive packaged as `target/ios/flectar-mail-ios-arm64.ipa`, stamped with the
+archive packaged as `target/ios/rmail-ios-arm64.ipa`, stamped with the
 `Cargo.toml` version. `CFBundleShortVersionString` takes only numbers, so
 prereleases share it, and `CFBundleVersion` follows the Android version
 sequence (`0.1.0-beta.1` is build `1001001`), which AltStore and SideStore
@@ -44,11 +44,11 @@ Google's page in a system sheet and hands its redirect back to the app
 
 - **Google** gives every platform its own OAuth client. In the Google Cloud
   project of the desktop client, create an OAuth client of type **iOS** for
-  the bundle ID `com.flectar.mail` and store its ID as the
-  `FLECTAR_GOOGLE_IOS_CLIENT_ID` repository secret. The client has no secret
+  the bundle ID `io.github.denisotree.rmail` and store its ID as the
+  `RMAIL_GOOGLE_IOS_CLIENT_ID` repository secret. The client has no secret
   and redirects to its reversed client ID,
   `com.googleusercontent.apps.<id>:/oauth2redirect`.
-Local builds read `FLECTAR_GOOGLE_IOS_CLIENT_ID` from the environment.
+Local builds read `RMAIL_GOOGLE_IOS_CLIENT_ID` from the environment.
 Without it, people can enter their own iOS registration in **Sign-in
 settings**. Sideloading tools may change the bundle ID when they sign the app,
 which the redirect does not depend on.
@@ -56,15 +56,15 @@ which the redirect does not depend on.
 ## Releases and the AltStore source
 
 Tag pushes run the iOS job in `native-platforms.yml`, and the release
-publishes `flectar-mail-<version>-ios-arm64.ipa` with its checksum and build
+publishes `rmail-<version>-ios-arm64.ipa` with its checksum and build
 provenance like every other download.
 
 Next to it, `scripts/prepare-release.py` publishes
-`flectar-mail-altstore-source.json`, an
+`rmail-altstore-source.json`, an
 [AltStore source](https://faq.altstore.io/developers/make-a-source) that
 SideStore also reads. It offers the release's IPA with its size, SHA-256 and
 permissions, which both apps check before installing. People add it once from
-`https://github.com/flectar/mail/releases/latest/download/flectar-mail-altstore-source.json`,
+`https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json`,
 and the apps read it again from there to find updates. Every release is
 published as the latest one, so that address always reaches the newest IPA.
 

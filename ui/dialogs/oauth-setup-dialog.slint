@@ -96,8 +96,8 @@ export component OAuthSetupDialog inherits Rectangle {
                             edited(value) => { root.save-error = ""; }
                         }
                         Text {
-                            text: root.platform == "android" ? @tr("Create an Android client in Google Cloud for the package {} with this app’s signing certificate, and enable the Gmail API.", "com.flectar.mail")
-                                : root.platform == "ios" ? @tr("Create an iOS client in Google Cloud for the bundle ID {}, and enable the Gmail API.", "com.flectar.mail")
+                            text: root.platform == "android" ? @tr("Create an Android client in Google Cloud for the package {} with this app’s signing certificate, and enable the Gmail API.", "io.github.denisotree.rmail")
+                                : root.platform == "ios" ? @tr("Create an iOS client in Google Cloud for the bundle ID {}, and enable the Gmail API.", "io.github.denisotree.rmail")
                                 : @tr("Create a Desktop app client in Google Cloud and enable the Gmail API. To send large files from Google Drive, enable the Google Drive API too.");
                             color: AppTheme.secondary; font-size: TypeScale.caption; wrap: word-wrap;
                         }

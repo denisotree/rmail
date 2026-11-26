@@ -1,4 +1,4 @@
-//! Start Flectar Mail when the user signs in.
+//! Start rmail when the user signs in.
 //!
 //! The operating system's startup list is the source of truth. Users can also
 //! remove or disable the entry from their desktop settings or
@@ -104,7 +104,7 @@ fn launch_executable() -> io::Result<PathBuf> {
         .any(|component| component.as_os_str() == "AppTranslocation")
     {
         return Err(io::Error::other(
-            "move Flectar Mail to the Applications folder first",
+            "move rmail to the Applications folder first",
         ));
     }
     Ok(executable)
@@ -135,9 +135,9 @@ mod xdg {
         path::{Path, PathBuf},
     };
 
-    const FILE_NAME: &str = "com.flectar.mail.desktop";
+    const FILE_NAME: &str = "io.github.denisotree.rmail.desktop";
     /// Records the launched executable without parsing the quoted `Exec` line.
-    const EXECUTABLE_KEY: &str = "X-Flectar-Executable";
+    const EXECUTABLE_KEY: &str = "X-Rmail-Executable";
 
     fn entry_path() -> io::Result<PathBuf> {
         let config = std::env::var_os("XDG_CONFIG_HOME")
@@ -216,9 +216,9 @@ mod xdg {
         let contents = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=Flectar Mail\n\
-             Comment=Start Flectar Mail when you sign in\n\
-             Icon=com.flectar.mail\n\
+             Name=rmail\n\
+             Comment=Start rmail when you sign in\n\
+             Icon=io.github.denisotree.rmail\n\
              TryExec={try_exec}\n\
              Exec={exec} {BACKGROUND_ARGUMENT}\n\
              Terminal=false\n\
@@ -305,14 +305,14 @@ mod xdg {
         fn entry_round_trips_paths_that_need_quoting() {
             let directory = tempfile::tempdir().unwrap();
             let path = directory.path().join("autostart").join(FILE_NAME);
-            let executable = Path::new("/home/a b/50% \"$HOME\"\\Flectar.AppImage");
+            let executable = Path::new("/home/a b/50% \"$HOME\"\\rmail.AppImage");
 
             assert_eq!(read_from(&path).unwrap(), None);
             write_to(&path, executable).unwrap();
 
             let contents = std::fs::read_to_string(&path).unwrap();
             assert!(contents.contains(
-                "Exec=\"/home/a b/50%% \\\\\"\\\\$HOME\\\\\"\\\\\\\\Flectar.AppImage\" --background\n"
+                "Exec=\"/home/a b/50%% \\\\\"\\\\$HOME\\\\\"\\\\\\\\rmail.AppImage\" --background\n"
             ));
             assert_eq!(
                 read_from(&path).unwrap(),
@@ -334,7 +334,7 @@ mod xdg {
             for disabled in ["Hidden=true", "X-GNOME-Autostart-enabled=false"] {
                 std::fs::write(
                     &path,
-                    format!("[Desktop Entry]\nExec=flectar-mail\n{disabled}\n"),
+                    format!("[Desktop Entry]\nExec=rmail\n{disabled}\n"),
                 )
                 .unwrap();
                 let entry = read_from(&path).unwrap().unwrap();
@@ -345,7 +345,7 @@ mod xdg {
             // Keys outside the main group do not describe the entry.
             std::fs::write(
                 &path,
-                "[Desktop Entry]\nExec=flectar-mail\n[Desktop Action x]\nHidden=true\n",
+                "[Desktop Entry]\nExec=rmail\n[Desktop Action x]\nHidden=true\n",
             )
             .unwrap();
             assert!(read_from(&path).unwrap().unwrap().enabled);
@@ -357,10 +357,10 @@ mod xdg {
 use login_item as imp;
 
 /// A launch agent inside the application bundle, registered through
-/// `SMAppService`. macOS lists it under Login Items attributed to Flectar
+/// `SMAppService`. macOS lists it under Login Items attributed to rmail
 /// Mail, may ask the user to approve it, and reports when the user turns it
 /// off there. `scripts/package-macos.sh` installs
-/// `platform/macos/com.flectar.mail.login.plist` into
+/// `platform/macos/io.github.denisotree.rmail.login.plist` into
 /// `Contents/Library/LaunchAgents`, so it can only be registered from a
 /// bundle.
 #[cfg(target_os = "macos")]
@@ -371,7 +371,7 @@ mod login_item {
     use objc2_service_management::{SMAppService, SMAppServiceStatus};
     use std::{io, path::Path};
 
-    const AGENT: &str = "com.flectar.mail.login.plist";
+    const AGENT: &str = "io.github.denisotree.rmail.login.plist";
 
     fn service() -> Retained<SMAppService> {
         // SAFETY: the name refers to a property list in the bundle's
@@ -465,7 +465,7 @@ mod portal {
         sync::{Mutex, PoisonError},
     };
 
-    const SIGN_IN_REASON: &str = "Start Flectar Mail when you sign in";
+    const SIGN_IN_REASON: &str = "Start rmail when you sign in";
     const BACKGROUND_REASON: &str = "Check for new mail while the window is closed";
 
     /// Every request also rewrites the sign-in entry from the record, so one
@@ -473,7 +473,7 @@ mod portal {
     static REQUESTS: Mutex<()> = Mutex::new(());
 
     fn record() -> io::Result<PathBuf> {
-        let paths = flectar_mail_core::config::Paths::default_dirs()
+        let paths = rmail_core::config::Paths::default_dirs()
             .map_err(|error| io::Error::other(error.to_string()))?;
         Ok(paths.data_dir.join("launch-at-login"))
     }
@@ -496,7 +496,7 @@ mod portal {
         let request = Background::request()
             .reason(reason)
             .auto_start(auto_start)
-            .command(["flectar-mail", BACKGROUND_ARGUMENT])
+            .command(["rmail", BACKGROUND_ARGUMENT])
             .dbus_activatable(false);
         let response =
             tokio::runtime::Handle::current().block_on(async { request.send().await?.response() });

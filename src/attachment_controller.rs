@@ -73,7 +73,7 @@ pub(crate) fn project(app: &AppWindow, email: &MailMessage, same: bool) {
     }
 }
 
-fn visible_attachment(attachment: &flectar_mail_core::models::AttachmentMeta) -> bool {
+fn visible_attachment(attachment: &rmail_core::models::AttachmentMeta) -> bool {
     !attachment.is_inline
         || attachment
             .filename
@@ -84,17 +84,17 @@ fn visible_attachment(attachment: &flectar_mail_core::models::AttachmentMeta) ->
         || is_message(attachment)
 }
 
-fn is_message(attachment: &flectar_mail_core::models::AttachmentMeta) -> bool {
+fn is_message(attachment: &rmail_core::models::AttachmentMeta) -> bool {
     attachment
         .mime_type
         .as_deref()
-        .is_some_and(flectar_mail_core::mime::is_message_type)
+        .is_some_and(rmail_core::mime::is_message_type)
 }
 
 // attachment_rows preserves this filtered metadata order. Walk the two in
 // lockstep instead of formatting an ID for every row in a nested search.
 fn thumbnail_ids(
-    attachments: &[flectar_mail_core::models::AttachmentMeta],
+    attachments: &[rmail_core::models::AttachmentMeta],
     rows: &[MailAttachment],
 ) -> Vec<slint::SharedString> {
     attachments
@@ -107,7 +107,7 @@ fn thumbnail_ids(
         .collect()
 }
 
-fn thumbnail_candidate(attachment: &flectar_mail_core::models::AttachmentMeta) -> bool {
+fn thumbnail_candidate(attachment: &rmail_core::models::AttachmentMeta) -> bool {
     let media = attachment
         .mime_type
         .as_deref()
@@ -147,7 +147,7 @@ async fn read_preview_bytes(file: tokio::fs::File, max_bytes: usize) -> Result<V
     }
 }
 fn attachment_rows(
-    attachments: &[flectar_mail_core::models::AttachmentMeta],
+    attachments: &[rmail_core::models::AttachmentMeta],
 ) -> Vec<MailAttachment> {
     attachments
         .iter()
@@ -170,7 +170,7 @@ fn attachment_rows(
 
 /// A message-list row's file chip.
 pub(crate) fn list_attachment(
-    attachment: &flectar_mail_core::models::AttachmentMeta,
+    attachment: &rmail_core::models::AttachmentMeta,
 ) -> ListAttachment {
     let name = file_name(attachment);
     let media = media_type(attachment);
@@ -184,7 +184,7 @@ pub(crate) fn list_attachment(
     }
 }
 
-fn file_name(attachment: &flectar_mail_core::models::AttachmentMeta) -> Cow<'_, str> {
+fn file_name(attachment: &rmail_core::models::AttachmentMeta) -> Cow<'_, str> {
     match attachment.filename.as_deref().filter(|s| !s.is_empty()) {
         Some(name) => Cow::Borrowed(name),
         None if is_message(attachment) => {
@@ -194,7 +194,7 @@ fn file_name(attachment: &flectar_mail_core::models::AttachmentMeta) -> Cow<'_, 
     }
 }
 
-fn media_type(attachment: &flectar_mail_core::models::AttachmentMeta) -> String {
+fn media_type(attachment: &rmail_core::models::AttachmentMeta) -> String {
     attachment
         .mime_type
         .as_deref()
@@ -359,7 +359,7 @@ fn file_kind(name: &str, media: &str) -> &'static str {
 struct Session {
     task: Option<tokio::task::AbortHandle>,
     document: Option<Arc<Vec<u8>>>,
-    selected: Option<flectar_mail_core::models::AttachmentMeta>,
+    selected: Option<rmail_core::models::AttachmentMeta>,
 }
 impl Session {
     fn stop(&mut self) {
@@ -413,7 +413,7 @@ pub(crate) fn register(
     }
     // Profile IDs are not globally unique: compare Core identity as well as
     // message identity before allowing an old session to remain actionable.
-    let context = Rc::new(RefCell::new(None::<(Arc<flectar_mail_core::Core>, i32)>));
+    let context = Rc::new(RefCell::new(None::<(Arc<rmail_core::Core>, i32)>));
     let timer = slint::Timer::default();
     let state = inbox.clone();
     let observed = context.clone();
@@ -446,19 +446,19 @@ pub(crate) fn register(
     let (sender, mut receiver) = tokio::sync::mpsc::channel::<(
         u64,
         i32,
-        Arc<flectar_mail_core::Core>,
+        Arc<rmail_core::Core>,
         Result<Option<Preview>, String>,
     )>(2);
     let (thumbnail_sender, mut thumbnail_receiver) = tokio::sync::mpsc::channel::<(
         i32,
         i64,
-        Arc<flectar_mail_core::Core>,
+        Arc<rmail_core::Core>,
         Result<(Vec<u8>, u32, u32), String>,
     )>(8);
     let (thumbnail_job_sender, mut thumbnail_job_receiver) = tokio::sync::mpsc::channel::<(
         i32,
-        flectar_mail_core::models::AttachmentMeta,
-        Arc<flectar_mail_core::Core>,
+        rmail_core::models::AttachmentMeta,
+        Arc<rmail_core::Core>,
     )>(8);
     let thumbnail_window = weak.clone();
     runtime.spawn(async move {
@@ -781,7 +781,7 @@ mod tests {
     }
     #[test]
     fn thumbnail_plan_keeps_visible_order_and_four_item_limit() {
-        use flectar_mail_core::models::AttachmentMeta;
+        use rmail_core::models::AttachmentMeta;
         let files = (0..10)
             .map(|id| AttachmentMeta {
                 id,
@@ -845,7 +845,7 @@ mod tests {
             split_extension("version 1.2 final"),
             ("version 1.2 final", "")
         );
-        let chip = list_attachment(&flectar_mail_core::models::AttachmentMeta {
+        let chip = list_attachment(&rmail_core::models::AttachmentMeta {
             id: 7,
             filename: Some("portfolio.zip".into()),
             mime_type: Some("application/zip".into()),
@@ -861,7 +861,7 @@ mod tests {
 
     #[test]
     fn attachment_rows_preserve_large_ids_and_offer_safe_previews() {
-        use flectar_mail_core::models::AttachmentMeta;
+        use rmail_core::models::AttachmentMeta;
         let files = vec![
             AttachmentMeta {
                 id: i64::MAX,
@@ -909,7 +909,7 @@ mod tests {
     /// too, named by its subject or else as the UI language says (#455).
     #[test]
     fn issue_455_a_forwarded_message_is_listed_as_a_file() {
-        use flectar_mail_core::models::AttachmentMeta;
+        use rmail_core::models::AttachmentMeta;
         let message = |id, filename: Option<&str>| AttachmentMeta {
             id,
             filename: filename.map(str::to_owned),

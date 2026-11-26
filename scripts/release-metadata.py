@@ -68,12 +68,12 @@ def main() -> None:
     for path in (Path("Cargo.lock"), Path("platform/android/Cargo.lock")):
         with path.open("rb") as lockfile:
             packages = tomllib.load(lockfile)["package"]
-        if not any(p["name"] == "flectar-mail" and p["version"] == version for p in packages):
+        if not any(p["name"] == "rmail" and p["version"] == version for p in packages):
             raise SystemExit(f"{path} does not match the root Cargo.toml; refresh its workspace lockfile")
     try:
         values = metadata(version, args.tag)
         if args.tag is not None:
-            listed_release(Path("resources/com.flectar.mail.metainfo.xml"), version)
+            listed_release(Path("resources/io.github.denisotree.rmail.metainfo.xml"), version)
             on_main()
     except ValueError as error:
         raise SystemExit(str(error)) from error

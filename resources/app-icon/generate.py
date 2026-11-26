@@ -7,7 +7,7 @@ is the master itself and is not generated. Outputs:
 
 - resources/app-icon/variants: masked SVGs, the window, tray and 512 px PNGs
   used on the desktop and 512 px renderings for the macOS Dock;
-- resources/app-icon/flectar-mail.iconset: the master icon at every size of
+- resources/app-icon/rmail.iconset: the master icon at every size of
   the macOS .icns;
 - platform/ios/Assets.xcassets/AppIcon<Name>.appiconset: opaque 1024 px
   alternate icons;
@@ -48,7 +48,7 @@ VARIANTS = {
 ICONS = ["orange", *VARIANTS]
 
 # Logical name, pixel size. The window and tray sizes match the master's
-# flectar-mail-window.png and flectar-mail-tray.png; 512 px feeds the Dock and
+# rmail-window.png and rmail-tray.png; 512 px feeds the Dock and
 # the Linux icon theme.
 RASTERS = (("512", 512), ("window", 256), ("tray", 64))
 
@@ -73,7 +73,7 @@ MACOS_SHADOW_OPACITY = 77 / 255
 # its corner. Shrinking the master's corners to that keeps their curve and
 # matches the template's mask to within half a pixel at 1024 px.
 MACOS_CORNER_INSET = 54.06 / 824
-MACOS_ICONSET = ROOT / "flectar-mail.iconset"
+MACOS_ICONSET = ROOT / "rmail.iconset"
 # The file names iconutil expects, with their canvas sizes.
 ICONSET_FILES = {
     "icon_16x16.png": 16,
@@ -275,8 +275,8 @@ def opaque_rgb(path):
 
 
 def expected_text():
-    masked = (ROOT / "flectar-mail-masked.svg").read_text(encoding="utf-8")
-    files = {VARIANTS_DIR / f"{name}.svg": variant_svg(masked, colors, "flectar-mail-masked.svg")
+    masked = (ROOT / "rmail-masked.svg").read_text(encoding="utf-8")
+    files = {VARIANTS_DIR / f"{name}.svg": variant_svg(masked, colors, "rmail-masked.svg")
              for name, colors in VARIANTS.items()}
     files.update({IOS_ASSETS / f"AppIcon{title(name)}.appiconset/Contents.json": IOS_CONTENTS
                   for name in VARIANTS})
@@ -421,16 +421,16 @@ def main():
         for name in VARIANTS:
             for label, size in RASTERS:
                 rasterize(VARIANTS_DIR / f"{name}.svg", VARIANTS_DIR / f"{name}-{label}.png", size)
-        full_bleed = (ROOT / "flectar-mail-nonmasked.svg").read_text(encoding="utf-8")
+        full_bleed = (ROOT / "rmail-nonmasked.svg").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as directory:
             for name, colors in VARIANTS.items():
                 svg = Path(directory) / f"{name}.svg"
-                svg.write_text(variant_svg(full_bleed, colors, "flectar-mail-nonmasked.svg"), encoding="utf-8")
+                svg.write_text(variant_svg(full_bleed, colors, "rmail-nonmasked.svg"), encoding="utf-8")
                 png = IOS_ASSETS / f"AppIcon{title(name)}.appiconset/AppIcon-1024.png"
                 rasterize(svg, png, 1024)
                 opaque_rgb(png)
-            masked = (ROOT / "flectar-mail-masked.svg").read_text(encoding="utf-8")
-            macos = {MACOS_ICONSET / file: (masked, size, "flectar-mail-masked.svg", False)
+            masked = (ROOT / "rmail-masked.svg").read_text(encoding="utf-8")
+            macos = {MACOS_ICONSET / file: (masked, size, "rmail-masked.svg", False)
                      for file, size in ICONSET_FILES.items()}
             for name in VARIANTS:
                 icon = (VARIANTS_DIR / f"{name}.svg").read_text(encoding="utf-8")

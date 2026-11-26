@@ -1,15 +1,15 @@
 //! Translating messages (#240): the bar above a message in a language the
 //! user doesn't read, Translate in the message's menu, and Settings →
 //! Translation. The core finds the language on the device and asks the
-//! service (`flectar_mail_core::translate`). A translated message shows its
+//! service (`rmail_core::translate`). A translated message shows its
 //! translation until the user goes back to the original, for as long as the
 //! app runs.
 
 use super::*;
-use flectar_mail_core::Core;
-use flectar_mail_core::error::CoreError;
-use flectar_mail_core::models::TranslationSettings;
-use flectar_mail_core::translate::{
+use rmail_core::Core;
+use rmail_core::error::CoreError;
+use rmail_core::models::TranslationSettings;
+use rmail_core::translate::{
     DEEPL, LIBRETRANSLATE, LanguageChoice, MODEL, MessageTranslation, ReaderLanguages,
     TranslationError,
 };
@@ -368,7 +368,7 @@ fn choose(app: &AppWindow, choice: &str) {
 pub(super) fn ready() -> bool {
     SETTINGS.with_borrow(|settings| match settings.service.as_str() {
         "" => false,
-        flectar_mail_core::translate::MODEL => crate::ai_features::ready(),
+        rmail_core::translate::MODEL => crate::ai_features::ready(),
         _ => true,
     })
 }

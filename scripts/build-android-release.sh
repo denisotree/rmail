@@ -16,11 +16,11 @@ elif [[ $# != 0 ]]; then
 fi
 
 required=(
-  FLECTAR_ANDROID_VERSION_NAME
-  FLECTAR_ANDROID_KEYSTORE
-  FLECTAR_ANDROID_KEYSTORE_PASSWORD
-  FLECTAR_ANDROID_KEY_ALIAS
-  FLECTAR_ANDROID_KEY_PASSWORD
+  RMAIL_ANDROID_VERSION_NAME
+  RMAIL_ANDROID_KEYSTORE
+  RMAIL_ANDROID_KEYSTORE_PASSWORD
+  RMAIL_ANDROID_KEY_ALIAS
+  RMAIL_ANDROID_KEY_PASSWORD
 )
 for name in "${required[@]}"; do
   if [[ -z "${!name:-}" ]]; then
@@ -29,16 +29,16 @@ for name in "${required[@]}"; do
   fi
 done
 
-version_code="$(python3 "$project_dir/scripts/android-version-code.py" "$FLECTAR_ANDROID_VERSION_NAME")"
-if [[ -n "${FLECTAR_ANDROID_VERSION_CODE:-}" && "$FLECTAR_ANDROID_VERSION_CODE" != "$version_code" ]]; then
-  printf 'FLECTAR_ANDROID_VERSION_CODE must match the shared release sequence (%s).\n' "$version_code" >&2
+version_code="$(python3 "$project_dir/scripts/android-version-code.py" "$RMAIL_ANDROID_VERSION_NAME")"
+if [[ -n "${RMAIL_ANDROID_VERSION_CODE:-}" && "$RMAIL_ANDROID_VERSION_CODE" != "$version_code" ]]; then
+  printf 'RMAIL_ANDROID_VERSION_CODE must match the shared release sequence (%s).\n' "$version_code" >&2
   exit 1
 fi
-export FLECTAR_ANDROID_VERSION_CODE="$version_code"
+export RMAIL_ANDROID_VERSION_CODE="$version_code"
 bash "$project_dir/scripts/verify-android-keystore.sh" >/dev/null
 
 if [[ "$preview" == true ]]; then
-  if [[ "$FLECTAR_ANDROID_VERSION_NAME" != *-* ]]; then
+  if [[ "$RMAIL_ANDROID_VERSION_NAME" != *-* ]]; then
     printf 'Stable Android releases cannot use --preview.\n' >&2
     exit 1
   fi
@@ -91,10 +91,10 @@ cargo build \
   --release \
   --lib
 
-native_lib="$target_dir/aarch64-linux-android/release/libflectar_mail_android.so"
+native_lib="$target_dir/aarch64-linux-android/release/librmail_android.so"
 jni_dir="$target_dir/android/gradle-jni/arm64-v8a"
 mkdir -p "$jni_dir"
-cp "$native_lib" "$jni_dir/libflectar_mail_android.so"
+cp "$native_lib" "$jni_dir/librmail_android.so"
 python3 "$project_dir/scripts/stage-pdfium.py" android-arm64 "$jni_dir" \
   --cache "$target_dir/pdfium-downloads"
 
@@ -106,17 +106,17 @@ python3 "$project_dir/scripts/stage-pdfium.py" android-arm64 "$jni_dir" \
 artifact_dir="$target_dir/android/release"
 mkdir -p "$artifact_dir"
 cp "$target_dir/android/gradle/app/outputs/apk/release/app-release.apk" \
-  "$artifact_dir/flectar-mail.apk"
+  "$artifact_dir/rmail.apk"
 cp "$target_dir/android/gradle/app/outputs/bundle/release/app-release.aab" \
-  "$artifact_dir/flectar-mail.aab"
+  "$artifact_dir/rmail.aab"
 
 if ! command -v jarsigner >/dev/null 2>&1 \
-  || ! jarsigner -verify "$artifact_dir/flectar-mail.aab" >/dev/null; then
+  || ! jarsigner -verify "$artifact_dir/rmail.aab" >/dev/null; then
   printf 'The production App Bundle signature could not be verified.\n' >&2
   exit 1
 fi
 
 ANDROID_HOME="$android_sdk" "$project_dir/scripts/verify-android-apk.sh" \
-  "$artifact_dir/flectar-mail.apk" production
+  "$artifact_dir/rmail.apk" production
 printf 'Signed release artifacts:\n  %s\n  %s\n' \
-  "$artifact_dir/flectar-mail.apk" "$artifact_dir/flectar-mail.aab"
+  "$artifact_dir/rmail.apk" "$artifact_dir/rmail.aab"

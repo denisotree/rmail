@@ -11,7 +11,7 @@ import sys
 
 
 def verify(environment, require_all=False):
-    variable = "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"
+    variable = "RMAIL_GOOGLE_ANDROID_CLIENT_ID"
     value = environment.get(variable, "").strip()
     if not value:
         if require_all:

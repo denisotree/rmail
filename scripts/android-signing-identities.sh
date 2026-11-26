@@ -26,5 +26,5 @@ sha1_line="$(printf '%s\n' "$signing" | python3 "$project_dir/scripts/verify-and
 
 google_sha1="$(printf '%s' "$sha1_line" | sed 's/../&:/g; s/:$//' | tr '[:lower:]' '[:upper:]')"
 
-printf 'Package name: com.flectar.mail\n'
+printf 'Package name: io.github.denisotree.rmail\n'
 printf 'Google Android OAuth SHA-1: %s\n' "$google_sha1"

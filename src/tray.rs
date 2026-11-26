@@ -9,7 +9,7 @@
 //! Most people never turn the tray on, so it is drawn, and follows the
 //! desktop's colours, only once it is.
 
-use crate::{AppWindow, tray_ui::FlectarTray};
+use crate::{AppWindow, tray_ui::RmailTray};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 
@@ -19,7 +19,7 @@ mod linux;
 mod macos;
 
 struct Tray {
-    handle: slint::Weak<FlectarTray>,
+    handle: slint::Weak<RmailTray>,
     /// The chosen icon's tray picture, under the count.
     icon: slint::Image,
     /// Where the Linux tray follows the desktop's accent colour from.
@@ -41,7 +41,7 @@ thread_local! {
 }
 
 /// Show the chosen icon and the count in `tray` from now on.
-pub(crate) fn attach(app: &AppWindow, tray: &FlectarTray, runtime: &tokio::runtime::Handle) {
+pub(crate) fn attach(app: &AppWindow, tray: &RmailTray, runtime: &tokio::runtime::Handle) {
     let icon = app.global::<crate::AppIcon>();
     TRAY.with(|slot| {
         *slot.borrow_mut() = Some(Tray {
@@ -148,7 +148,7 @@ mod tests {
         slint::platform::set_platform(Box::new(Headless(window))).unwrap();
         // The window loads the typeface the count is drawn in.
         let app = AppWindow::new().unwrap();
-        let tray = FlectarTray::new().unwrap();
+        let tray = RmailTray::new().unwrap();
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

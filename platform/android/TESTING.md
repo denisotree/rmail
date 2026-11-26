@@ -4,7 +4,7 @@ Issue [#64](https://github.com/flectar/mail/issues/64) reported an
 `UnsatisfiedLinkError` when Java delivered a Google authorization result.
 `NativeActivity` opens the native library and calls `ANativeActivity_onCreate`,
 but this does not register the library with ART's Java native-method lookup.
-`FlectarActivity` must also call `System.loadLibrary("flectar_mail_android")`
+`RmailActivity` must also call `System.loadLibrary("rmail_android")`
 in its static initializer, before any native callback can run.
 
 References:
@@ -19,7 +19,7 @@ References:
 ```sh
 python3 scripts/test-android-jni.py
 python3 scripts/test-pdf-packaging.py
-python3 scripts/verify-android-native.py path/to/flectar-mail.apk
+python3 scripts/verify-android-native.py path/to/rmail.apk
 ```
 
 The offline tests require a C compiler (`cc`) and GNU `readelf` or
@@ -41,7 +41,7 @@ script, then run the instrumentation suite on a connected ARM64 test device:
 ```
 
 This installs a debug application and a separate test APK. Use a test device
-or Android user profile without an existing Flectar installation signed by a
+or Android user profile without an existing rmail installation signed by a
 different key. The Rust library is still the stripped release library staged
 by the build script. An emulator needs a matching native ABI staged under
 `target/android/gradle-jni`, or a Google APIs image with ARM64 translation.
@@ -49,7 +49,7 @@ Both Android build workflows run these tests on the API 30 Google APIs x86_64
 image, which supports ARM64 translation, and retain the instrumentation reports.
 
 `NativeCallbacksTest` invokes all five native callbacks through the real
-`FlectarActivity` class and packaged Rust library. It intentionally does not
+`RmailActivity` class and packaged Rust library. It intentionally does not
 load the library itself or launch the Activity. No Google account, network
 access, OAuth registration, or mailbox data is needed. Removing the static
 initializer must make the invocation tests fail with `UnsatisfiedLinkError`.
@@ -85,7 +85,7 @@ from JNI linkage failures; never include access tokens or mailbox data in logs.
 
 ## OAuth configuration and issue #65
 
-Preview builds may omit `FLECTAR_GOOGLE_ANDROID_CLIENT_ID`. No placeholder is
+Preview builds may omit `RMAIL_GOOGLE_ANDROID_CLIENT_ID`. No placeholder is
 substituted: Gmail sign-in stays unavailable until a valid custom registration
 is saved through Sign-in settings. A supplied invalid ID fails the build before
 compilation. Production builds require the ID.
@@ -95,13 +95,13 @@ authorization. Existing invalid saved IDs remain editable, and unrelated
 settings remain usable. Invalid custom input is rejected without changing the
 saved registration.
 
-For working Gmail sign-in, register the Android package `com.flectar.mail`
+For working Gmail sign-in, register the Android package `io.github.denisotree.rmail`
 and the signing certificate of the APK being installed with the Google OAuth
 client. Obtain the certificate's SHA-1 with
 `scripts/android-signing-identities.sh <apk>`.
 
 Run `python3 scripts/test-android-oauth.py` for the build configuration regression
-tests. Run `cargo test -p flectar-mail-core --locked --test oauth_settings` for
+tests. Run `cargo test -p rmail-core --locked --test oauth_settings` for
 saved configuration, atomic rejection, and the no-browser-on-invalid-ID check.
 Local syntax validation cannot establish that an ID is registered, that its
 redirect is registered, or that a tenant permits consent. Check real sign-in

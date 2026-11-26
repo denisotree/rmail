@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use flectar_mail::flectar_mail_core::{
+use rmail::rmail_core::{
     error::{CoreError, Result},
     models::Provider,
     oauth::redirect::{OAuthRedirectBroker, OAuthRedirectSession, PlatformAuthorization},
@@ -153,7 +153,7 @@ impl AndroidOAuthBroker {
                     let class = crate::java::app_class(
                         &mut env,
                         self.state.context.as_obj(),
-                        "com.flectar.mail.GoogleAuthorization",
+                        "io.github.denisotree.rmail.GoogleAuthorization",
                     )?;
                     env.call_static_method(
                         &class,
@@ -224,7 +224,7 @@ impl OAuthRedirectBroker for AndroidOAuthBroker {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeGoogleAuthorizationResult(
+pub extern "system" fn Java_io_github_denisotree_rmail_RmailActivity_nativeGoogleAuthorizationResult(
     env: JNIEnv,
     _class: JClass,
     request_id: jlong,
@@ -237,7 +237,7 @@ pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeGoogleAuthori
 
 /// The answer to a request sent without the activity.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_GoogleAuthorization_nativeResult(
+pub extern "system" fn Java_io_github_denisotree_rmail_GoogleAuthorization_nativeResult(
     env: JNIEnv,
     _class: JClass,
     request_id: jlong,

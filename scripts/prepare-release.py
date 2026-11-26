@@ -30,20 +30,20 @@ def prepare(source: Path, destination: Path, version: str, repository: str, date
     # Each workflow artifact unpacks into source/<artifact name>.
     packages = (
         # (workflow artifact, package file, download name)
-        ("flectar-mail-linux-x64", "flectar-mail.AppImage", f"flectar-mail-{version}-linux-x64.AppImage"),
-        ("flectar-mail-linux-x64", f"flectar-mail_{deb_version}_amd64.deb", f"flectar-mail_{deb_filename_version}_amd64.deb"),
-        ("flectar-mail-linux-arm64", "flectar-mail.AppImage", f"flectar-mail-{version}-linux-arm64.AppImage"),
-        ("flectar-mail-linux-arm64", f"flectar-mail_{deb_version}_arm64.deb", f"flectar-mail_{deb_filename_version}_arm64.deb"),
-        ("flectar-mail-rpm-x64", "flectar-mail.rpm", f"flectar-mail-{version}-linux-x64.rpm"),
-        ("flectar-mail-rpm-arm64", "flectar-mail.rpm", f"flectar-mail-{version}-linux-arm64.rpm"),
-        ("flectar-mail-flatpak-x64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-x64.flatpak"),
-        ("flectar-mail-flatpak-arm64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-arm64.flatpak"),
-        ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.zip", f"flectar-mail-{version}-macos-arm64.zip"),
-        ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.dmg", f"flectar-mail-{version}-macos-arm64.dmg"),
-        ("flectar-mail-macos-x64", "flectar-mail-macos-x64.zip", f"flectar-mail-{version}-macos-x64.zip"),
-        ("flectar-mail-macos-x64", "flectar-mail-macos-x64.dmg", f"flectar-mail-{version}-macos-x64.dmg"),
-        ("flectar-mail-ios-arm64", "flectar-mail-ios-arm64.ipa", ios_release.ipa_name(version)),
-        ("flectar-mail-android-signed-arm64", "flectar-mail.apk", f"flectar-mail-{version}-android-arm64.apk"),
+        ("rmail-linux-x64", "rmail.AppImage", f"rmail-{version}-linux-x64.AppImage"),
+        ("rmail-linux-x64", f"rmail_{deb_version}_amd64.deb", f"rmail_{deb_filename_version}_amd64.deb"),
+        ("rmail-linux-arm64", "rmail.AppImage", f"rmail-{version}-linux-arm64.AppImage"),
+        ("rmail-linux-arm64", f"rmail_{deb_version}_arm64.deb", f"rmail_{deb_filename_version}_arm64.deb"),
+        ("rmail-rpm-x64", "rmail.rpm", f"rmail-{version}-linux-x64.rpm"),
+        ("rmail-rpm-arm64", "rmail.rpm", f"rmail-{version}-linux-arm64.rpm"),
+        ("rmail-flatpak-x64", "rmail.flatpak", f"rmail-{version}-linux-x64.flatpak"),
+        ("rmail-flatpak-arm64", "rmail.flatpak", f"rmail-{version}-linux-arm64.flatpak"),
+        ("rmail-macos-arm64", "rmail-macos-arm64.zip", f"rmail-{version}-macos-arm64.zip"),
+        ("rmail-macos-arm64", "rmail-macos-arm64.dmg", f"rmail-{version}-macos-arm64.dmg"),
+        ("rmail-macos-x64", "rmail-macos-x64.zip", f"rmail-{version}-macos-x64.zip"),
+        ("rmail-macos-x64", "rmail-macos-x64.dmg", f"rmail-{version}-macos-x64.dmg"),
+        ("rmail-ios-arm64", "rmail-ios-arm64.ipa", ios_release.ipa_name(version)),
+        ("rmail-android-signed-arm64", "rmail.apk", f"rmail-{version}-android-arm64.apk"),
     )
     # Validate every input before copying anything; unrelated benchmark files
     # are intentionally excluded from the public downloads.
@@ -88,7 +88,7 @@ def release_notes(version: str) -> str:
         "them, including PDF rendering and startup. They are signed, and the "
         "repository at https://flectar.github.io/mail/rpm/ serves the same files "
         "and keeps them updated; docs/install.md has the commands. To install a "
-        f"download directly, use `sudo dnf install ./flectar-mail-{version}-linux-x64.rpm` "
+        f"download directly, use `sudo dnf install ./rmail-{version}-linux-x64.rpm` "
         "(or `-linux-arm64.rpm`), or `sudo zypper install` on openSUSE; if a graphical "
         "installer reports a conflict, this command shows the dependency details.\n\n"
         "Gmail sign-in requires a bundled OAuth registration or your own "

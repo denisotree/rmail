@@ -5,7 +5,7 @@
 //! ever open, as two would sync the same accounts.
 
 use super::{NotificationHost, Response, Window, Words, parse_payload, words::Speech};
-use flectar_mail_core::{
+use rmail_core::{
     Core, accounts::credentials::CredentialStoreHandle, config::Paths, models::MailGrouping,
     oauth::redirect::OAuthRedirectBrokerHandle,
 };

@@ -1,11 +1,11 @@
-# Installing Flectar Mail
+# Installing rmail
 
-Flectar Mail is in development and isn't stable yet. Preview builds are
+rmail is in development and isn't stable yet. Preview builds are
 published on [GitHub Releases](https://github.com/flectar/mail/releases). The
-[README](../README.md#-get-flectar-mail) lists the files for each platform.
+[README](../README.md#-get-rmail) lists the files for each platform.
 
 The builds from GitHub Releases tell you when a newer version is out. Once a
-day, Flectar Mail asks GitHub for the list of releases, without any account or
+day, rmail asks GitHub for the list of releases, without any account or
 mail details, and a newer one shows up in the sidebar and in Settings → About,
 where you can also turn the check off. Copies that update another way, such as
 Flathub or a distribution's package, don't ask.
@@ -33,7 +33,7 @@ sending large files from Google Drive.
 
 macOS previews are ad-hoc signed and not
 notarized, so operating-system security prompts are expected. Install updates
-manually. On macOS, move Flectar Mail to the Applications folder and open it
+manually. On macOS, move rmail to the Applications folder and open it
 from there: macOS may not show notifications from a copy anywhere else, such as
 one in a temporary folder.
 
@@ -52,10 +52,10 @@ The commands below install the x64 files, and the arm64 files install the same
 way.
 
 ```bash
-sudo dnf install ./flectar-mail-<version>-linux-x64.rpm
-sudo zypper install ./flectar-mail-<version>-linux-x64.rpm
-flatpak install --user ./flectar-mail-<version>-linux-x64.flatpak
-flatpak run com.flectar.mail
+sudo dnf install ./rmail-<version>-linux-x64.rpm
+sudo zypper install ./rmail-<version>-linux-x64.rpm
+flatpak install --user ./rmail-<version>-linux-x64.flatpak
+flatpak run io.github.denisotree.rmail
 ```
 
 ### Raspberry Pi
@@ -69,19 +69,19 @@ instead.
 
 ### RPM
 
-The RPM repository keeps Flectar Mail up to date with the rest of the
+The RPM repository keeps rmail up to date with the rest of the
 system. On Fedora and Enterprise Linux:
 
 ```bash
-sudo curl -fsSLo /etc/yum.repos.d/flectar-mail.repo https://flectar.github.io/mail/rpm/flectar-mail.repo
-sudo dnf install flectar-mail
+sudo curl -fsSLo /etc/yum.repos.d/rmail.repo https://flectar.github.io/mail/rpm/rmail.repo
+sudo dnf install rmail
 ```
 
 On openSUSE:
 
 ```bash
-sudo zypper addrepo https://flectar.github.io/mail/rpm/flectar-mail.repo
-sudo zypper install flectar-mail
+sudo zypper addrepo https://flectar.github.io/mail/rpm/rmail.repo
+sudo zypper install rmail
 ```
 
 The first install asks you to trust the repository's signing key. Its
@@ -111,7 +111,7 @@ Flathub package and therefore does not receive automatic Flathub updates. It has
 no tray icon, because the tray backend can't use a sandbox-safe D-Bus name yet.
 Instead, **Keep running in the background** in Settings → General keeps it
 checking for new mail after you close the window, once the desktop's Background
-portal allows it. Open Flectar Mail again to bring the window back, and press
+portal allows it. Open rmail again to bring the window back, and press
 Ctrl+Q in it to quit. GNOME also lists it under Background Apps in the system
 menu, where you can quit it too.
 Starting automatically at sign-in goes through the same portal, and starts
@@ -121,23 +121,23 @@ because the sandbox cannot change the launcher icon on the host.
 ### Keyring
 
 On Linux, passwords, OAuth tokens, and API keys are kept in the system keyring
-through the freedesktop Secret Service, never in Flectar Mail's database. Any
+through the freedesktop Secret Service, never in rmail's database. Any
 Secret Service provider works, on any desktop or window manager, sway included:
 GNOME Keyring, KWallet, or KeePassXC with its Secret Service integration turned
 on. If the session has no default keyring yet, adding the first account asks
 the provider to create one, and the provider asks you to choose its password.
 Without a provider, adding an account stops with an error that says what is
-missing, because Flectar Mail never stores secrets anywhere less safe.
+missing, because rmail never stores secrets anywhere less safe.
 
 The Flatpak doesn't reach into your keyring. It asks the desktop's Secret
-portal for a key that the keyring keeps for Flectar Mail alone, and keeps its
+portal for a key that the keyring keeps for rmail alone, and keeps its
 secrets in a file sealed with that key, in
-`~/.var/app/com.flectar.mail/data`. GNOME Keyring and KWallet (KDE Frameworks
+`~/.var/app/io.github.denisotree.rmail/data`. GNOME Keyring and KWallet (KDE Frameworks
 6.2 and later) provide the portal. Desktops without it, such as sway, keep
 using the keyring directly once you allow it:
 
 ```bash
-flatpak override --user --talk-name=org.freedesktop.secrets com.flectar.mail
+flatpak override --user --talk-name=org.freedesktop.secrets io.github.denisotree.rmail
 ```
 
 The Flatpak bundle from GitHub can still reach the keyring, so accounts added
@@ -161,7 +161,7 @@ attestations. With GitHub CLI installed, verify a download with
 ## Android
 
 Starting with beta 1, Android alpha, beta, release-candidate, and stable builds
-use one package (`com.flectar.mail`) and one persistent signing identity. Later
+use one package (`io.github.denisotree.rmail`) and one persistent signing identity. Later
 versions can update the app in place and retain local data. Alpha 6 and alpha 7
 used different keys and cannot update to this signing identity.
 
@@ -182,18 +182,18 @@ installations signed with that same local key.
 ## iOS
 
 The iOS app runs on iPhone and iPad with iOS 17 or later. Apple only installs
-signed apps and Flectar Mail isn't on the App Store yet, so each release
+signed apps and rmail isn't on the App Store yet, so each release
 includes an unsigned `.ipa` that a sideloading tool signs with your own Apple
 ID:
 
 - [AltStore](https://altstore.io) or [SideStore](https://sidestore.io): add
   the source
-  `https://github.com/flectar/mail/releases/latest/download/flectar-mail-altstore-source.json`
-  in the app's **Sources** and install Flectar Mail from it. Both offer each
+  `https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json`
+  in the app's **Sources** and install rmail from it. Both offer each
   new release as an update and check the download's SHA-256 before installing
   it.
 - [Sideloadly](https://sideloadly.io) on Windows or macOS: install
-  `flectar-mail-<version>-ios-arm64.ipa` from the
+  `rmail-<version>-ios-arm64.ipa` from the
   [release](https://github.com/flectar/mail/releases) with your Apple ID.
 
 After the first install, turn on **Settings > Privacy & Security > Developer
@@ -202,7 +202,7 @@ AltStore or SideStore refreshes them or you install them again, and only three
 can be installed at once, counting AltStore or SideStore. A paid Apple
 Developer Program membership extends this to a year.
 
-Flectar Mail checks for new mail in the background when iOS lets it, and shows
+rmail checks for new mail in the background when iOS lets it, and shows
 notifications for it, as
 [New-mail notifications](features.md#new-mail-notifications) describes.
 
@@ -215,7 +215,7 @@ client of type iOS.
 Install the [Rust toolchain](https://rustup.rs/), then run:
 
 ```bash
-cargo run --bin flectar-mail
+cargo run --bin rmail
 ```
 
 On Linux, the app needs the keyring and desktop portal described above. The

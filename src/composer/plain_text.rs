@@ -2,7 +2,7 @@
 //! HTML part. Each account chooses how its messages start, and each message can change.
 
 use super::*;
-use flectar_mail_core::models::{AccountSettings, MessageFormat};
+use rmail_core::models::{AccountSettings, MessageFormat};
 
 /// The edit that made a message plain text, which undo can take back.
 pub(super) struct PlainEdit {
@@ -139,7 +139,7 @@ pub(super) fn plain_quote_html(plain: &str) -> String {
 mod tests {
     use super::super::tests::{Setup, setup};
     use super::*;
-    use flectar_mail_core::models::{ConnectionSecurity, MailConnectionSettings};
+    use rmail_core::models::{ConnectionSecurity, MailConnectionSettings};
 
     fn unformatted(session: &ComposeSession) -> bool {
         session

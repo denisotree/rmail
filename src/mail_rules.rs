@@ -1,11 +1,11 @@
 //! Rules that sort new mail as it arrives (#238): their list in Settings and
 //! the editor. The core runs them as sync stores new mail
-//! (`flectar_mail_core::rules`), and puts them on servers that can run them.
+//! (`rmail_core::rules`), and puts them on servers that can run them.
 
 use super::*;
-use flectar_mail_core::Core;
-use flectar_mail_core::events::CoreEvent;
-use flectar_mail_core::models::{
+use rmail_core::Core;
+use rmail_core::events::CoreEvent;
+use rmail_core::models::{
     MailProtocol, MailRule, RuleAction, RuleCondition, RuleField, RuleOp, ServerRules,
     ServerRulesAnswer, ServerRulesState,
 };
@@ -110,9 +110,9 @@ pub(super) fn refresh() {
 /// What the editor offers: the accounts that receive mail, their folders
 /// and the labels.
 fn choices_of(
-    accounts: Vec<flectar_mail_core::models::Account>,
-    folders: Vec<flectar_mail_core::models::FolderInfo>,
-    labels: Vec<flectar_mail_core::models::Label>,
+    accounts: Vec<rmail_core::models::Account>,
+    folders: Vec<rmail_core::models::FolderInfo>,
+    labels: Vec<rmail_core::models::Label>,
 ) -> Choices {
     Choices {
         accounts: accounts
@@ -629,7 +629,7 @@ impl Controller {
             let value = row.value.trim().to_owned();
             let header = row.header.trim().to_owned();
             if field == RuleField::Header
-                && !flectar_mail_core::rules::is_valid_header_name(&header)
+                && !rmail_core::rules::is_valid_header_name(&header)
             {
                 return Err(UiMessage::detail(
                     "Condition {}: name a header, such as X-Spam-Flag.",
@@ -647,7 +647,7 @@ impl Controller {
                     }
                 }
                 RuleOp::Matches => {
-                    if value.is_empty() || !flectar_mail_core::rules::is_valid_pattern(&value) {
+                    if value.is_empty() || !rmail_core::rules::is_valid_pattern(&value) {
                         return Err(UiMessage::detail(
                             "Condition {}: this isn't a valid regular expression.",
                             number,
@@ -731,7 +731,7 @@ impl Controller {
         }
         if actions
             .iter()
-            .filter(|action| flectar_mail_core::rules::files_away(action))
+            .filter(|action| rmail_core::rules::files_away(action))
             .count()
             > 1
         {

@@ -46,6 +46,6 @@ pub(crate) use system_proxy::install as install_system_proxy;
 
 /// Build the platform context for the process launcher in src/desktop.rs.
 #[cfg(desktop)]
-pub fn launch_context() -> Result<crate::PlatformContext, flectar_mail_core::error::CoreError> {
+pub fn launch_context() -> Result<crate::PlatformContext, rmail_core::error::CoreError> {
     crate::PlatformContext::desktop()
 }

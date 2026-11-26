@@ -15,21 +15,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: as above, no other thread exists yet.
     #[cfg(desktop)]
     unsafe {
-        flectar_mail::take_launch_activation_token()
+        rmail::take_launch_activation_token()
     };
     #[cfg(desktop)]
-    if let Some(code) = flectar_mail::pdf_preview::run_worker_if_requested() {
+    if let Some(code) = rmail::pdf_preview::run_worker_if_requested() {
         std::process::exit(code);
     }
     #[cfg(desktop)]
-    if let Some(code) = flectar_mail::agents::run_bridge_if_requested() {
+    if let Some(code) = rmail::agents::run_bridge_if_requested() {
         std::process::exit(code);
     }
     #[cfg(linux_desktop)]
-    if let Some(code) = flectar_mail::spelling::run_index_worker_if_requested() {
+    if let Some(code) = rmail::spelling::run_index_worker_if_requested() {
         std::process::exit(code);
     }
-    flectar_mail::run_desktop(flectar_mail::platform::launch_context()?)
+    rmail::run_desktop(rmail::platform::launch_context()?)
 }
 
 /// The mail shell has a small number of worker threads. One glibc allocation

@@ -3,7 +3,7 @@
 
 use crate::MailboxRole;
 use crate::mail_scope::label_role;
-use flectar_mail_core::models::{
+use rmail_core::models::{
     Account, FolderInfo, Label, MailProtocol, MailRule, RuleAction, RuleField, RuleHereWhy, RuleOp,
     ServerRules, ServerRulesState,
 };
@@ -241,7 +241,7 @@ pub(super) fn targets_exist(rule: &MailRule, folders: &[FolderInfo], labels: &[L
 
 /// Where `rule` runs, as the list and the editor tell: "server" when the
 /// servers of all its accounts run it, "some" for some of them, or "app"
-/// while Flectar Mail is open, with why. Empty when no server of its
+/// while rmail is open, with why. Empty when no server of its
 /// accounts runs rules, or the rule is off.
 pub(super) fn place(
     rule: &MailRule,
@@ -345,7 +345,7 @@ pub(super) fn notices(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flectar_mail_core::models::RuleHere;
+    use rmail_core::models::RuleHere;
 
     fn account(id: i64, mail_protocol: MailProtocol) -> Account {
         Account {
@@ -354,8 +354,8 @@ mod tests {
             display_name: None,
             name: None,
             avatar_url: None,
-            provider: flectar_mail_core::models::Provider::Generic,
-            auth_kind: flectar_mail_core::models::AuthKind::Password,
+            provider: rmail_core::models::Provider::Generic,
+            auth_kind: rmail_core::models::AuthKind::Password,
             mail_protocol,
             sync_state: String::new(),
             sync_error: None,
@@ -520,7 +520,7 @@ mod tests {
         for field in FIELDS {
             for (op, _) in ops(field) {
                 assert!(
-                    flectar_mail_core::rules::op_fits(field, op),
+                    rmail_core::rules::op_fits(field, op),
                     "{field:?} {op:?}"
                 );
             }
@@ -556,8 +556,8 @@ mod tests {
             display_name: None,
             name: None,
             avatar_url: None,
-            provider: flectar_mail_core::models::Provider::Generic,
-            auth_kind: flectar_mail_core::models::AuthKind::Password,
+            provider: rmail_core::models::Provider::Generic,
+            auth_kind: rmail_core::models::AuthKind::Password,
             mail_protocol,
             sync_state: String::new(),
             sync_error: None,
@@ -609,15 +609,15 @@ mod tests {
                 label(1, "Mine", None, false),
                 label(2, "Work", Some(1), false),
                 label(3, "Other", Some(2), false),
-                category(4, "News", "FlectarMailAutoNews"),
-                category(5, "Marketing", "FlectarMailAutoMarketing"),
+                category(4, "News", "RmailAutoNews"),
+                category(5, "Marketing", "RmailAutoMarketing"),
                 // Given a name of its own, a category keeps it.
-                category(6, "Offers", "FlectarMailAutoSocial"),
+                category(6, "Offers", "RmailAutoSocial"),
                 // A name alone makes no category.
                 label(7, "Pitch", None, true),
                 // Neither does a manual label, whatever its keyword.
                 Label {
-                    keyword: "FlectarMailAutoPitch".into(),
+                    keyword: "RmailAutoPitch".into(),
                     ..label(8, "Pitch", None, false)
                 },
             ],

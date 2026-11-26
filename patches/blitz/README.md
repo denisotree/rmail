@@ -71,7 +71,7 @@ also share Stylo's user-agent cascade data. Keys use keyboard-types 0.8
 ## Upgrade validation
 
 ```sh
-cargo test -p flectar-renderer-probe --test blitz_upgrade --locked
+cargo test -p rmail-renderer-probe --test blitz_upgrade --locked
 cargo check --workspace --all-targets --locked
 cargo check -p flectar-mail --no-default-features --locked
 cargo check -p flectar-mail --no-default-features --features remote-content --locked

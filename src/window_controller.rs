@@ -6,7 +6,7 @@
 //! composition root independent of platform window policy.
 
 use super::*;
-use crate::tray_ui::FlectarTray;
+use crate::tray_ui::RmailTray;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -45,11 +45,11 @@ struct Lifecycle {
 pub(super) fn create_and_register_window_lifecycle(
     app: &AppWindow,
     runtime: &tokio::runtime::Handle,
-) -> Result<Option<FlectarTray>, slint::PlatformError> {
+) -> Result<Option<RmailTray>, slint::PlatformError> {
     #[cfg(not(any(mobile, feature = "flatpak")))]
-    let tray = Some(FlectarTray::new()?);
+    let tray = Some(RmailTray::new()?);
     #[cfg(any(mobile, feature = "flatpak"))]
-    let tray: Option<FlectarTray> = None;
+    let tray: Option<RmailTray> = None;
 
     #[cfg(mobile)]
     app.set_close_to_tray(false);
@@ -343,7 +343,7 @@ fn release_free_memory() {
 
 pub(super) fn register_window_preference_callbacks(
     app: &AppWindow,
-    tray: Option<&FlectarTray>,
+    tray: Option<&RmailTray>,
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
     ui_task_tx: &UiSender<UiTaskUpdate>,
@@ -400,7 +400,7 @@ pub(super) fn register_window_preference_callbacks(
     });
 
     let app_weak = app.as_weak();
-    let tray_for_close_setting = tray.map(FlectarTray::as_weak);
+    let tray_for_close_setting = tray.map(RmailTray::as_weak);
     let state_for_close_setting = Rc::clone(state);
     let runtime_for_close_setting = runtime.clone();
     let ui_task_tx_for_close_setting = ui_task_tx.clone();
@@ -463,7 +463,7 @@ async fn background_refusal() -> Option<UiMessage> {
     match tokio::task::spawn_blocking(crate::autostart::allow_background).await {
         Ok(Ok(true)) => None,
         Ok(Ok(false)) => Some(UiMessage::plain(
-            "Your desktop did not allow Flectar Mail to run in the background.",
+            "Your desktop did not allow rmail to run in the background.",
         )),
         Ok(Err(error)) => Some(UiMessage::detail(
             "Could not save close behavior: {}",
@@ -479,11 +479,11 @@ async fn background_refusal() -> Option<UiMessage> {
 /// What closing the window does now.
 fn close_behavior_saved(enabled: bool) -> UiMessage {
     if !enabled {
-        UiMessage::plain("Closing the window will now quit Flectar Mail.")
+        UiMessage::plain("Closing the window will now quit rmail.")
     } else if cfg!(feature = "flatpak") {
-        UiMessage::plain("Closing the window will now keep Flectar Mail running in the background.")
+        UiMessage::plain("Closing the window will now keep rmail running in the background.")
     } else {
-        UiMessage::plain("Closing the window will now keep Flectar Mail in the tray.")
+        UiMessage::plain("Closing the window will now keep rmail in the tray.")
     }
 }
 
@@ -590,13 +590,13 @@ impl LaunchAtLogin {
                 app.set_launch_at_login(actual);
                 app.set_sync_status(match result {
                     Ok(Applied::Done) if enabled => {
-                        UiMessage::plain("Flectar Mail will start when you sign in.")
+                        UiMessage::plain("rmail will start when you sign in.")
                     }
                     Ok(Applied::Done) => {
-                        UiMessage::plain("Flectar Mail will no longer start when you sign in.")
+                        UiMessage::plain("rmail will no longer start when you sign in.")
                     }
                     Ok(Applied::NeedsApproval) => UiMessage::plain(
-                        "Allow Flectar Mail under Login Items in System Settings to finish.",
+                        "Allow rmail under Login Items in System Settings to finish.",
                     ),
                     Err(error) => UiMessage::detail("Could not change startup behavior: {}", error),
                 });

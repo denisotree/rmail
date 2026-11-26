@@ -213,13 +213,13 @@ fn bitmap_strike_fonts() -> [(parley::fontique::Blob<u8>, &'static str); 2] {
             Blob::new(Arc::new(
                 include_bytes!("../../resources/test-fonts/BitmapStrikes-EBDT.ttf").as_slice(),
             ) as _),
-            "Flectar EBDT Strikes Test",
+            "rmail EBDT Strikes Test",
         ),
         (
             Blob::new(Arc::new(
                 include_bytes!("../../resources/test-fonts/BitmapStrikes-CBDT.ttf").as_slice(),
             ) as _),
-            "Flectar CBDT Strikes Test",
+            "rmail CBDT Strikes Test",
         ),
     ]
 }
@@ -1232,7 +1232,7 @@ fn complex_template_recovery_paints_text_in_the_first_viewport() {
 
 #[test]
 fn floated_inline_content_finishes_layout_and_remains_visible() {
-    const CHILD: &str = "FLECTAR_FLOAT_LAYOUT_TEST_CHILD";
+    const CHILD: &str = "RMAIL_FLOAT_LAYOUT_TEST_CHILD";
     if std::env::var_os(CHILD).is_none() {
         // An infinite line-breaking loop must fail this regression, not hang
         // the entire test suite. Keep the renderer in a killable subprocess.
@@ -1274,7 +1274,7 @@ fn floated_inline_content_finishes_layout_and_remains_visible() {
              <a href='https://example.com/offer'>Visible offer</a>\
              </td></tr></table> After</td></tr></table></body>"
         );
-        for html in [html.clone(), flectar_mail_core::mime::sanitize_html(&html)] {
+        for html in [html.clone(), rmail_core::mime::sanitize_html(&html)] {
             let mut r = renderer(&html);
             assert!(r.notice.is_none());
             for phrase in ["Before", "Visible offer", "After"] {
@@ -1654,7 +1654,7 @@ fn relative_resource_urls_do_not_fail_the_message() {
     let renderer = GpuEmailRenderer::default();
     for html in [
         html.to_owned(),
-        flectar_mail_core::mime::sanitize_html(html),
+        rmail_core::mime::sanitize_html(html),
     ] {
         let prepared = renderer.prepare_email_html(&html, false).unwrap();
         assert!(prepared.notice.is_none());

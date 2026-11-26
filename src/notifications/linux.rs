@@ -24,7 +24,7 @@ use std::{
 /// How long the notification service may take to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// The desktop entry, and the application id the desktop knows the app by.
-const APP_ID: &str = "com.flectar.mail";
+const APP_ID: &str = "io.github.denisotree.rmail";
 
 pub(crate) fn host() -> Option<Arc<dyn NotificationHost>> {
     Some(Arc::new(Host(Arc::default())))
@@ -155,7 +155,7 @@ mod badge {
     };
 
     const INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
-    const PATH: &str = "/com/flectar/mail/LauncherEntry";
+    const PATH: &str = "/io/github/denisotree/rmail/LauncherEntry";
     /// The name a dock that shows counts owns.
     const DOCK: &str = "com.canonical.Unity";
 
@@ -267,19 +267,19 @@ mod badge {
         #[test]
         fn docks_know_the_app_by_its_desktop_entry() {
             let renamed = OsStr::new(
-                "/home/a/.local/share/applications/appimagekit_0f3-com.flectar.mail.desktop",
+                "/home/a/.local/share/applications/appimagekit_0f3-io.github.denisotree.rmail.desktop",
             );
             assert_eq!(
                 desktop_entry(None, None, None, 7),
-                "com.flectar.mail.desktop"
+                "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(
-                desktop_entry(Some("com.flectar.mail"), Some(renamed), Some("7"), 7),
-                "com.flectar.mail.desktop"
+                desktop_entry(Some("io.github.denisotree.rmail"), Some(renamed), Some("7"), 7),
+                "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(
                 desktop_entry(None, Some(renamed), Some("7"), 7),
-                "appimagekit_0f3-com.flectar.mail.desktop"
+                "appimagekit_0f3-io.github.denisotree.rmail.desktop"
             );
             // Inherited from a terminal started from its own entry.
             assert_eq!(
@@ -291,15 +291,15 @@ mod badge {
                     Some("3"),
                     7
                 ),
-                "com.flectar.mail.desktop"
+                "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(
-                desktop_entry(None, Some(OsStr::new("/tmp/flectar")), Some("7"), 7),
-                "com.flectar.mail.desktop"
+                desktop_entry(None, Some(OsStr::new("/tmp/rmail")), Some("7"), 7),
+                "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(
                 desktop_entry(Some(""), None, None, 7),
-                "com.flectar.mail.desktop"
+                "io.github.denisotree.rmail.desktop"
             );
         }
     }
@@ -488,7 +488,7 @@ mod imp {
                 hints.insert("suppress-sound", true.into());
             }
             let arguments = (
-                "Flectar Mail",
+                "rmail",
                 replaces,
                 APP_ID,
                 alert.title.as_str(),
@@ -699,7 +699,7 @@ mod imp {
     /// activation token the window needs to take focus.
     const ACTION: &str = "notification";
     /// The app's object for `org.freedesktop.Application`, from its id.
-    const APP_PATH: &str = "/com/flectar/mail";
+    const APP_PATH: &str = "/io/github/denisotree/rmail";
 
     pub(super) struct Service {
         proxy: NotificationProxy<'static>,

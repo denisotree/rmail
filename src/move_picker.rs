@@ -7,7 +7,7 @@
 //! the copy is in place. A copy within an account is offered where a message
 //! can be in several folders: JMAP.
 use super::*;
-use flectar_mail_core::events::TransferReport;
+use rmail_core::events::TransferReport;
 
 /// Folders listed under Recent, at most.
 const RECENT_TARGETS: usize = 5;
@@ -404,7 +404,7 @@ pub(super) fn register(
             let jmap = |account_id: i64| {
                 state.connected_accounts.iter().any(|account| {
                     account.id == account_id
-                        && account.mail_protocol == flectar_mail_core::models::MailProtocol::Jmap
+                        && account.mail_protocol == rmail_core::models::MailProtocol::Jmap
                 })
             };
             let targets = move_targets(&state.mailboxes, &account_ids, state.scope, mode, &jmap);

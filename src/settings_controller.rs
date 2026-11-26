@@ -6,14 +6,14 @@
 //! from accumulating one closure per setting.
 
 use super::*;
-use flectar_mail_core::models::CustomTheme;
+use rmail_core::models::CustomTheme;
 
 /// Account colors, short names, profiles and mail-list markers.
 pub(super) fn apply_account_presentation_settings(
     app: &AppWindow,
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
-    settings: &flectar_mail_core::models::Settings,
+    settings: &rmail_core::models::Settings,
 ) {
     state.borrow_mut().account_presentation = AccountPresentationSettings::from_settings(settings);
     refresh_connected_accounts(app, state);
@@ -240,7 +240,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let Some(choice) = flectar_mail_core::models::MarkRead::parse(&choice) else {
+        let Some(choice) = rmail_core::models::MarkRead::parse(&choice) else {
             return;
         };
         state_for_mark_read.borrow_mut().mark_read = choice;
@@ -448,7 +448,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        if flectar_mail_core::models::MessageAppearance::parse(&preference).is_none() {
+        if rmail_core::models::MessageAppearance::parse(&preference).is_none() {
             return;
         }
         let colors = app.global::<MessageColors>();
@@ -480,7 +480,7 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if flectar_mail_core::models::ReduceMotion::parse(&preference).is_none() {
+            if rmail_core::models::ReduceMotion::parse(&preference).is_none() {
                 return;
             }
             let motion = app.global::<crate::MotionSettings>();
@@ -510,10 +510,10 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let Some(size) = flectar_mail_core::models::InterfaceTextSize::parse(&choice) else {
+            let Some(size) = rmail_core::models::InterfaceTextSize::parse(&choice) else {
                 return;
             };
-            let previous = flectar_mail_core::models::InterfaceTextSize::parse(
+            let previous = rmail_core::models::InterfaceTextSize::parse(
                 &app.global::<crate::InterfaceText>().get_size(),
             )
             .unwrap_or_default();
@@ -544,7 +544,7 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if flectar_mail_core::models::ReadReceiptPolicy::parse(&choice).is_none() {
+            if rmail_core::models::ReadReceiptPolicy::parse(&choice).is_none() {
                 return;
             }
             let receipts = app.global::<crate::ReadReceipts>();
@@ -573,7 +573,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        if flectar_mail_core::models::AddInvitations::parse(&choice).is_none() {
+        if rmail_core::models::AddInvitations::parse(&choice).is_none() {
             return;
         }
         let invitations = app.global::<InvitationSettings>();
@@ -673,7 +673,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let Some(format) = flectar_mail_core::models::TimeFormat::parse(&value) else {
+        let Some(format) = rmail_core::models::TimeFormat::parse(&value) else {
             return;
         };
         date_format::reload(&app);
@@ -765,9 +765,9 @@ pub(super) fn register_settings_preference_callbacks(
             return;
         };
         let density = if app.get_mail_compact_rows() {
-            flectar_mail_core::models::ListDensity::Compact
+            rmail_core::models::ListDensity::Compact
         } else {
-            flectar_mail_core::models::ListDensity::Comfortable
+            rmail_core::models::ListDensity::Comfortable
         };
         let preview_lines = u8::try_from(app.get_mail_preview_lines().clamp(0, 3)).unwrap_or(1);
         let Some(core) = state_for_rows.borrow().core.clone() else {
@@ -1162,7 +1162,7 @@ pub(super) fn register_settings_preference_callbacks(
             return;
         };
         let width =
-            flectar_mail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
+            rmail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
         app.set_workspace_list_pane_width(width as f32);
         let Some(core) = state_for_list_pane_width.borrow().core.clone() else {
             return;

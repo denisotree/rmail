@@ -5,7 +5,7 @@
 //! (NotificationActionReceiver).
 
 use crate::{credentials::AndroidCredentialStore, oauth::AndroidOAuthBroker};
-use flectar_mail::{
+use rmail::{
     Act, Alert, AlertId, Availability, Controls, EngineServices, Failure, FixedWords, HostFuture,
     NotificationHost, Response, parse_payload, payload,
 };
@@ -36,8 +36,8 @@ pub(super) struct AndroidNotifications {
 
 static HOST: OnceLock<Arc<AndroidNotifications>> = OnceLock::new();
 
-const NOTIFICATIONS: &str = "com.flectar.mail.Notifications";
-const MAIL_CHECKS: &str = "com.flectar.mail.MailChecks";
+const NOTIFICATIONS: &str = "io.github.denisotree.rmail.Notifications";
+const MAIL_CHECKS: &str = "io.github.denisotree.rmail.MailChecks";
 
 impl AndroidNotifications {
     /// The process's service, made from `context`, any Context of the app,
@@ -179,7 +179,7 @@ impl AndroidNotifications {
         match shown {
             Ok(true) => Ok(()),
             Ok(false) => Err(Failure::Unavailable(
-                "notifications are off for Flectar Mail".into(),
+                "notifications are off for rmail".into(),
             )),
             Err(error) => Err(Failure::Retry(error)),
         }
@@ -347,8 +347,8 @@ impl AndroidNotifications {
     }
 
     /// Whether Android lets the app check for mail in the background.
-    pub(super) fn background_checks(&self) -> flectar_mail::platform::BackgroundRefresh {
-        use flectar_mail::platform::BackgroundRefresh;
+    pub(super) fn background_checks(&self) -> rmail::platform::BackgroundRefresh {
+        use rmail::platform::BackgroundRefresh;
         let state = self.call(NOTIFICATIONS, |env, class, context| {
             env.call_static_method(
                 class,
@@ -390,7 +390,7 @@ pub(super) fn window_host(
             .map_err(|error| error.to_string())?,
     ));
     let (state, open) = (host.clone(), host.clone());
-    flectar_mail::platform::configure_background(flectar_mail::platform::BackgroundBridge {
+    rmail::platform::configure_background(rmail::platform::BackgroundBridge {
         state: Box::new(move || state.background_checks()),
         open_settings: Box::new(move || open.open_app_settings()),
     });
@@ -433,7 +433,7 @@ fn background_services(env: &mut JNIEnv, context: &JObject) -> Result<EngineServ
     .map_err(|error| error.to_string())?;
     let host = AndroidNotifications::global(env, context)?;
     Ok(EngineServices {
-        paths: flectar_mail::PlatformContext::app_private_paths(internal.clone(), cache),
+        paths: rmail::PlatformContext::app_private_paths(internal.clone(), cache),
         credentials: Arc::new(credentials),
         oauth_redirects,
         host,
@@ -442,26 +442,26 @@ fn background_services(env: &mut JNIEnv, context: &JObject) -> Result<EngineServ
 
 /// The activity came to the front.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeResumed(
+pub extern "system" fn Java_io_github_denisotree_rmail_RmailActivity_nativeResumed(
     _env: JNIEnv,
     _class: JClass,
 ) {
-    flectar_mail::platform::set_app_active(true);
+    rmail::platform::set_app_active(true);
 }
 
 /// The activity left the front.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativePaused(
+pub extern "system" fn Java_io_github_denisotree_rmail_RmailActivity_nativePaused(
     _env: JNIEnv,
     _class: JClass,
 ) {
-    flectar_mail::platform::set_app_active(false);
+    rmail::platform::set_app_active(false);
 }
 
 /// A tap on a notification: open what it is about once the mail store is
 /// open.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeNotificationOpened(
+pub extern "system" fn Java_io_github_denisotree_rmail_RmailActivity_nativeNotificationOpened(
     mut env: JNIEnv,
     _class: JClass,
     request: JString,
@@ -470,7 +470,7 @@ pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeNotificationO
         return;
     };
     if let Some((route, _)) = parse_payload(&request) {
-        flectar_mail::respond(Response {
+        rmail::respond(Response {
             route,
             act: Act::Open,
             activation_token: None,
@@ -480,7 +480,7 @@ pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeNotificationO
 
 /// The user answered the permission dialog, or Android answered for them.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeNotificationPermissionAnswered(
+pub extern "system" fn Java_io_github_denisotree_rmail_RmailActivity_nativeNotificationPermissionAnswered(
     _env: JNIEnv,
     _class: JClass,
 ) {
@@ -495,7 +495,7 @@ pub extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeNotificationP
 
 /// A button on a notification: returns once its action is saved.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_NotificationActionReceiver_nativeRespond(
+pub extern "system" fn Java_io_github_denisotree_rmail_NotificationActionReceiver_nativeRespond(
     mut env: JNIEnv,
     _class: JClass,
     context: JObject,
@@ -504,27 +504,27 @@ pub extern "system" fn Java_com_flectar_mail_NotificationActionReceiver_nativeRe
     let Ok(request) = env.get_string(&request).map(String::from) else {
         return;
     };
-    flectar_mail::respond_in_background(|| background_services(&mut env, &context), &request);
+    rmail::respond_in_background(|| background_services(&mut env, &context), &request);
 }
 
 /// A check for new mail: returns once done.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_MailCheckJob_nativeCheck(
+pub extern "system" fn Java_io_github_denisotree_rmail_MailCheckJob_nativeCheck(
     mut env: JNIEnv,
     _class: JClass,
     context: JObject,
     job: jint,
 ) -> jboolean {
-    let every = flectar_mail::check_for_mail(|| background_services(&mut env, &context), job);
+    let every = rmail::check_for_mail(|| background_services(&mut env, &context), job);
     if every { JNI_TRUE } else { JNI_FALSE }
 }
 
 /// Android wants the check's time back.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_flectar_mail_MailCheckJob_nativeStop(
+pub extern "system" fn Java_io_github_denisotree_rmail_MailCheckJob_nativeStop(
     _env: JNIEnv,
     _class: JClass,
     job: jint,
 ) {
-    flectar_mail::stop_check(job);
+    rmail::stop_check(job);
 }

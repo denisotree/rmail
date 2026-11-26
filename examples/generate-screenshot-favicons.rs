@@ -1,5 +1,5 @@
-use flectar_mail::favicon::{FaviconLoader, domain_from_address};
 use image::{ColorType, ImageFormat};
+use rmail::favicon::{FaviconLoader, domain_from_address};
 use std::{env, fs, path::PathBuf};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

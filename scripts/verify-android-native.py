@@ -13,7 +13,7 @@ import zipfile
 # The native methods each of the app's Java classes declares. ART looks them up
 # by name only when they are first called, so a missing one fails at run time.
 NATIVE_METHODS = {
-    "FlectarActivity": (
+    "RmailActivity": (
         "nativeGoogleAuthorizationResult",
         "nativeDocumentResult",
         "nativeDocumentsResult",
@@ -32,7 +32,7 @@ NATIVE_METHODS = {
 
 REQUIRED_EXPORTS = {
     "ANativeActivity_onCreate",
-    *(f"Java_com_flectar_mail_{class_name}_{method}"
+    *(f"Java_io_github_denisotree_rmail_{class_name}_{method}"
       for class_name, methods in NATIVE_METHODS.items() for method in methods),
 }
 
@@ -43,7 +43,7 @@ def verify_jni_exports(data, name):
     readelf = os.environ.get("READELF") or shutil.which("llvm-readelf") or shutil.which("readelf")
     if not readelf:
         raise ValueError("JNI verification requires llvm-readelf or readelf (or set READELF)")
-    with tempfile.TemporaryDirectory(prefix="flectar-jni-") as directory:
+    with tempfile.TemporaryDirectory(prefix="rmail-jni-") as directory:
         library = Path(directory) / "library.so"
         library.write_bytes(data)
         result = subprocess.run(
@@ -87,9 +87,9 @@ def verify_elf(data, name):
 def verify_apk(path):
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
-        app_libraries = sorted(name for name in names if name.endswith("/libflectar_mail_android.so"))
+        app_libraries = sorted(name for name in names if name.endswith("/librmail_android.so"))
         if not app_libraries:
-            raise ValueError("APK contains no Flectar native application")
+            raise ValueError("APK contains no rmail native application")
         for app in app_libraries:
             abi = app.split("/")[1]
             pdfium = f"lib/{abi}/libpdfium.so"

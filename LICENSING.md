@@ -1,7 +1,7 @@
-# Flectar Mail licensing
+# rmail licensing
 
-Flectar Mail is one open-source application. There is currently no separate
-“community edition”, “commercial edition”, or proprietary Flectar Mail client.
+rmail is one open-source application. There is currently no separate
+“community edition”, “commercial edition”, or proprietary rmail client.
 
 ## Open-source application
 
@@ -24,7 +24,7 @@ decisions cannot revoke the rights already granted for that version.
 Flectar may fund development by operating optional paid services that require
 ongoing infrastructure, such as hosted encrypted synchronization, relays,
 storage, managed processing, or support. A subscription purchases access to
-that service; it does not purchase a differently licensed Flectar Mail client.
+that service; it does not purchase a differently licensed rmail client.
 
 The software and operational configuration used to run a Flectar-hosted
 service may be developed separately and may not be included in this repository.
@@ -48,8 +48,7 @@ have the right to submit their work under that license. See
 
 The software license does not grant rights to the Flectar name, the Flectar
 Mail name, logos, application identifiers, or other brand assets. Forks remain
-welcome under the AGPL, but distributed modified versions must follow
-[`TRADEMARKS.md`](TRADEMARKS.md), including the renaming requirements.
+welcome under the AGPL.
 
 ## Third-party material
 
@@ -60,7 +59,7 @@ directory. Flectar cannot offer commercial rights to material it does not own.
 
 ## Practical summary
 
-| Use | Flectar Mail |
+| Use | rmail |
 |---|---|
 | Use privately or commercially | Yes |
 | Modify or fork | Yes |

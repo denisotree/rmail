@@ -12,7 +12,7 @@
 //! platform.
 
 use async_trait::async_trait;
-use flectar_mail_core::{
+use rmail_core::{
     error::{CoreError, Result},
     models::Provider,
     oauth::{
@@ -92,8 +92,8 @@ fn redirect_uri(provider: Provider) -> Result<String> {
     match provider {
         Provider::Gmail => {
             let (client_id, _) =
-                flectar_mail_core::oauth::providers::resolve_credentials(provider)?;
-            flectar_mail_core::oauth::providers::google_reversed_client_id_redirect(&client_id)
+                rmail_core::oauth::providers::resolve_credentials(provider)?;
+            rmail_core::oauth::providers::google_reversed_client_id_redirect(&client_id)
         }
         Provider::Generic => Err(CoreError::Auth("provider does not use oauth".into())),
     }

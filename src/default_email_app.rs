@@ -1,5 +1,5 @@
 //! The "Default email app" row in Settings: whether `mailto:` links from
-//! browsers and other apps open in Flectar Mail, and a way to choose it.
+//! browsers and other apps open in rmail, and a way to choose it.
 //!
 //! No platform lets an application take email links over by itself, and this
 //! only acts when the user asks:
@@ -50,10 +50,10 @@ mod platform {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Status {
     // Each platform reports only some of these.
-    /// Mail links open in Flectar Mail.
+    /// Mail links open in rmail.
     #[cfg_attr(all(linux_desktop, feature = "flatpak"), allow(dead_code))]
     Default,
-    /// Another app or none opens them; the user can choose Flectar Mail.
+    /// Another app or none opens them; the user can choose rmail.
     #[cfg_attr(all(linux_desktop, feature = "flatpak"), allow(dead_code))]
     NotDefault,
     /// Only the system settings can tell and change it (Flatpak).
@@ -82,7 +82,7 @@ struct State {
     status: Status,
 }
 
-/// What choosing Flectar Mail did.
+/// What choosing rmail did.
 #[derive(Debug, PartialEq, Eq)]
 enum Applied {
     /// It is the default now.
@@ -151,7 +151,7 @@ impl DefaultEmailAppRow {
                 let state = platform::state();
                 let message = match result {
                     Ok(Applied::Done) => Some(UiMessage::plain(
-                        "Flectar Mail is now your default email app.",
+                        "rmail is now your default email app.",
                     )),
                     Ok(Applied::Unchanged) => None,
                     Err(error) => Some(UiMessage::detail(

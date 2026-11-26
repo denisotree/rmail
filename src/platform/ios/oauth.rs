@@ -2,7 +2,7 @@
 //! (platform/ios/WebAuthentication.m).
 //!
 //! Google needs an iOS registration, bundled with
-//! `FLECTAR_GOOGLE_IOS_CLIENT_ID` (platform/ios/README.md): Google's iOS
+//! `RMAIL_GOOGLE_IOS_CLIENT_ID` (platform/ios/README.md): Google's iOS
 //! clients redirect to their reversed client ID.
 
 use super::super::web_authentication::{Outcome, SessionPresenter, WebAuthentication};
@@ -12,13 +12,13 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn flectar_start_web_authentication(
+    fn rmail_start_web_authentication(
         id: i64,
         url: *const c_char,
         scheme: *const c_char,
         finished: extern "C" fn(i64, *const c_char, *const c_char, bool),
     );
-    fn flectar_cancel_web_authentication(id: i64);
+    fn rmail_cancel_web_authentication(id: i64);
 }
 
 /// The sessions of WebAuthentication.m.
@@ -32,13 +32,13 @@ impl SessionPresenter for NativeSessions {
         };
         // SAFETY: WebAuthentication.m copies both strings before returning and
         // calls `finished` once for this id.
-        unsafe { flectar_start_web_authentication(id, url.as_ptr(), scheme.as_ptr(), finished) }
+        unsafe { rmail_start_web_authentication(id, url.as_ptr(), scheme.as_ptr(), finished) }
     }
 
     fn cancel(&self, id: i64) {
         // SAFETY: this only dispatches to the main queue; an id without a
         // session is ignored.
-        unsafe { flectar_cancel_web_authentication(id) }
+        unsafe { rmail_cancel_web_authentication(id) }
     }
 }
 

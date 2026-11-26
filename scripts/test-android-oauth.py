@@ -16,7 +16,7 @@ SCRIPTS = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("oauth", SCRIPTS / "verify-android-oauth.py")
 oauth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(oauth)
-GOOGLE = "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"
+GOOGLE = "RMAIL_GOOGLE_ANDROID_CLIENT_ID"
 VALID = {GOOGLE: "123456789-fixture.apps.googleusercontent.com"}
 
 
@@ -74,7 +74,7 @@ class AndroidOAuthTests(unittest.TestCase):
                 "#!/usr/bin/env python3\nimport pathlib, sys\n"
                 "assert sys.argv[1] in ('-exportcert', '-certreq')\n"
                 "assert sys.argv[2] == '-keystore'\n"
-                "assert sys.argv[4:8] == ['-alias', 'fixture', '-storepass:env', 'FLECTAR_ANDROID_KEYSTORE_PASSWORD']\n"
+                "assert sys.argv[4:8] == ['-alias', 'fixture', '-storepass:env', 'RMAIL_ANDROID_KEYSTORE_PASSWORD']\n"
                 "assert pathlib.Path(sys.argv[3]).is_file()\n"
                 f"sys.stdout.buffer.write({certificate!r})\n"
             )
@@ -90,7 +90,7 @@ class AndroidOAuthTests(unittest.TestCase):
             cargo.chmod(0o755)
             keystore = root / "test.keystore"
             keystore.touch()
-            env = {key: value for key, value in os.environ.items() if not key.startswith("FLECTAR_")}
+            env = {key: value for key, value in os.environ.items() if not key.startswith("RMAIL_")}
             env.update({
                 # Select the build mode explicitly instead of inheriting the
                 # test runner's CI environment.
@@ -101,11 +101,11 @@ class AndroidOAuthTests(unittest.TestCase):
                 "ANDROID_NDK_ROOT": str(root / "ndk"),
                 "GRADLE_CMD": str(binaries / "gradle"),
                 "XDG_DATA_HOME": str(root / "data"),
-                "FLECTAR_ANDROID_KEYSTORE": str(keystore),
-                "FLECTAR_ANDROID_KEYSTORE_PASSWORD": "fixture",
-                "FLECTAR_ANDROID_KEY_ALIAS": "fixture",
-                "FLECTAR_ANDROID_KEY_PASSWORD": "fixture",
-                "FLECTAR_ANDROID_VERSION_NAME": "0.1.0-alpha.8" if preview else "0.1.0",
+                "RMAIL_ANDROID_KEYSTORE": str(keystore),
+                "RMAIL_ANDROID_KEYSTORE_PASSWORD": "fixture",
+                "RMAIL_ANDROID_KEY_ALIAS": "fixture",
+                "RMAIL_ANDROID_KEY_PASSWORD": "fixture",
+                "RMAIL_ANDROID_VERSION_NAME": "0.1.0-alpha.8" if preview else "0.1.0",
                 "OAUTH_CAPTURE": str(capture),
                 **configuration,
             })
@@ -157,8 +157,8 @@ class AndroidOAuthTests(unittest.TestCase):
 
     def test_stable_cannot_bypass_provider_checks_or_override_version_order(self):
         for values in (
-            {"FLECTAR_ANDROID_VERSION_NAME": "0.1.0"},
-            {"FLECTAR_ANDROID_VERSION_CODE": "1"},
+            {"RMAIL_ANDROID_VERSION_NAME": "0.1.0"},
+            {"RMAIL_ANDROID_VERSION_CODE": "1"},
         ):
             result, recorded = self.run_build("build-android-release.sh", values, preview=True)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

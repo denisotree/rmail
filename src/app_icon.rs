@@ -19,7 +19,7 @@
 //! choice is not offered there.
 
 use crate::{AppIconVariant, AppWindow};
-use flectar_mail_core::models;
+use rmail_core::models;
 use slint::ComponentHandle;
 
 #[cfg(desktop)]
@@ -103,7 +103,7 @@ fn png_512(icon: models::AppIcon) -> Option<&'static [u8]> {
 
 #[cfg(target_os = "macos")]
 mod dock {
-    use flectar_mail_core::models::AppIcon;
+    use rmail_core::models::AppIcon;
     use objc2::{AnyThread, MainThreadMarker};
     use objc2_app_kit::{NSApplication, NSImage};
     use objc2_foundation::NSData;
@@ -180,7 +180,7 @@ mod dock {
 /// themselves is left alone.
 #[cfg(all(linux_desktop, not(feature = "flatpak")))]
 mod launcher {
-    use flectar_mail_core::models::AppIcon;
+    use rmail_core::models::AppIcon;
     use std::{
         io::{self, Write},
         path::{Path, PathBuf},
@@ -191,8 +191,8 @@ mod launcher {
     /// Where the theme looks for the installed icon, matching the scalable
     /// and 512 px copies the packages install.
     const SLOTS: [&str; 2] = [
-        "scalable/apps/com.flectar.mail.svg",
-        "512x512/apps/com.flectar.mail.png",
+        "scalable/apps/io.github.denisotree.rmail.svg",
+        "512x512/apps/io.github.denisotree.rmail.png",
     ];
 
     /// The latest icon to write; a single change in flight applies whichever

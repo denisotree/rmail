@@ -1,4 +1,4 @@
-//! Tells people who installed Flectar Mail from a release file that a newer
+//! Tells people who installed rmail from a release file that a newer
 //! release is out. App stores, Flathub and package managers update the app
 //! themselves, so only builds made for direct download ask (see
 //! [`offered`]).
@@ -37,7 +37,7 @@ const FOUND_FILE: &str = "update-check.json";
 /// Whether this build tells of new releases: only the builds made for direct
 /// download, which their release workflow marks.
 pub(crate) fn offered() -> bool {
-    option_env!("FLECTAR_UPDATE_CHECKS") == Some("github")
+    option_env!("RMAIL_UPDATE_CHECKS") == Some("github")
 }
 
 /// What the window shows about updates.
@@ -356,10 +356,10 @@ pub(crate) struct Release {
 /// Ask GitHub for the newest release after `current` on its channel.
 pub(crate) async fn newest_release(current: &Version) -> Result<Option<Release>, String> {
     let client =
-        flectar_mail_core::net::proxy::http_builder(flectar_mail_core::net::proxy::Owner::App)
+        rmail_core::net::proxy::http_builder(rmail_core::net::proxy::Owner::App)
             // GitHub wants every request to name its client. Nothing else about the
             // app, the device or its user goes with it.
-            .user_agent("Flectar Mail update check")
+            .user_agent("rmail update check")
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
             // GitHub redirects the API of a moved repository: follow that only
@@ -814,7 +814,7 @@ mod tests {
         let mut draft = release("v0.1.0-alpha.8", false);
         draft.draft = true;
         let mut elsewhere = release("v0.1.0-alpha.9", false);
-        elsewhere.html_url = "https://example.com/flectar-mail".into();
+        elsewhere.html_url = "https://example.com/rmail".into();
         assert_eq!(
             newest_after(&current, vec![draft, elsewhere, release("nightly", false)]),
             None

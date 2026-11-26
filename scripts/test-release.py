@@ -41,7 +41,6 @@ verify_android_signing = android_signing.verify
 android_version_code = load_script("android-version-code").version_code
 linux_metadata = load_script("stage-linux-metadata")
 ios_release = load_script("ios-release")
-flathub = load_script("flathub-manifest")
 stage_linux_metadata = linux_metadata.stage
 
 
@@ -81,8 +80,8 @@ class ReleaseTests(unittest.TestCase):
                 environment = {
                     **os.environ,
                     "CI": "", "GITHUB_ACTIONS": "", ci_variable: "true",
-                    "FLECTAR_ANDROID_KEYSTORE": "",
-                    "FLECTAR_ANDROID_VERSION_NAME": "0.1.0-alpha.8",
+                    "RMAIL_ANDROID_KEYSTORE": "",
+                    "RMAIL_ANDROID_VERSION_NAME": "0.1.0-alpha.8",
                     "XDG_DATA_HOME": directory,
                 }
                 result = subprocess.run(
@@ -90,7 +89,7 @@ class ReleaseTests(unittest.TestCase):
                     env=environment, capture_output=True, text=True,
                 )
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("requires FLECTAR_ANDROID_KEYSTORE", result.stderr)
+                self.assertIn("requires RMAIL_ANDROID_KEYSTORE", result.stderr)
                 self.assertEqual(list(Path(directory).rglob("*")), [])
 
     def test_android_persistent_key_restore_and_pin(self):
@@ -115,11 +114,11 @@ class ReleaseTests(unittest.TestCase):
                 "    sys.exit(0)\n"
                 "assert sys.argv[1] in ('-exportcert', '-certreq')\n"
                 "assert sys.argv[2] == '-keystore'\n"
-                "assert sys.argv[4:8] == ['-alias', 'release-key', '-storepass:env', 'FLECTAR_ANDROID_KEYSTORE_PASSWORD']\n"
-                "if os.environ['FLECTAR_ANDROID_KEYSTORE_PASSWORD'] != 'fixture store password': sys.exit(1)\n"
+                "assert sys.argv[4:8] == ['-alias', 'release-key', '-storepass:env', 'RMAIL_ANDROID_KEYSTORE_PASSWORD']\n"
+                "if os.environ['RMAIL_ANDROID_KEYSTORE_PASSWORD'] != 'fixture store password': sys.exit(1)\n"
                 "if sys.argv[1] == '-certreq':\n"
-                "    assert sys.argv[8:] == ['-keypass:env', 'FLECTAR_ANDROID_KEY_PASSWORD']\n"
-                "    sys.exit(0 if os.environ['FLECTAR_ANDROID_KEY_PASSWORD'] == 'fixture key password' else 1)\n"
+                "    assert sys.argv[8:] == ['-keypass:env', 'RMAIL_ANDROID_KEY_PASSWORD']\n"
+                "    sys.exit(0 if os.environ['RMAIL_ANDROID_KEY_PASSWORD'] == 'fixture key password' else 1)\n"
                 "data = pathlib.Path(sys.argv[3]).read_bytes()\n"
                 "if data == b'unreadable keystore': sys.exit(1)\n"
                 "sys.stdout.buffer.write(data)\n"
@@ -129,12 +128,12 @@ class ReleaseTests(unittest.TestCase):
             environment = {
                 **os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
                 "RUNNER_TEMP": str(root), "GITHUB_ENV": str(output),
-                "FLECTAR_ANDROID_KEY_ALIAS": "release-key",
-                "FLECTAR_ANDROID_KEYSTORE_PASSWORD": "fixture store password",
-                "FLECTAR_ANDROID_KEY_PASSWORD": "fixture key password",
+                "RMAIL_ANDROID_KEY_ALIAS": "release-key",
+                "RMAIL_ANDROID_KEYSTORE_PASSWORD": "fixture store password",
+                "RMAIL_ANDROID_KEY_PASSWORD": "fixture key password",
             }
             for encoded, success, message in (
-                ("", False, "FLECTAR_ANDROID_KEYSTORE_BASE64 is required"),
+                ("", False, "RMAIL_ANDROID_KEYSTORE_BASE64 is required"),
                 ("not base64!", False, ""),
                 (base64.b64encode(b"unreadable keystore").decode(), False, ""),
                 (base64.b64encode(b"replacement public certificate").decode(), False, "differs from the pinned"),
@@ -144,7 +143,7 @@ class ReleaseTests(unittest.TestCase):
                     output.unlink(missing_ok=True)
                     result = subprocess.run(
                         ["bash", str(root / "scripts/restore-android-keystore.sh")], cwd=root,
-                        env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": encoded},
+                        env={**environment, "RMAIL_ANDROID_KEYSTORE_BASE64": encoded},
                         capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode == 0, success, result.stderr)
@@ -154,34 +153,34 @@ class ReleaseTests(unittest.TestCase):
                         self.assertEqual(keystore.stat().st_mode & 0o777, 0o600)
                     else:
                         self.assertFalse(output.exists())
-                        self.assertFalse(list(root.glob("flectar-app-signing.*.keystore")))
+                        self.assertFalse(list(root.glob("rmail-app-signing.*.keystore")))
             output.unlink()
             result = subprocess.run(
                 ["bash", str(root / "scripts/restore-android-keystore.sh")],
-                env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
-                     "FLECTAR_ANDROID_KEY_PASSWORD": "wrong password"},
+                env={**environment, "RMAIL_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
+                     "RMAIL_ANDROID_KEY_PASSWORD": "wrong password"},
                 capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(output.exists())
-            self.assertEqual(list(root.glob("flectar-app-signing.*.keystore")), [keystore])
-            for missing in ("FLECTAR_ANDROID_KEYSTORE_PASSWORD", "FLECTAR_ANDROID_KEY_ALIAS", "FLECTAR_ANDROID_KEY_PASSWORD"):
+            self.assertEqual(list(root.glob("rmail-app-signing.*.keystore")), [keystore])
+            for missing in ("RMAIL_ANDROID_KEYSTORE_PASSWORD", "RMAIL_ANDROID_KEY_ALIAS", "RMAIL_ANDROID_KEY_PASSWORD"):
                 with self.subTest(missing=missing):
                     result = subprocess.run(
                         ["bash", str(root / "scripts/restore-android-keystore.sh")],
-                        env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
+                        env={**environment, "RMAIL_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
                              missing: ""},
                         capture_output=True, text=True,
                     )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(f"requires {missing}", result.stderr)
                     self.assertFalse(output.exists())
-                    self.assertEqual(list(root.glob("flectar-app-signing.*.keystore")), [keystore])
+                    self.assertEqual(list(root.glob("rmail-app-signing.*.keystore")), [keystore])
             for value in ("", "not-a-digest"):
                 pin.write_text(value)
                 result = subprocess.run(
                     ["bash", str(root / "scripts/verify-android-keystore.sh")],
-                    env={**environment, "FLECTAR_ANDROID_KEYSTORE": str(keystore)},
+                    env={**environment, "RMAIL_ANDROID_KEYSTORE": str(keystore)},
                     capture_output=True, text=True,
                 )
                 self.assertNotEqual(result.returncode, 0)
@@ -214,82 +213,10 @@ class ReleaseTests(unittest.TestCase):
             module,
         )
         self.assertIn(f"DEPS file of\n# the {pinned.RELEASE} branch", module)
-        self.assertIn("install -Dm0755 out/Release/libpdfium.so /app/lib/flectar-mail/libpdfium.so", module)
-        for manifest in ("packaging/flatpak/com.flectar.mail.yml", "packaging/flathub/com.flectar.mail.yml"):
-            text = (SCRIPTS.parent / manifest).read_text()
-            with self.subTest(manifest=manifest):
-                self.assertIn("\nmodules:\n  # PDFium built from source; the app checks the PDF preview against it below.\n  - pdfium.yml\n", text)
-                self.assertIn("      - python3 scripts/test-pdf-preview.py /app/bin/flectar-mail\n", text)
-
-    def test_flathub_manifest_follows_the_bundle(self):
-        bundle = (SCRIPTS.parent / "packaging/flatpak/com.flectar.mail.yml").read_text()
-        template = flathub.TEMPLATE.read_text()
-        # Permissions, runtime and cleanup must not drift between the two.
-        # Only the bundle may reach the keyring, to move older credentials.
-        keyring = (
-            "  # Versions before the Secret portal kept credentials in the keyring. This\n"
-            "  # bundle can still reach it, so they move into the sealed file as they are\n"
-            "  # used. Flathub's build leaves it out.\n"
-            "  - --talk-name=org.freedesktop.secrets\n"
-        )
-        self.assertIn(keyring, bundle)
-        self.assertNotIn("org.freedesktop.secrets", template)
-        self.assertEqual(
-            template.split("\nmodules:\n")[0],
-            bundle.split("\nmodules:\n")[0].replace(keyring, ""),
-        )
-
-        def commands(text):
-            block = text.split("    build-commands:\n")[1].split("    sources:\n")[0]
-            return [line for line in block.splitlines() if line.startswith("      - ")]
-
-        def environment(text):
-            names = set()
-            for line in text.split("      env:\n")[1].splitlines():
-                if not line.startswith("        "):
-                    return names
-                if not line.lstrip().startswith("#"):
-                    names.add(line.split(":")[0].strip())
-
-        # Both build the same modules the same way, PDFium included; Flathub
-        # only leaves out the GitHub update check.
-        def modules(text):
-            return [line for line in text.split("\nmodules:\n")[1].splitlines() if line.startswith("  - ")]
-
-        self.assertEqual(modules(template), ["  - pdfium.yml", "  - name: flectar-mail"])
-        self.assertEqual(modules(template), modules(bundle))
-        self.assertEqual(commands(template), commands(bundle))
-        self.assertEqual(environment(template), environment(bundle) - {"FLECTAR_UPDATE_CHECKS"})
-        # Flathub accepts only software built from source.
-        pdfium = flathub.PDFIUM_MODULE.read_text()
-        self.assertNotIn("type: archive", pdfium + bundle + template)
-        self.assertNotIn("pdfium-binaries", pdfium + bundle + template)
-        # Every file the module lists from beside it ships with the manifest.
-        local_files = re.findall(r"^    path: (\S+)$", pdfium, re.MULTILINE)
-        self.assertEqual(local_files, [path.name for path in flathub.PDFIUM_FILES])
-        self.assertNotIn("format=TEXT", pdfium)
-
-        commit = "0123456789abcdef0123456789abcdef01234567"
-        release = flathub.manifest(tag="v0.1.0-beta.1", commit=commit)
-        self.assertIn("        tag: 'v0.1.0-beta.1'\n        commit: '0123456789abcdef0123456789abcdef01234567'\n", release)
-        self.assertNotIn("@", release)
-        for tag, sha in (("0.1.0", commit), ("v0.1.0-beta", commit), ("v0.1.0", "abc123"), (None, commit)):
-            with self.subTest(tag=tag, commit=sha), self.assertRaises(ValueError):
-                flathub.manifest(tag=tag, commit=sha)
-        # Flathub's sandboxed builder only reads sources below the manifest.
-        local = flathub.manifest(local=True)
-        self.assertIn("      - type: dir\n        path: .\n        skip:\n          - .artifacts\n", local)
-        self.assertIn("          - .flathub-local.yml\n      - packaging/flatpak/cargo-sources.json\n", local)
-        self.assertIn("\nmodules:\n  # PDFium built from source; the app checks the PDF preview against it below.\n  - packaging/flatpak/pdfium.yml\n", local)
-        self.assertNotIn("type: git", local)
-        self.assertEqual(flathub.LOCAL_MANIFEST.parent, SCRIPTS.parent)
-        with tempfile.TemporaryDirectory() as directory:
-            flathub.write(Path(directory), tag="v0.1.0", commit=commit)
-            for name in ("cargo-sources.json", "pdfium.yml", "generate_shim_headers.py"):
-                self.assertEqual(
-                    (Path(directory) / name).read_bytes(),
-                    (SCRIPTS.parent / "packaging/flatpak" / name).read_bytes(),
-                )
+        self.assertIn("install -Dm0755 out/Release/libpdfium.so /app/lib/rmail/libpdfium.so", module)
+        text = (SCRIPTS.parent / "packaging/flatpak/io.github.denisotree.rmail.yml").read_text()
+        self.assertIn("\nmodules:\n  # PDFium built from source; the app checks the PDF preview against it below.\n  - pdfium.yml\n", text)
+        self.assertIn("      - python3 scripts/test-pdf-preview.py /app/bin/rmail\n", text)
 
     def test_flatpak_cargo_sources_match_lockfile(self):
         project = SCRIPTS.parent
@@ -432,7 +359,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_android_signing_uses_certificate_not_display_name(self):
         digest = "ab" * 32
-        for subject in ("CN=Flectar Mail Test, O=Android, C=US", "C=US,O=Android,CN=Flectar Mail Test"):
+        for subject in ("CN=rmail Test, O=Android, C=US", "C=US,O=Android,CN=rmail Test"):
             signing = (
                 "Verified using v2 scheme (APK Signature Scheme v2): true\n"
                 "Number of signers: 1\n"
@@ -450,7 +377,7 @@ class ReleaseTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_android_signing(signing.replace(": true", ": false"), mode, digest)
         # A plausible release subject cannot make a replacement key trusted.
-        production = signing.replace("CN=Flectar Mail Test", "CN=Flectar").replace(digest, "cd" * 32)
+        production = signing.replace("CN=rmail Test", "CN=Flectar").replace(digest, "cd" * 32)
         with self.assertRaises(ValueError):
             verify_android_signing(production, "production", digest)
 
@@ -458,7 +385,7 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "resources").mkdir()
-            for name in ("com.flectar.mail.desktop", "com.flectar.mail.metainfo.xml"):
+            for name in ("io.github.denisotree.rmail.desktop", "io.github.denisotree.rmail.metainfo.xml"):
                 shutil.copyfile(SCRIPTS.parent / "resources" / name, root / "resources" / name)
             for version in ("0.2.0-alpha.1", "0.2.0-beta.2", "0.2.0-rc.3", "0.2.0"):
                 with self.subTest(version=version):
@@ -466,10 +393,10 @@ class ReleaseTests(unittest.TestCase):
                     destination = root / version
                     with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                         stage_linux_metadata(root, destination, arch="aarch64")
-                    desktop = (destination / "usr/share/applications/com.flectar.mail.desktop").read_text()
+                    desktop = (destination / "usr/share/applications/io.github.denisotree.rmail.desktop").read_text()
                     self.assertIn(f"X-AppImage-Version={version}\n", desktop)
                     self.assertIn("X-AppImage-Arch=aarch64\n", desktop)
-                    release = ET.parse(destination / "usr/share/metainfo/com.flectar.mail.metainfo.xml").find("./releases/release")
+                    release = ET.parse(destination / "usr/share/metainfo/io.github.denisotree.rmail.metainfo.xml").find("./releases/release")
                     self.assertEqual(release.get("version"), version)
                     self.assertEqual(release.get("date"), "2026-01-01")
                     self.assertEqual(release.get("type"), "development" if "-" in version else "stable")
@@ -485,21 +412,21 @@ class ReleaseTests(unittest.TestCase):
                             self.assertEqual(path.read_bytes(), (repeated / path.relative_to(destination)).read_bytes())
                     # A rebuild of the current release keeps its listed date,
                     # and the history keeps every published release.
-                    releases = ET.parse(destination / "usr/share/metainfo/com.flectar.mail.metainfo.xml").findall("./releases/release")
+                    releases = ET.parse(destination / "usr/share/metainfo/io.github.denisotree.rmail.metainfo.xml").findall("./releases/release")
                     self.assertEqual(
                         [r.get("version") for r in releases[1:]],
-                        [r.get("version") for r in ET.parse(SCRIPTS.parent / "resources/com.flectar.mail.metainfo.xml").findall("./releases/release")],
+                        [r.get("version") for r in ET.parse(SCRIPTS.parent / "resources/io.github.denisotree.rmail.metainfo.xml").findall("./releases/release")],
                     )
                 flatpak = root / f"{version}-flatpak"
                 with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                     stage_linux_metadata(root, flatpak, flatpak=True)
-                desktop = (flatpak / "usr/share/applications/com.flectar.mail.desktop").read_text()
+                desktop = (flatpak / "usr/share/applications/io.github.denisotree.rmail.desktop").read_text()
                 self.assertNotIn("X-AppImage-", desktop)
-            listed = ET.parse(root / "resources/com.flectar.mail.metainfo.xml").find("./releases/release")
+            listed = ET.parse(root / "resources/io.github.denisotree.rmail.metainfo.xml").find("./releases/release")
             (root / "Cargo.toml").write_text(f'[package]\nversion = "{listed.get("version")}"\n')
             with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                 stage_linux_metadata(root, root / "listed", arch="x86_64")
-            releases = ET.parse(root / "listed/usr/share/metainfo/com.flectar.mail.metainfo.xml").findall("./releases/release")
+            releases = ET.parse(root / "listed/usr/share/metainfo/io.github.denisotree.rmail.metainfo.xml").findall("./releases/release")
             self.assertEqual(releases[0].get("version"), listed.get("version"))
             self.assertEqual(releases[0].get("date"), listed.get("date"))
             self.assertEqual(len([r for r in releases if r.get("version") == listed.get("version")]), 1)
@@ -507,7 +434,7 @@ class ReleaseTests(unittest.TestCase):
             for arch in (None, "amd64", "arm64"):
                 with self.subTest(arch=arch), self.assertRaisesRegex(ValueError, "architecture"):
                     stage_linux_metadata(root, root / "unnamed", arch=arch)
-            for name in ("com.flectar.mail.desktop", "com.flectar.mail.metainfo.xml"):
+            for name in ("io.github.denisotree.rmail.desktop", "io.github.denisotree.rmail.metainfo.xml"):
                 self.assertEqual((root / "resources" / name).read_bytes(), (SCRIPTS.parent / "resources" / name).read_bytes())
 
     def test_appimage_integration_keeps_mail_link_arguments(self):
@@ -515,16 +442,16 @@ class ReleaseTests(unittest.TestCase):
         # action passes an empty one; integration only replaces the program.
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            appdir = root / "Flectar Mail.AppDir"
+            appdir = root / "rmail.AppDir"
             stage_linux_metadata(SCRIPTS.parent, appdir, arch="x86_64")
             for icon in (
-                "usr/share/icons/hicolor/512x512/apps/com.flectar.mail.png",
-                "usr/share/icons/hicolor/scalable/apps/com.flectar.mail.svg",
+                "usr/share/icons/hicolor/512x512/apps/io.github.denisotree.rmail.png",
+                "usr/share/icons/hicolor/scalable/apps/io.github.denisotree.rmail.svg",
             ):
                 (appdir / icon).parent.mkdir(parents=True, exist_ok=True)
                 (appdir / icon).write_text("icon")
             shutil.copyfile(SCRIPTS.parent / "resources/AppRun", appdir / "AppRun")
-            appimage = root / "downloads/Flectar Mail.AppImage"
+            appimage = root / "downloads/rmail.AppImage"
             appimage.parent.mkdir()
             appimage.write_text("appimage")
             home = root / "home"
@@ -534,8 +461,8 @@ class ReleaseTests(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            installed = home / "Applications/flectar-mail.AppImage"
-            desktop = (home / ".local/share/applications/com.flectar.mail.desktop").read_text()
+            installed = home / "Applications/rmail.AppImage"
+            desktop = (home / ".local/share/applications/io.github.denisotree.rmail.desktop").read_text()
             exec_lines = [line for line in desktop.splitlines() if line.startswith("Exec=")]
             self.assertEqual(exec_lines, [f'Exec="{installed}" %U', f'Exec="{installed}" mailto:'])
             self.assertIn("MimeType=x-scheme-handler/mailto;\n", desktop)
@@ -549,9 +476,9 @@ class ReleaseTests(unittest.TestCase):
                 "scripts/build-deb.sh", "scripts/build-appimage.sh",
                 "scripts/stage-linux-metadata.py", "resources/AppRun",
                 "LICENSE", "THIRD_PARTY_NOTICES.md",
-                "resources/com.flectar.mail.desktop", "resources/com.flectar.mail.metainfo.xml",
-                "resources/app-icon/flectar-mail-masked-512.png",
-                "resources/app-icon/flectar-mail-masked.svg",
+                "resources/io.github.denisotree.rmail.desktop", "resources/io.github.denisotree.rmail.metainfo.xml",
+                "resources/app-icon/rmail-masked-512.png",
+                "resources/app-icon/rmail-masked.svg",
                 "resources/fonts/google-sans-flex/OFL.txt",
                 "resources/fonts/google-sans-flex/README.md",
                 "resources/debian/source-control.in", "resources/debian/control.in",
@@ -563,7 +490,7 @@ class ReleaseTests(unittest.TestCase):
             shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
             (root / "Cargo.toml").write_text('[package]\nversion = "0.1.0-alpha.1"\n')
             (root / "target/release").mkdir(parents=True)
-            shutil.copyfile("/bin/true", root / "target/release/flectar-mail")
+            shutil.copyfile("/bin/true", root / "target/release/rmail")
             # This test checks package metadata using fixture ELFs. Stub only
             # the download/renderer helpers in the disposable checkout; actual
             # native PDF rendering is exercised by the dedicated smoke tests.
@@ -617,13 +544,13 @@ class ReleaseTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import sys\n"
                 "assert sys.argv[1] == '-d'\n"
-                "runpath = '$ORIGIN/../lib' if sys.argv[2].endswith('/usr/bin/flectar-mail') else '$ORIGIN'\n"
+                "runpath = '$ORIGIN/../lib' if sys.argv[2].endswith('/usr/bin/rmail') else '$ORIGIN'\n"
                 "print(f' 0x000000000000001d (RUNPATH)            Library runpath: [{runpath}]')\n"
             )
             readelf.chmod(0o755)
             environment = {
                 **os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}", "VERSION": "stale",
-                "FLECTAR_SKIP_BUILD": "0", "FLECTAR_APP_FEATURES": "",
+                "RMAIL_SKIP_BUILD": "0", "RMAIL_APP_FEATURES": "",
             }
             # These name local AppImage tools; the test sets them itself.
             for name in ("LINUXDEPLOY", "PATCHELF", "APPIMAGETOOL", "APPIMAGE_RUNTIME"):
@@ -672,15 +599,15 @@ class ReleaseTests(unittest.TestCase):
                         env=environment, capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    package = root / f"target/deb/flectar-mail_0.1.0~alpha.1_{debian}.deb"
+                    package = root / f"target/deb/rmail_0.1.0~alpha.1_{debian}.deb"
                     self.assertTrue(package.is_file())
                     for field, expected in (("Version", "0.1.0~alpha.1"), ("Architecture", debian)):
                         value = subprocess.check_output(["dpkg-deb", "--field", str(package), field], text=True)
                         self.assertEqual(value.strip(), expected)
                     extracted = root / f"extracted-{machine}"
                     subprocess.run(["dpkg-deb", "--extract", str(package), str(extracted)], check=True)
-                    desktop_path = "usr/share/applications/com.flectar.mail.desktop"
-                    metainfo_path = "usr/share/metainfo/com.flectar.mail.metainfo.xml"
+                    desktop_path = "usr/share/applications/io.github.denisotree.rmail.desktop"
+                    metainfo_path = "usr/share/metainfo/io.github.denisotree.rmail.metainfo.xml"
                     desktop = (extracted / desktop_path).read_text()
                     self.assertIn("X-AppImage-Version=0.1.0-alpha.1\n", desktop)
                     self.assertIn(f"X-AppImage-Arch={machine}\n", desktop)
@@ -709,7 +636,7 @@ library = pathlib.Path(sys.argv[sys.argv.index("--library") + 1])
 assert library.name == "libxkbcommon-x11.so.0"
 for name in ("libxkbcommon-x11.so.0", "libxkbcommon.so.0"):
     shutil.copyfile(library.parent / name, appdir / "usr/lib" / name)
-(appdir / "com.flectar.mail.desktop").symlink_to("usr/share/applications/com.flectar.mail.desktop")
+(appdir / "io.github.denisotree.rmail.desktop").symlink_to("usr/share/applications/io.github.denisotree.rmail.desktop")
 ''')
                     pack = tools / f"appimagetool-{machine}.AppImage"
                     pack.write_text('''#!/usr/bin/env python3
@@ -723,8 +650,8 @@ appdir, output = map(pathlib.Path, arguments)
 output.write_text(json.dumps({
     "version": os.environ.get("VERSION"),
     "runtime": runtime.read_text(),
-    "desktop": (appdir / "com.flectar.mail.desktop").read_text(),
-    "metainfo": (appdir / "usr/share/metainfo/com.flectar.mail.metainfo.xml").read_text(),
+    "desktop": (appdir / "io.github.denisotree.rmail.desktop").read_text(),
+    "metainfo": (appdir / "usr/share/metainfo/io.github.denisotree.rmail.metainfo.xml").read_text(),
 }))
 ''')
                     deploy.chmod(0o755)
@@ -749,7 +676,7 @@ output.write_text(json.dumps({
                     self.assertEqual(runs, [
                         ["linuxdeploy", str(unpacked), "1", "patchelf stand-in"], ["appimagetool"],
                     ])
-                    packaged = json.loads((root / "target/appimage/flectar-mail.AppImage").read_text())
+                    packaged = json.loads((root / "target/appimage/rmail.AppImage").read_text())
                     # The runtime is always given, never left to appimagetool.
                     self.assertEqual(packaged["runtime"], f"{machine} runtime")
                     self.assertEqual(packaged["version"], "0.1.0-alpha.1")
@@ -766,13 +693,13 @@ output.write_text(json.dumps({
                         json.loads(line)
                         for line in (root / "linux-elf-calls.jsonl").read_text().splitlines()
                     ]
-                    executable = str(root / "target/release/flectar-mail")
+                    executable = str(root / "target/release/rmail")
                     self.assertEqual(calls, [
                         ["arch", executable],
-                        ["verify", str(root / "target/deb/debian/flectar-mail")],
+                        ["verify", str(root / "target/deb/debian/rmail")],
                         ["arch", executable],
-                        ["verify", str(root / "target/appimage/flectar-mail.AppDir")],
-                        ["verify", str(root / "target/appimage/.flectar-mail.AppImage.new")],
+                        ["verify", str(root / "target/appimage/rmail.AppDir")],
+                        ["verify", str(root / "target/appimage/.rmail.AppImage.new")],
                     ])
 
                     # Without stand-ins the packager downloads each tool from its
@@ -784,7 +711,7 @@ output.write_text(json.dumps({
                     (tools / f"patchelf-{machine}.tar.gz").write_bytes(b"damaged")
                     stand_ins["PATCHELF"] = str(unpacked)
                     # Reuse the executable rather than count another build.
-                    (root / "target/release/flectar-mail").chmod(0o755)
+                    (root / "target/release/rmail").chmod(0o755)
                     downloads = (
                         ("LINUXDEPLOY", rf"linuxdeploy/linuxdeploy/releases/download/[^/]+/linuxdeploy-{machine}\.AppImage"),
                         ("PATCHELF", rf"NixOS/patchelf/releases/download/([^/]+)/patchelf-\1-{machine}\.tar\.gz"),
@@ -795,7 +722,7 @@ output.write_text(json.dumps({
                         earlier = {key: stand_ins[key] for key, _ in downloads[:index]}
                         result = subprocess.run(
                             ["bash", str(root / "scripts/build-appimage.sh")], cwd=root,
-                            env={**environment, **earlier, "FLECTAR_SKIP_BUILD": "1", "CURL_SERVES_JUNK": "1"},
+                            env={**environment, **earlier, "RMAIL_SKIP_BUILD": "1", "CURL_SERVES_JUNK": "1"},
                             capture_output=True, text=True,
                         )
                         self.assertNotEqual(result.returncode, 0, name)
@@ -872,12 +799,12 @@ output.write_text(json.dumps({
     def test_ios_app_packages_into_an_unsigned_ipa(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            app = root / "FlectarMail.app"
+            app = root / "Rmail.app"
             (app / "Frameworks/PDFium.framework").mkdir(parents=True)
-            (app / "Licenses/Flectar Mail").mkdir(parents=True)
+            (app / "Licenses/rmail").mkdir(parents=True)
             info = {
-                "CFBundleExecutable": "FlectarMail",
-                "CFBundleIdentifier": "com.flectar.mail",
+                "CFBundleExecutable": "Rmail",
+                "CFBundleIdentifier": "io.github.denisotree.rmail",
                 "CFBundleShortVersionString": "0.1.0",
                 "CFBundleVersion": "1000008",
                 "MinimumOSVersion": "17.0",
@@ -885,9 +812,9 @@ output.write_text(json.dumps({
             # Xcode writes the built Info.plist in binary form.
             (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             for name, mode in (
-                ("FlectarMail", 0o755),
+                ("Rmail", 0o755),
                 ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/Flectar Mail/LICENSE", 0o644),
+                ("Licenses/rmail/LICENSE", 0o644),
             ):
                 (app / name).write_bytes(name.encode())
                 (app / name).chmod(mode)
@@ -895,33 +822,33 @@ output.write_text(json.dumps({
             with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                 ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
                 first = ipa.read_bytes()
-                (app / "FlectarMail").touch()
+                (app / "Rmail").touch()
                 ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
             # The same app always packages into the same IPA.
             self.assertEqual(ipa.read_bytes(), first)
             self.assertEqual(list(root.glob("*.partial")), [])
             with zipfile.ZipFile(ipa) as archive:
                 entries = {entry.filename: entry for entry in archive.infolist()}
-                self.assertEqual(plistlib.loads(archive.read("Payload/FlectarMail.app/Info.plist")), info)
+                self.assertEqual(plistlib.loads(archive.read("Payload/Rmail.app/Info.plist")), info)
             self.assertEqual(sorted(entries), [
                 "Payload/",
-                "Payload/FlectarMail.app/",
-                "Payload/FlectarMail.app/FlectarMail",
-                "Payload/FlectarMail.app/Frameworks/",
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/",
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/PDFium",
-                "Payload/FlectarMail.app/Info.plist",
-                "Payload/FlectarMail.app/Licenses/",
-                "Payload/FlectarMail.app/Licenses/Flectar Mail/",
-                "Payload/FlectarMail.app/Licenses/Flectar Mail/LICENSE",
+                "Payload/Rmail.app/",
+                "Payload/Rmail.app/Frameworks/",
+                "Payload/Rmail.app/Frameworks/PDFium.framework/",
+                "Payload/Rmail.app/Frameworks/PDFium.framework/PDFium",
+                "Payload/Rmail.app/Info.plist",
+                "Payload/Rmail.app/Licenses/",
+                "Payload/Rmail.app/Licenses/rmail/",
+                "Payload/Rmail.app/Licenses/rmail/LICENSE",
+                "Payload/Rmail.app/Rmail",
             ])
             # Executables stay executable.
             for name, mode in (
-                ("FlectarMail", 0o755),
+                ("Rmail", 0o755),
                 ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/Flectar Mail/LICENSE", 0o644),
+                ("Licenses/rmail/LICENSE", 0o644),
             ):
-                self.assertEqual(entries[f"Payload/FlectarMail.app/{name}"].external_attr >> 16 & 0o777, mode)
+                self.assertEqual(entries[f"Payload/Rmail.app/{name}"].external_attr >> 16 & 0o777, mode)
             self.assertEqual({entry.date_time for entry in entries.values()}, {(2026, 1, 1, 0, 0, 0)})
 
             # Another identity or version, or a missing executable, is refused.
@@ -939,10 +866,10 @@ output.write_text(json.dumps({
                     with self.assertRaises(ValueError):
                         ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
             (app / "Info.plist").write_bytes(plistlib.dumps(info))
-            (app / "FlectarMail").chmod(0o644)
+            (app / "Rmail").chmod(0o644)
             with self.assertRaises(ValueError):
                 ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-            (app / "FlectarMail").chmod(0o755)
+            (app / "Rmail").chmod(0o755)
             # Sideloading tools sign the app; signing material and symbolic
             # links would not survive that.
             for name in ("_CodeSignature", "Frameworks/PDFium.framework/_CodeSignature", "embedded.mobileprovision"):
@@ -951,7 +878,7 @@ output.write_text(json.dumps({
                     with self.assertRaisesRegex(ValueError, "unsigned"):
                         ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
                     (app / name).rmdir()
-            (app / "Frameworks/link").symlink_to("../FlectarMail")
+            (app / "Frameworks/link").symlink_to("../Rmail")
             with self.assertRaisesRegex(ValueError, "symbolic link"):
                 ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
             (app / "Frameworks/link").unlink()
@@ -966,7 +893,7 @@ output.write_text(json.dumps({
             (root / "scripts").mkdir()
             for name in ("package-ios.sh", "ios-release.py", "android-version-code.py"):
                 shutil.copyfile(SCRIPTS / name, root / "scripts" / name)
-            (root / "Cargo.toml").write_text('[package]\nname = "flectar-mail"\nversion = "0.1.0-alpha.8"\n')
+            (root / "Cargo.toml").write_text('[package]\nname = "rmail"\nversion = "0.1.0-alpha.8"\n')
             tools = root / "bin"
             tools.mkdir()
             calls = root / "calls.log"
@@ -979,14 +906,14 @@ with open({str(calls)!r}, "a") as log:
     log.write("xcodebuild " + " ".join(sys.argv[1:]) + "\\n")
 arguments = sys.argv[1:]
 settings = dict(argument.split("=", 1) for argument in arguments if "=" in argument)
-app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/FlectarMail.app")
+app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/Rmail.app")
 (app / "Frameworks/PDFium.framework").mkdir(parents=True)
-for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
+for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     (app / name).write_bytes(b"binary")
     (app / name).chmod(0o755)
 (app / "Info.plist").write_bytes(plistlib.dumps({{
-    "CFBundleExecutable": "FlectarMail",
-    "CFBundleIdentifier": "com.flectar.mail",
+    "CFBundleExecutable": "Rmail",
+    "CFBundleIdentifier": "io.github.denisotree.rmail",
     "CFBundleShortVersionString": settings["MARKETING_VERSION"],
     "CFBundleVersion": settings["CURRENT_PROJECT_VERSION"],
     "MinimumOSVersion": "17.0",
@@ -1003,15 +930,15 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            with zipfile.ZipFile(root / "out/flectar-mail-ios-arm64.ipa") as archive:
-                info = plistlib.loads(archive.read("Payload/FlectarMail.app/Info.plist"))
+            with zipfile.ZipFile(root / "out/rmail-ios-arm64.ipa") as archive:
+                info = plistlib.loads(archive.read("Payload/Rmail.app/Info.plist"))
             # Prereleases share the numeric version; the build number orders them.
             self.assertEqual(info["CFBundleShortVersionString"], "0.1.0")
             self.assertEqual(info["CFBundleVersion"], str(android_version_code("0.1.0-alpha.8")))
             log = calls.read_text()
             self.assertIn(f"xcodegen generate --spec {root}/platform/ios/project.yml", log)
             self.assertIn("CODE_SIGNING_ALLOWED=NO", log)
-            self.assertIn(f"-archivePath {root}/out/FlectarMail.xcarchive", log)
+            self.assertIn(f"-archivePath {root}/out/Rmail.xcarchive", log)
 
             result = subprocess.run(
                 ["bash", "scripts/package-ios.sh", "signed"], cwd=root,
@@ -1019,7 +946,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("must be unsigned", result.stderr)
-            self.assertFalse((root / "signed/flectar-mail-ios-arm64.ipa").exists())
+            self.assertFalse((root / "signed/rmail-ios-arm64.ipa").exists())
 
     def test_macos_app_signs_with_the_hardened_runtime(self):
         # Run the real script with stand-ins for the macOS tools.
@@ -1027,7 +954,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             root = Path(directory)
             for name in (
                 "scripts/package-macos.sh", "platform/macos/Info.plist.in",
-                "platform/macos/com.flectar.mail.login.plist", "platform/macos/flectar-mail.entitlements",
+                "platform/macos/io.github.denisotree.rmail.login.plist", "platform/macos/rmail.entitlements",
                 "LICENSE", "THIRD_PARTY_NOTICES.md",
                 "resources/fonts/google-sans-flex/OFL.txt", "resources/fonts/google-sans-flex/README.md",
                 "resources/fonts/noto-emoji/OFL.txt", "resources/fonts/noto-emoji/README.md",
@@ -1035,8 +962,8 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(SCRIPTS.parent / name, root / name)
             shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
-            (root / "Cargo.toml").write_text('[package]\nname = "flectar-mail"\nversion = "0.1.0-beta.1"\n')
-            binary = root / "flectar-mail"
+            (root / "Cargo.toml").write_text('[package]\nname = "rmail"\nversion = "0.1.0-beta.1"\n')
+            binary = root / "rmail"
             binary.write_bytes(b"binary")
             binary.chmod(0o755)
             calls = root / "calls.jsonl"
@@ -1101,15 +1028,15 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             command = ["bash", "scripts/package-macos.sh", str(binary), str(root / "out"), "arm64"]
             result = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            app = str(root / "out/Flectar Mail.app")
-            entitlements = str(root / "platform/macos/flectar-mail.entitlements")
+            app = str(root / "out/rmail.app")
+            entitlements = str(root / "platform/macos/rmail.entitlements")
             log = [json.loads(line) for line in calls.read_text().splitlines()]
             self.assertEqual(log, [
                 ["codesign", "--force", "--sign", "-", f"{app}/Contents/Frameworks/libpdfium.dylib"],
                 ["codesign", "--force", "--options", "runtime", "--entitlements", entitlements, "--sign", "-", app],
                 ["codesign", "--display", "--verbose=2", app],
                 # The PDF worker must still load PDFium under the hardened runtime.
-                ["test-pdf-preview", f"{app}/Contents/MacOS/flectar-mail"],
+                ["test-pdf-preview", f"{app}/Contents/MacOS/rmail"],
                 ["codesign", "--verify", "--deep", "--strict", app],
             ])
             # The only exception lets the worker load the ad-hoc signed PDFium.
@@ -1129,21 +1056,21 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
     def write_ios_ipa(path, version, **changes):
         """A minimal IPA of `version`, as scripts/package-ios.sh stamps it."""
         info = {
-            "CFBundleExecutable": "FlectarMail",
-            "CFBundleIdentifier": "com.flectar.mail",
+            "CFBundleExecutable": "Rmail",
+            "CFBundleIdentifier": "io.github.denisotree.rmail",
             "CFBundleShortVersionString": version.split("-")[0],
             "CFBundleVersion": str(android_version_code(version)),
             "MinimumOSVersion": "17.0",
-            "NSLocalNetworkUsageDescription": "Flectar Mail connects to mail servers on your local network.",
+            "NSLocalNetworkUsageDescription": "rmail connects to mail servers on your local network.",
             "UILaunchScreen": {},
             **changes,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w") as archive:
-            archive.writestr("Payload/FlectarMail.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            archive.writestr("Payload/Rmail.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             # A framework's Info.plist is not the app's.
             archive.writestr(
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/Info.plist",
+                "Payload/Rmail.app/Frameworks/PDFium.framework/Info.plist",
                 plistlib.dumps({"CFBundleIdentifier": "org.pdfium"}),
             )
         return path
@@ -1159,22 +1086,22 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 "marketingVersion": "0.1.0-beta.1",
                 "date": "2026-11-20T10:00:00Z",
                 "localizedDescription": "Release notes: https://github.com/flectar/mail/releases/tag/v0.1.0-beta.1",
-                "downloadURL": "https://github.com/flectar/mail/releases/download/v0.1.0-beta.1/flectar-mail-0.1.0-beta.1-ios-arm64.ipa",
+                "downloadURL": "https://github.com/flectar/mail/releases/download/v0.1.0-beta.1/rmail-0.1.0-beta.1-ios-arm64.ipa",
                 "size": ipa.stat().st_size,
                 "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
                 "minOSVersion": "17.0",
             }])
-            self.assertEqual(app["bundleIdentifier"], "com.flectar.mail")
+            self.assertEqual(app["bundleIdentifier"], "io.github.denisotree.rmail")
             # The address people add once; the latest release always has it.
             self.assertEqual(
                 document["sourceURL"],
-                "https://github.com/flectar/mail/releases/latest/download/flectar-mail-altstore-source.json",
+                "https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json",
             )
             # AltStore and SideStore refuse apps that ask for a permission
             # their source does not list.
             self.assertEqual(app["appPermissions"], {
                 "entitlements": [],
-                "privacy": {"NSLocalNetworkUsageDescription": "Flectar Mail connects to mail servers on your local network."},
+                "privacy": {"NSLocalNetworkUsageDescription": "rmail connects to mail servers on your local network."},
             })
             # Releases that predate version lists read the newest version here.
             latest = app["versions"][0]
@@ -1205,32 +1132,32 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             source.mkdir()
             # Workflow artifacts unpack into folders named after the artifact.
             names = (
-                "flectar-mail-linux-x64/appimage/flectar-mail.AppImage",
-                "flectar-mail-linux-x64/deb/flectar-mail_0.1.0~beta.1_amd64.deb",
-                "flectar-mail-linux-arm64/appimage/flectar-mail.AppImage",
-                "flectar-mail-linux-arm64/deb/flectar-mail_0.1.0~beta.1_arm64.deb",
-                "flectar-mail-rpm-x64/flectar-mail.rpm",
-                "flectar-mail-rpm-arm64/flectar-mail.rpm",
-                "flectar-mail-flatpak-x64/flectar-mail.flatpak",
-                "flectar-mail-flatpak-arm64/flectar-mail.flatpak",
-                "flectar-mail-macos-arm64/flectar-mail-macos-arm64.zip",
-                "flectar-mail-macos-arm64/flectar-mail-macos-arm64.dmg",
-                "flectar-mail-macos-x64/flectar-mail-macos-x64.zip",
-                "flectar-mail-macos-x64/flectar-mail-macos-x64.dmg",
-                "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa",
-                "flectar-mail-android-signed-arm64/flectar-mail.apk",
+                "rmail-linux-x64/appimage/rmail.AppImage",
+                "rmail-linux-x64/deb/rmail_0.1.0~beta.1_amd64.deb",
+                "rmail-linux-arm64/appimage/rmail.AppImage",
+                "rmail-linux-arm64/deb/rmail_0.1.0~beta.1_arm64.deb",
+                "rmail-rpm-x64/rmail.rpm",
+                "rmail-rpm-arm64/rmail.rpm",
+                "rmail-flatpak-x64/rmail.flatpak",
+                "rmail-flatpak-arm64/rmail.flatpak",
+                "rmail-macos-arm64/rmail-macos-arm64.zip",
+                "rmail-macos-arm64/rmail-macos-arm64.dmg",
+                "rmail-macos-x64/rmail-macos-x64.zip",
+                "rmail-macos-x64/rmail-macos-x64.dmg",
+                "rmail-ios-arm64/rmail-ios-arm64.ipa",
+                "rmail-android-signed-arm64/rmail.apk",
             )
             for name in names:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
-            ipa = self.write_ios_ipa(source / "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa", "0.1.0-beta.1")
-            (source / "flectar-mail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
-            (source / "flectar-mail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
+            ipa = self.write_ios_ipa(source / "rmail-ios-arm64/rmail-ios-arm64.ipa", "0.1.0-beta.1")
+            (source / "rmail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
+            (source / "rmail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
             prepare(source, dist, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(dist.iterdir())), 16)
-            self.assertTrue((dist / "flectar-mail-0.1.0-beta.1-android-arm64.apk").is_file())
+            self.assertTrue((dist / "rmail-0.1.0-beta.1-android-arm64.apk").is_file())
             self.assertEqual((dist / ios_release.ipa_name("0.1.0-beta.1")).read_bytes(), ipa.read_bytes())
             # The AltStore source describes the staged IPA and is checksummed
             # like every other download.
@@ -1239,15 +1166,15 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn(f"  {ios_release.SOURCE_NAME}\n", (dist / "SHA256SUMS").read_text())
             # Each download comes from its own architecture's artifact.
             for download, name in (
-                ("flectar-mail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
-                ("flectar-mail-0.1.0-beta.1-linux-x64.rpm", names[4]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.rpm", names[5]),
-                ("flectar-mail-0.1.0-beta.1-linux-x64.flatpak", names[6]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.flatpak", names[7]),
+                ("rmail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
+                ("rmail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
+                ("rmail-0.1.0-beta.1-linux-x64.rpm", names[4]),
+                ("rmail-0.1.0-beta.1-linux-arm64.rpm", names[5]),
+                ("rmail-0.1.0-beta.1-linux-x64.flatpak", names[6]),
+                ("rmail-0.1.0-beta.1-linux-arm64.flatpak", names[7]),
                 # GitHub must not rewrite a download name after we checksum it.
-                ("flectar-mail_0.1.0.beta.1_amd64.deb", names[1]),
-                ("flectar-mail_0.1.0.beta.1_arm64.deb", names[3]),
+                ("rmail_0.1.0.beta.1_amd64.deb", names[1]),
+                ("rmail_0.1.0.beta.1_arm64.deb", names[3]),
             ):
                 self.assertEqual((dist / download).read_bytes(), name.encode())
             for path in dist.iterdir():
@@ -1273,11 +1200,11 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             shutil.rmtree(missing.parent / "copy")
 
             # A package in another architecture's artifact does not count.
-            arm_rpm = source / "flectar-mail-rpm-arm64/flectar-mail.rpm"
-            arm_rpm.rename(source / "flectar-mail-rpm-x64/arm64.rpm")
-            with self.assertRaisesRegex(ValueError, "flectar-mail-rpm-arm64/flectar-mail.rpm"):
+            arm_rpm = source / "rmail-rpm-arm64/rmail.rpm"
+            arm_rpm.rename(source / "rmail-rpm-x64/arm64.rpm")
+            with self.assertRaisesRegex(ValueError, "rmail-rpm-arm64/rmail.rpm"):
                 prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
-            (source / "flectar-mail-rpm-x64/arm64.rpm").rename(arm_rpm)
+            (source / "rmail-rpm-x64/arm64.rpm").rename(arm_rpm)
 
             # An IPA built for another version stops the release before
             # anything is staged.
@@ -1287,16 +1214,16 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.assertFalse((root / "other-ipa").exists())
 
             # Stable releases also require exactly one signed Android APK.
-            for artifact, arch in (("flectar-mail-linux-x64", "amd64"), ("flectar-mail-linux-arm64", "arm64")):
+            for artifact, arch in (("rmail-linux-x64", "amd64"), ("rmail-linux-arm64", "arm64")):
                 folder = source / artifact / "deb"
-                (folder / f"flectar-mail_0.1.0~beta.1_{arch}.deb").rename(folder / f"flectar-mail_0.1.0_{arch}.deb")
-            self.write_ios_ipa(source / "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa", "0.1.0")
+                (folder / f"rmail_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail_0.1.0_{arch}.deb")
+            self.write_ios_ipa(source / "rmail-ios-arm64/rmail-ios-arm64.ipa", "0.1.0")
             stable_dist = root / "stable"
             prepare(source, stable_dist, "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(stable_dist.iterdir())), 16)
-            self.assertTrue((stable_dist / "flectar-mail_0.1.0_amd64.deb").is_file())
-            self.assertTrue((stable_dist / "flectar-mail_0.1.0_arm64.deb").is_file())
-            self.assertTrue((stable_dist / "flectar-mail-0.1.0-android-arm64.apk").is_file())
+            self.assertTrue((stable_dist / "rmail_0.1.0_amd64.deb").is_file())
+            self.assertTrue((stable_dist / "rmail_0.1.0_arm64.deb").is_file())
+            self.assertTrue((stable_dist / "rmail-0.1.0-android-arm64.apk").is_file())
             missing.unlink()
             with self.assertRaises(ValueError):
                 prepare(source, root / "missing-stable", "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
@@ -1317,7 +1244,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             root = Path(directory)
             (root / "platform/android").mkdir(parents=True)
             (root / "Cargo.toml").write_text('[package]\nversion = "0.2.0-beta.1"\n')
-            lock = '[[package]]\nname = "flectar-mail"\nversion = "0.2.0-beta.1"\n'
+            lock = '[[package]]\nname = "rmail"\nversion = "0.2.0-beta.1"\n'
             (root / "Cargo.lock").write_text(lock)
             android_lock = root / "platform/android/Cargo.lock"
             android_lock.write_text(lock.replace("0.2.0-beta.1", "0.1.0"))
@@ -1327,7 +1254,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("platform/android/Cargo.lock", result.stderr)
             android_lock.write_text(lock)
             # A tag must head the AppStream release history, which keeps its date.
-            metainfo = root / "resources/com.flectar.mail.metainfo.xml"
+            metainfo = root / "resources/io.github.denisotree.rmail.metainfo.xml"
             metainfo.parent.mkdir()
             listing = '<component><releases>{}<release version="0.1.0" date="2026-01-01"/></releases></component>'
             for releases in ("", '<release version="0.2.0-alpha.1" date="2026-02-01"/>'):

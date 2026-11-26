@@ -1,6 +1,6 @@
-# Contributing to Flectar Mail
+# Contributing to rmail
 
-Thank you for helping improve Flectar Mail. Keep changes focused, reviewable,
+Thank you for helping improve rmail. Keep changes focused, reviewable,
 and safe for a mail client that handles private user data.
 
 ## Before starting
@@ -17,7 +17,7 @@ This repository owns the translation catalogs in `lang/*/LC_MESSAGES/`; edit
 them in the pull request that changes the strings. When a change adds, edits
 or moves translatable strings in `.slint` files, run
 `scripts/update-translation-template.sh` (it needs `slint-tr-extractor` 1.19.0)
-and commit the regenerated `lang/flectar-mail.pot`. Add the Spanish and Russian
+and commit the regenerated `lang/rmail.pot`. Add the Spanish and Russian
 entries for every added or changed string to the catalogs, and remove entries
 for strings that no longer exist. Releases require complete Spanish and
 Russian translations, which `scripts/check-translation-completeness.sh es ru`
@@ -27,8 +27,7 @@ README translations are maintained directly in this repository:
 
 - Use [README.md](README.md) as the source and add
   `docs/readme/README.<locale>.md`, following
-  [Spanish](docs/readme/README.es.md) or
-  [Simplified Chinese](docs/readme/README.zh_Hans.md).
+  [Russian](docs/readme/README.ru.md).
 - Translate the complete document, including image alternative text, while
   preserving link destinations, commands, filenames, and technical identifiers.
   Resolve relative links from `docs/readme/`: use `../../resources/` for images,
@@ -97,6 +96,6 @@ Icon sources, generation and sizing are documented in
 
 ## Licensing of accepted contributions
 
-Accepted contributions are published as part of Flectar Mail under
+Accepted contributions are published as part of rmail under
 `AGPL-3.0-only`, unless a file is explicitly identified as third-party material
 under another compatible license.

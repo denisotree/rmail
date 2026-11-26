@@ -7,7 +7,7 @@ use crate::{
     AppWindow, I18n, InboxState, SystemNotifications, WindowChrome,
     mail_scope::{Scope, StandardMailbox},
 };
-use flectar_mail_core::models::MailGrouping;
+use rmail_core::models::MailGrouping;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
