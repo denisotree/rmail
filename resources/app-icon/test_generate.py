@@ -5,6 +5,7 @@ import contextlib
 import io
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -206,6 +207,17 @@ class OutputTests(unittest.TestCase):
         self.assertIn("rmail-tray.png", errors.getvalue())
 
 
+class ScreenshotScriptTests(unittest.TestCase):
+    def test_empty_sender_list_survives_set_u_on_bash_3(self):
+        """macOS's /bin/bash 3.2 treats an empty array as unset under `set -u`,
+        so the favicon arguments need the ${array[@]+...} guard."""
+        script = (generate.PROJECT / "scripts/generate-screenshots.sh").read_text(encoding="utf-8")
+        arguments = re.search(r'^\s*"\$favicon_dir" (.*)$', script, re.MULTILINE).group(1)
+        snippet = f'set -eu; sender_addresses=(); favicon_dir=out; set -- "$favicon_dir" {arguments}; echo $#'
+        result = subprocess.run(["/bin/bash", "-c", snippet], capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "1"), result.stderr)
+
+
 class DeclarationTests(unittest.TestCase):
     def test_a_stray_file_is_flagged(self):
         project = Path(generate.PROJECT)
@@ -213,8 +225,8 @@ class DeclarationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=project / ".tmp") as root:
             root = Path(root)
             res, assets = root / "res", root / "Assets.xcassets"
-            for relative in ("res/drawable/ic_launcher_stray.xml", "res/mipmap-anydpi-v26/old.xml",
-                             "res/mipmap-hdpi/ic_launcher.png", "Assets.xcassets/AppIconBlue.appiconset/old.png",
+            for relative in ("res/drawable/ic_launcher_stray.xml", "res/drawable/ic_notification.xml",
+                             "res/mipmap-anydpi-v26/old.xml", "res/mipmap-hdpi/ic_launcher.png", "Assets.xcassets/AppIconBlue.appiconset/old.png",
                              "Assets.xcassets/AppIcon.appiconset/old.png"):
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_bytes(b"")
@@ -223,9 +235,27 @@ class DeclarationTests(unittest.TestCase):
                 stray = {path.relative_to(root).as_posix() for path in generate.unexpected_files([])
                          if root in path.parents}
         self.assertEqual(stray, {
-            "res/drawable/ic_launcher_stray.xml", "res/mipmap-anydpi-v26/old.xml",
+            "res/drawable/ic_launcher_stray.xml", "res/drawable/ic_notification.xml",
+            "res/mipmap-anydpi-v26/old.xml",
             "res/mipmap-hdpi/ic_launcher.png", "Assets.xcassets/AppIconBlue.appiconset/old.png",
             "Assets.xcassets/AppIcon.appiconset/old.png"})
+
+    def test_any_stray_drawable_fails_the_check(self):
+        """Not only ic_launcher* names: the hand-made drawables are the only
+        files in res/drawable that generate.py does not make."""
+        project = Path(generate.PROJECT)
+        (project / ".tmp").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=project / ".tmp") as root:
+            res = Path(root) / "res"
+            (res / "drawable").mkdir(parents=True)
+            (res / "drawable/ic_notification.xml").write_bytes(b"")
+            (res / "drawable/ic_stat_mail.xml").write_bytes(b"")
+            known = [*generate.expected_text(), *generate.expected_rasters()]
+            with mock.patch.object(generate, "ANDROID_RES", res):
+                with self.assertRaisesRegex(ValueError, r"^Unexpected icon files: [^,]*ic_notification\.xml$"):
+                    generate.check_unexpected(known)
+        self.assertEqual(generate.HAND_MADE_DRAWABLES, {"ic_stat_mail.xml"})
+        self.assertTrue((generate.ANDROID_RES / "drawable/ic_stat_mail.xml").is_file())
 
     def test_expected_files_are_not_flagged(self):
         known = [*generate.expected_text(), *generate.expected_rasters()]

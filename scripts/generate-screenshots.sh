@@ -40,7 +40,9 @@ sed \
   "$pdf_preview_light" > "$pdf_preview_dark"
 
 favicon_dir="$temporary_dir/favicons"
-# A read loop rather than mapfile, which macOS's /bin/bash 3.2 does not have.
+# A read loop rather than mapfile, which macOS's /bin/bash 3.2 does not have;
+# bash 3.2 also treats an empty array as unset under `set -u`, hence the
+# ${array[@]+...} guard where it is expanded.
 sender_addresses=()
 while IFS= read -r sender_address; do
   sender_addresses+=("$sender_address")
@@ -48,7 +50,7 @@ done < <(
   jq -r '[.selected_address, (.emails[].address), (.thread_messages[]? | select(.outgoing | not) | .address)] | unique[]' "$fixture"
 )
 cargo run --quiet --example generate-screenshot-favicons -- \
-  "$favicon_dir" "${sender_addresses[@]}"
+  "$favicon_dir" ${sender_addresses[@]+"${sender_addresses[@]}"}
 
 prepare_data() {
   local output_name="$1"

@@ -42,6 +42,8 @@ IOS_PROJECT = PROJECT / "platform/ios/project.yml"
 ANDROID = PROJECT / "platform/android"
 ANDROID_MAIN = ANDROID / "gradle/app/src/main"
 ANDROID_RES = ANDROID_MAIN / "res"
+# The only files in res/drawable that are not made here.
+HAND_MADE_DRAWABLES = {"ic_stat_mail.xml"}
 ANDROID_STORE_ICON = ANDROID / "store-assets/icon-512.png"
 
 # ' ' transparent, 'B' the tile, '#' the envelope's outline, '+' its flap and
@@ -433,11 +435,12 @@ def check_declarations():
 
 def unexpected_files(known):
     """Files in the directories this script owns that it does not make: the
-    variants, the iconset, the launcher drawables and mipmaps, and the iOS icon
-    sets. `known` lists the files it makes."""
+    variants, the iconset, the drawables (but for the hand-made ones), the
+    mipmaps and the iOS icon sets. `known` lists the files it makes."""
     known = set(known) | {IOS_ASSETS / "AppIcon.appiconset/Contents.json"}
     owned = [VARIANTS_DIR.glob("*"), MACOS_ICONSET.glob("*"),
-             (ANDROID_RES / "drawable").glob("ic_launcher*"), ANDROID_RES.glob("mipmap-*/*"),
+             (path for path in (ANDROID_RES / "drawable").glob("*") if path.name not in HAND_MADE_DRAWABLES),
+             ANDROID_RES.glob("mipmap-*/*"),
              IOS_ASSETS.glob("AppIcon*.appiconset/*")]
     return sorted({path for found in owned for path in found} - known)
 
