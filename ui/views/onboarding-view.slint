@@ -6,7 +6,7 @@ import { HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
 import { Button } from "../components/button.slint";
 import { CopyableDiagnostic } from "../components/copyable-diagnostic.slint";
 import { AccountDiscovery, AccountDiscoveryNotice } from "../account-discovery.slint";
-import { LineEdit, TextLink } from "../components/controls.slint";
+import { LineEdit } from "../components/controls.slint";
 import { ProviderButton } from "../components/provider-button.slint";
 import { OAuthSetupDialog } from "../dialogs/oauth-setup-dialog.slint";
 import { AppTheme } from "../design-system.slint";
@@ -64,8 +64,6 @@ export component OnboardingView inherits Rectangle {
     callback start-oauth(string);
     callback cancel-oauth();
     callback import-accounts();
-    in property <string> privacy-policy-url;
-    callback open-link(string);
 
     private property <bool> account-form-valid: root.account-email != ""
         && root.account-password != ""
@@ -461,17 +459,6 @@ export component OnboardingView inherits Rectangle {
                 vertical-alignment: center;
                 wrap: word-wrap; height: self.preferred-height;
             }
-            }
-
-            // Settings, which links the policy too, opens only once an account
-            // exists.
-            if root.startup-ready : HorizontalLayout {
-                alignment: center;
-                padding-top: 12px;
-                TextLink {
-                    text: @tr("Privacy policy");
-                    clicked => { root.open-link(root.privacy-policy-url); }
-                }
             }
         }
     }

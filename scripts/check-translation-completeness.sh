@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails unless each given language translates every string in the current
 # template, with no fuzzy entries. Releases require this for Spanish and
-# Russian; finish missing strings on Weblate, then merge its pull request.
+# Russian; add the missing strings to the catalogs in lang/.
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)

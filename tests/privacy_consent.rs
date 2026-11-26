@@ -76,7 +76,10 @@ fn only_hosts_with_a_consent_offer_withdrawal_and_it_needs_confirmation() {
     app.invoke_open_settings();
     app.set_settings_tab("About".into());
     draw();
-    assert!(shown(&app, "Privacy policy").is_some());
+    assert!(
+        shown(&app, "Privacy policy").is_none(),
+        "no policy is hosted for rmail to link"
+    );
     assert!(
         shown(&app, "Withdraw consent…").is_none(),
         "a host without a stored consent offers no withdrawal"

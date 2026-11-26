@@ -11,27 +11,30 @@ WORK = REPO / ".tmp" / "hygiene"
 
 WIN = "wind" + "ows"
 MS = "Micro" + "soft"
+FL = "Flect" + "ar"
 FILES = {
     "src/a.rs": f'#[cfg(target_os = "{WIN}")]\n',
     "src/b.rs": f"Provider::{MS}\n",
-    "ui/c.slint": '@tr("Flectar Mail")\n',
-    "ui/d.slint": '@tr("rmail is based on Flectar Mail. Flectar does not produce or support rmail.")\n',
+    "ui/c.slint": f'@tr("{FL} Mail")\n',
+    "ui/d.slint": f'@tr("rmail is based on {FL} Mail. {FL} does not produce or support rmail.")\n',
     "patches/x.patch": f'target_os = "{WIN}"\n',
     "crates/vello/v.rs": f'target_os = "{WIN}"\n',
     "crates/rmail-core/ok.rs": "fn main() {}\n",
     "crates/rmail-core/win.rs": f"cfg!({WIN})\n",
-    "crates/flectar-mail-core/old.rs": f"Provider::{MS}\n",
+    "crates/renderer-probe/old.rs": f"Provider::{MS}\n",
     "crates/rmail-core/src/db/migrations/043.sql": "-- One" + "Drive\n",
-    "src/x.rs": "// based on Flectar Mail\n",
-    "ui/e.slint": '@tr("rmail основан на Flectar Mail")\n',
-    "crates/flectar-mail-core/src/z.rs": "// Flectar\n",
-    "LICENSE": "Flectar\n",
+    "src/x.rs": f"// based on {FL} Mail\n",
+    "ui/e.slint": f'@tr("rmail основан на {FL} Mail")\n',
+    "crates/rmail-spell/src/z.rs": f"// {FL}\n",
+    "LICENSE": f"{FL}\n",
+    ".github/workflows/ok.yml": f"run: python3 scripts/check-fork-hygiene.py --check {FL.lower()}\n",
+    ".github/workflows/bad.yml": f"run: curl https://{FL.lower()}.example\n",
     "lang/es/LC_MESSAGES/rmail.po": (
-        'msgid "rmail is based on Flectar Mail. Flectar does not produce or support rmail."\n'
-        'msgstr "rmail se basa en Flectar Mail. Flectar no produce ni da soporte a rmail."\n'
+        f'msgid "rmail is based on {FL} Mail. {FL} does not produce or support rmail."\n'
+        f'msgstr "rmail se basa en {FL} Mail. {FL} no produce ni da soporte a rmail."\n'
         "\n"
         'msgid "Unrelated"\n'
-        'msgstr "Flectar sin relacion"\n'
+        f'msgstr "{FL} sin relacion"\n'
     ),
 }
 
@@ -58,18 +61,25 @@ def main():
     git("add", "-A")
 
     assert run("platforms") == (1, ["crates/rmail-core/win.rs:1", "src/a.rs:1"]), run("platforms")
-    assert run("microsoft") == (1, ["crates/flectar-mail-core/old.rs:1", "src/b.rs:1"]), run("microsoft")
-    assert run("flectar") == (
+    assert run("microsoft") == (1, ["crates/renderer-probe/old.rs:1", "src/b.rs:1"]), run("microsoft")
+    assert run(FL.lower()) == (
         1,
-        ["crates/flectar-mail-core/src/z.rs:1", "lang/es/LC_MESSAGES/rmail.po:5", "src/x.rs:1", "ui/c.slint:1"],
-    ), run("flectar")
+        [
+            ".github/workflows/bad.yml:1",
+            "crates/rmail-spell/src/z.rs:1",
+            "lang/es/LC_MESSAGES/rmail.po:5",
+            "src/x.rs:1",
+            "ui/c.slint:1",
+        ],
+    ), run(FL.lower())
     # multiple --check combine
     assert run("platforms", "microsoft")[0] == 1
 
     for name in ("src/a.rs", "src/b.rs", "ui/c.slint", "crates/rmail-core/win.rs",
-                 "crates/flectar-mail-core/old.rs", "src/x.rs", "crates/flectar-mail-core/src/z.rs", "lang/es/LC_MESSAGES/rmail.po"):
+                 "crates/renderer-probe/old.rs", "src/x.rs", "crates/rmail-spell/src/z.rs", "lang/es/LC_MESSAGES/rmail.po",
+                 ".github/workflows/bad.yml"):
         (WORK / name).write_text("clean\n")
-    assert run("platforms", "microsoft", "flectar") == (0, []), run("platforms", "microsoft", "flectar")
+    assert run("platforms", "microsoft", FL.lower()) == (0, []), run("platforms", "microsoft", FL.lower())
     shutil.rmtree(WORK)
     print("ok")
 

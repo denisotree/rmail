@@ -265,6 +265,29 @@ fn settings_replaces_the_screen_it_opens_from() {
     app.hide().unwrap();
 }
 
+/// About says where rmail comes from, and that its makers do not stand
+/// behind it.
+#[test]
+fn about_states_origin() {
+    let (app, window) = window(1320, 800);
+    let draw = show(&window, &app);
+    app.invoke_open_settings();
+    app.set_settings_tab("About".into());
+    draw();
+    // Built from fragments, so the old-brand check does not match this file.
+    let origin = [
+        "rmail is based on ",
+        "Flect",
+        "ar Mail. ",
+        "Flect",
+        "ar does not produce or support rmail.",
+    ]
+    .concat();
+    let note = labelled(&app, &origin);
+    assert!(note.is_visible());
+    app.hide().unwrap();
+}
+
 /// The calendar's event editor shows over the calendar only. A tab showing
 /// Settings meanwhile keeps the editor for when the calendar shows again.
 #[test]

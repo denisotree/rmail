@@ -30,7 +30,7 @@ Custom color palettes and original message colors may also reduce contrast.
 
 ## Report an accessibility barrier
 
-[Open an issue](https://github.com/flectar/mail/issues/new) with
+[Open an issue](https://github.com/denisotree/rmail/issues/new) with
 “Accessibility” in the title. Include, where possible:
 
 - The rmail version, operating system, and desktop environment.
@@ -40,10 +40,10 @@ Custom color palettes and original message colors may also reduce contrast.
 - Relevant display settings, such as scaling, theme, or color palette.
 
 Use fictional messages and remove private information from screenshots and
-logs. If you need to report privately, email
-[hello@flectar.com](mailto:hello@flectar.com). You do not need to disclose a
-disability or medical information to report a barrier. Security vulnerabilities
-should follow the [security policy](SECURITY.md).
+logs. If you need to report privately, use
+[GitHub's private vulnerability reporting](https://github.com/denisotree/rmail/security).
+You do not need to disclose a disability or medical information to report a
+barrier. Security vulnerabilities should follow the [security policy](SECURITY.md).
 
 ## Contributing
 

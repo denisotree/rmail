@@ -1,7 +1,6 @@
 # Android JNI regression checks
 
-Issue [#64](https://github.com/flectar/mail/issues/64) reported an
-`UnsatisfiedLinkError` when Java delivered a Google authorization result.
+An early bug report described an `UnsatisfiedLinkError` when Java delivered a Google authorization result.
 `NativeActivity` opens the native library and calls `ANativeActivity_onCreate`,
 but this does not register the library with ART's Java native-method lookup.
 `RmailActivity` must also call `System.loadLibrary("rmail_android")`

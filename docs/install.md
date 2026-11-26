@@ -1,25 +1,21 @@
 # Installing rmail
 
 rmail is in development and isn't stable yet. Preview builds are
-published on [GitHub Releases](https://github.com/flectar/mail/releases). The
-[README](../README.md#-get-rmail) lists the files for each platform.
+published on [GitHub Releases](https://github.com/denisotree/rmail/releases). The
+[README](../README.md#install) lists the files for each platform.
 
 The builds from GitHub Releases tell you when a newer version is out. Once a
 day, rmail asks GitHub for the list of releases, without any account or
 mail details, and a newer one shows up in the sidebar and in Settings → About,
 where you can also turn the check off. Copies that update another way, such as
-Flathub or a distribution's package, don't ask.
+a distribution's package, don't ask.
 
 ## Signing in to Gmail
 
-Google OAuth verification requires an annual CASA security assessment, which
-depends on sponsor support for a community project like Flectar. Until that
-verification is funded and complete, a stable release with Gmail OAuth
-configured by default isn't possible. You can help by
-[sponsoring Flectar](https://github.com/sponsors/flectar). Google OAuth
-verification is still in progress, so earlier GitHub prereleases are
-intended for testers using their own OAuth registrations or IMAP, POP3, or JMAP
-accounts.
+Gmail sign-in needs a Google OAuth registration. Builds that bundle one sign
+in to Gmail directly. Until Google's verification of that registration is
+complete, earlier GitHub prereleases are intended for testers using their own
+OAuth registrations or IMAP, POP3, or JMAP accounts.
 
 Builds without OAuth app keys keep Gmail sign-in disabled. Use the
 **Sign-in settings** cog on the welcome screen to save your own Google app
@@ -73,14 +69,14 @@ The RPM repository keeps rmail up to date with the rest of the
 system. On Fedora and Enterprise Linux:
 
 ```bash
-sudo curl -fsSLo /etc/yum.repos.d/rmail.repo https://flectar.github.io/mail/rpm/rmail.repo
+sudo curl -fsSLo /etc/yum.repos.d/rmail.repo https://denisotree.github.io/rmail/rpm/rmail.repo
 sudo dnf install rmail
 ```
 
 On openSUSE:
 
 ```bash
-sudo zypper addrepo https://flectar.github.io/mail/rpm/rmail.repo
+sudo zypper addrepo https://denisotree.github.io/rmail/rpm/rmail.repo
 sudo zypper install rmail
 ```
 
@@ -156,7 +152,7 @@ completed without a safe place to persist it.
 
 Each GitHub release includes `SHA256SUMS` and signed build-provenance
 attestations. With GitHub CLI installed, verify a download with
-`gh attestation verify <download> --repo flectar/mail`.
+`gh attestation verify <download> --repo denisotree/rmail`.
 
 ## Android
 
@@ -188,13 +184,13 @@ ID:
 
 - [AltStore](https://altstore.io) or [SideStore](https://sidestore.io): add
   the source
-  `https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json`
+  `https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json`
   in the app's **Sources** and install rmail from it. Both offer each
   new release as an update and check the download's SHA-256 before installing
   it.
 - [Sideloadly](https://sideloadly.io) on Windows or macOS: install
   `rmail-<version>-ios-arm64.ipa` from the
-  [release](https://github.com/flectar/mail/releases) with your Apple ID.
+  [release](https://github.com/denisotree/rmail/releases) with your Apple ID.
 
 After the first install, turn on **Settings > Privacy & Security > Developer
 Mode**. With a free Apple ID, sideloaded apps stop opening after 7 days unless
@@ -206,7 +202,7 @@ rmail checks for new mail in the background when iOS lets it, and shows
 notifications for it, as
 [New-mail notifications](features.md#new-mail-notifications) describes.
 
-Releases built with Flectar's iOS registration sign in to Gmail directly. Your
+Releases built with a bundled iOS registration sign in to Gmail directly. Your
 own keys in **Sign-in settings** must be an iOS registration: a Google OAuth
 client of type iOS.
 

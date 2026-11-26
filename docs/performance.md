@@ -1,7 +1,6 @@
 # Memory use
 
-This page explains how the memory figures in the [README](../README.md) and on
-[flectar.com/mail](https://flectar.com/mail/) are measured, and how to check
+This page explains how the memory figures below were measured, and how to check
 them yourself.
 
 ## Results
@@ -51,9 +50,9 @@ each with a new profile and default settings.
 ### rmail in other states
 
 The same machine and mailbox, before and after the changes in
-[#191](https://github.com/flectar/mail/pull/191),
-[#192](https://github.com/flectar/mail/pull/192) and
-[#194](https://github.com/flectar/mail/pull/194) on 5 November 2026, and on 24
+pull request #191,
+pull request #192 and
+pull request #194 on 5 November 2026, and on 24
 November 2026. Each figure is private memory from one run, or a range over two.
 
 | rmail (MiB) | Before | After | 24 November |
@@ -66,7 +65,7 @@ November 2026. Each figure is private memory from one run, or a range over two.
 
 - **Since 5 November**, new features have made the program and its idle heap
   larger. The 24 November column shows the result, which includes the 0.6 MiB
-  that [#487](https://github.com/flectar/mail/pull/487) freed.
+  that pull request #487 freed.
 - **After a sync**, SQLite's page caches stay full and the allocator keeps the
   pages they freed. rmail now releases both once its mail core has been
   quiet for 10 seconds, and again after you leave Mail, Calendar, Files or
@@ -83,7 +82,7 @@ November 2026. Each figure is private memory from one run, or a range over two.
 - **Low memory.** When the system reports memory pressure, rmail drops
   what it can rebuild, such as message tiles outside the viewport, image caches
   and SQLite's page caches, and returns the freed memory
-  ([#201](https://github.com/flectar/mail/pull/201)). Measured on that pull
+  (pull request #201). Measured on that pull
   request's build with the newsletter open, a low-memory warning from the
   desktop portal took private memory from 17.5 to 16.2 MiB within five seconds.
 

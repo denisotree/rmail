@@ -377,7 +377,7 @@ class ReleaseTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_android_signing(signing.replace(": true", ": false"), mode, digest)
         # A plausible release subject cannot make a replacement key trusted.
-        production = signing.replace("CN=rmail Test", "CN=Flectar").replace(digest, "cd" * 32)
+        production = signing.replace("CN=rmail Test", "CN=Example Production").replace(digest, "cd" * 32)
         with self.assertRaises(ValueError):
             verify_android_signing(production, "production", digest)
 
@@ -1078,15 +1078,15 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     def test_ios_source_describes_the_release_ipa(self):
         with tempfile.TemporaryDirectory() as directory:
             ipa = self.write_ios_ipa(Path(directory) / "app.ipa", "0.1.0-beta.1")
-            document = ios_release.source(ipa, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+            document = ios_release.source(ipa, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             app = document["apps"][0]
             self.assertEqual(app["versions"], [{
                 "version": "0.1.0",
                 "buildVersion": str(android_version_code("0.1.0-beta.1")),
                 "marketingVersion": "0.1.0-beta.1",
                 "date": "2026-11-20T10:00:00Z",
-                "localizedDescription": "Release notes: https://github.com/flectar/mail/releases/tag/v0.1.0-beta.1",
-                "downloadURL": "https://github.com/flectar/mail/releases/download/v0.1.0-beta.1/rmail-0.1.0-beta.1-ios-arm64.ipa",
+                "localizedDescription": "Release notes: https://github.com/denisotree/rmail/releases/tag/v0.1.0-beta.1",
+                "downloadURL": "https://github.com/denisotree/rmail/releases/download/v0.1.0-beta.1/rmail-0.1.0-beta.1-ios-arm64.ipa",
                 "size": ipa.stat().st_size,
                 "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
                 "minOSVersion": "17.0",
@@ -1095,7 +1095,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # The address people add once; the latest release always has it.
             self.assertEqual(
                 document["sourceURL"],
-                "https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json",
+                "https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json",
             )
             # AltStore and SideStore refuse apps that ask for a permission
             # their source does not list.
@@ -1108,7 +1108,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             for key, field in (("version", "version"), ("versionDate", "date"), ("downloadURL", "downloadURL"), ("size", "size")):
                 self.assertEqual(app[key], latest[field])
             # Images come from the release's tag, and exist there.
-            prefix = "https://raw.githubusercontent.com/flectar/mail/v0.1.0-beta.1/"
+            prefix = "https://raw.githubusercontent.com/denisotree/rmail/v0.1.0-beta.1/"
             shots = [shot for device in app["screenshots"].values() for shot in device]
             self.assertTrue(app["screenshots"]["ipad"])
             for address in (document["iconURL"], app["iconURL"], *(shot["imageURL"] for shot in shots), *app["screenshotURLs"]):
@@ -1123,7 +1123,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 with self.subTest(change=change):
                     self.write_ios_ipa(ipa, "0.1.0-beta.1", **change)
                     with self.assertRaises(ValueError):
-                        ios_release.source(ipa, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                        ios_release.source(ipa, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
 
     def test_staging_and_checksums(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1155,7 +1155,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             (source / "rmail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
             (source / "rmail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
-            prepare(source, dist, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+            prepare(source, dist, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(dist.iterdir())), 16)
             self.assertTrue((dist / "rmail-0.1.0-beta.1-android-arm64.apk").is_file())
             self.assertEqual((dist / ios_release.ipa_name("0.1.0-beta.1")).read_bytes(), ipa.read_bytes())
@@ -1187,30 +1187,30 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             missing = source / names[-1]
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             self.assertFalse((root / "missing").exists())
             missing.write_bytes(b"")
             with self.assertRaises(ValueError):
-                prepare(source, root / "empty", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "empty", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             missing.write_bytes(b"apk")
             (missing.parent / "copy").mkdir()
             (missing.parent / "copy" / missing.name).write_bytes(b"duplicate")
             with self.assertRaises(ValueError):
-                prepare(source, root / "duplicate", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "duplicate", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             shutil.rmtree(missing.parent / "copy")
 
             # A package in another architecture's artifact does not count.
             arm_rpm = source / "rmail-rpm-arm64/rmail.rpm"
             arm_rpm.rename(source / "rmail-rpm-x64/arm64.rpm")
             with self.assertRaisesRegex(ValueError, "rmail-rpm-arm64/rmail.rpm"):
-                prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             (source / "rmail-rpm-x64/arm64.rpm").rename(arm_rpm)
 
             # An IPA built for another version stops the release before
             # anything is staged.
             self.write_ios_ipa(ipa, "0.1.0-beta.2")
             with self.assertRaisesRegex(ValueError, "CFBundleVersion"):
-                prepare(source, root / "other-ipa", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "other-ipa", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
             self.assertFalse((root / "other-ipa").exists())
 
             # Stable releases also require exactly one signed Android APK.
@@ -1219,14 +1219,14 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 (folder / f"rmail_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail_0.1.0_{arch}.deb")
             self.write_ios_ipa(source / "rmail-ios-arm64/rmail-ios-arm64.ipa", "0.1.0")
             stable_dist = root / "stable"
-            prepare(source, stable_dist, "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
+            prepare(source, stable_dist, "0.1.0", "denisotree/rmail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(stable_dist.iterdir())), 16)
             self.assertTrue((stable_dist / "rmail_0.1.0_amd64.deb").is_file())
             self.assertTrue((stable_dist / "rmail_0.1.0_arm64.deb").is_file())
             self.assertTrue((stable_dist / "rmail-0.1.0-android-arm64.apk").is_file())
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing-stable", "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing-stable", "0.1.0", "denisotree/rmail", "2026-11-20T10:00:00Z")
 
     def test_notes_distinguish_android_preview(self):
         for version in ("0.1.0-beta.1", "0.1.0"):
@@ -1237,7 +1237,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("Linux on x64 and arm64", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("-linux-arm64.rpm", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Sideload it with AltStore", release_assets.release_notes("0.1.0-beta.1"))
-        self.assertIn(ios_release.source_address("flectar/mail"), release_assets.release_notes("0.1.0-beta.1"))
+        self.assertIn(ios_release.source_address("denisotree/rmail"), release_assets.release_notes("0.1.0-beta.1"))
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:

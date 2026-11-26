@@ -67,7 +67,7 @@ after the builds, and the signed files replace the RPM artifacts, so the
 release attaches exactly what the repository serves. The runtime matrix
 installs from that repository through its `.repo` file, with package and
 metadata signature checks on. Release tags publish it to GitHub Pages at
-https://flectar.github.io/mail/rpm/, holding the latest release only.
+https://denisotree.github.io/rmail/rpm/, holding the latest release only.
 
 Only release tags sign with the real key, in the `rpm-release` job. That job
 runs in the `rpm-release` environment, which holds the key as its

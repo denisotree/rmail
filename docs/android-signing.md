@@ -59,7 +59,7 @@ and the new workflows are merged, remove the old repository secret so the
 same private key is no longer available outside the protected environment:
 
 ```bash
-gh secret delete RMAIL_ANDROID_TEST_KEYSTORE_BASE64 --repo flectar/mail
+gh secret delete RMAIL_ANDROID_TEST_KEYSTORE_BASE64 --repo denisotree/rmail
 ```
 
 Do not dispatch releases from older workflow revisions after this migration;
@@ -80,10 +80,10 @@ configuring the environment:
 ```bash
 set -o pipefail
 base64 < "$HOME/.local/share/rmail/android/app-signing.p12" |
-  gh secret set RMAIL_ANDROID_KEYSTORE_BASE64 --repo flectar/mail --env android-release
-gh secret set RMAIL_ANDROID_KEYSTORE_PASSWORD --repo flectar/mail --env android-release
-gh secret set RMAIL_ANDROID_KEY_ALIAS --repo flectar/mail --env android-release
-gh secret set RMAIL_ANDROID_KEY_PASSWORD --repo flectar/mail --env android-release
+  gh secret set RMAIL_ANDROID_KEYSTORE_BASE64 --repo denisotree/rmail --env android-release
+gh secret set RMAIL_ANDROID_KEYSTORE_PASSWORD --repo denisotree/rmail --env android-release
+gh secret set RMAIL_ANDROID_KEY_ALIAS --repo denisotree/rmail --env android-release
+gh secret set RMAIL_ANDROID_KEY_PASSWORD --repo denisotree/rmail --env android-release
 ```
 
 The final three commands prompt for the corresponding value. Do not pass

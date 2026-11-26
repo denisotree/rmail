@@ -64,7 +64,7 @@ Next to it, `scripts/prepare-release.py` publishes
 [AltStore source](https://faq.altstore.io/developers/make-a-source) that
 SideStore also reads. It offers the release's IPA with its size, SHA-256 and
 permissions, which both apps check before installing. People add it once from
-`https://github.com/flectar/mail/releases/latest/download/rmail-altstore-source.json`,
+`https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json`,
 and the apps read it again from there to find updates. Every release is
 published as the latest one, so that address always reaches the newest IPA.
 

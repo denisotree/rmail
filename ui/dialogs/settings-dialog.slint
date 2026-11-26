@@ -355,7 +355,6 @@ export component SettingsDialog inherits Rectangle {
     in property <bool> oauth_settings_saving: false;
     in property <string> sync_status: "";
     in property <string> app-version: "";
-    in property <string> privacy-policy-url;
     in property <bool> storage_loading: false;
     in property <bool> storage_loaded: false;
     in property <string> storage_total: "";
@@ -854,7 +853,7 @@ export component SettingsDialog inherits Rectangle {
             ? @tr("network proxy socks http connect internet connection firewall tor vpn office no proxy")
             : section == "Agents"
             ? @tr("ai agents assistant local model llm mcp model context protocol automation connected apps access activity")
-            : @tr("about version credits contributors license flectar") + " " + @tr("Privacy policy")
+            : @tr("about version credits contributors license origin github")
                 + (root.privacy-consent-withdrawable ? " " + @tr("Withdraw consent…") : "")
                 + (Updates.offered ? " " + @tr("updates new version release download check") : "");
         return root.settings-search-matches(terms, root.settings-search-query);
@@ -3699,7 +3698,7 @@ export component SettingsDialog inherits Rectangle {
                             Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("rmail, its makers, and its community."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
 
                             Rectangle {
-                                height: about-version.y + about-version.height + (root.compact ? 31px : 18px);
+                                height: about-origin.y + about-origin.height + (root.compact ? 31px : 18px);
                                 background: root.surface;
                                 border-radius: 10px;
                                 border-width: 1px;
@@ -3749,6 +3748,18 @@ export component SettingsDialog inherits Rectangle {
                                     font-size: TypeScale.caption;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
+                                }
+                                about-origin := Text {
+                                    x: 20px;
+                                    y: about-version.y + about-version.height + (root.compact ? 10px : 8px);
+                                    width: parent.width - 40px;
+                                    height: max(root.compact ? 34px : 17px, self.preferred-height);
+                                    text: @tr("rmail is based on Flectar Mail. Flectar does not produce or support rmail.");
+                                    color: root.secondary-text;
+                                    font-size: TypeScale.caption;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    wrap: word-wrap;
                                 }
                             }
 
@@ -3855,7 +3866,7 @@ export component SettingsDialog inherits Rectangle {
                             Rectangle {
                                 height: credits-links.y + credits-links.height + 10px;
                                 vertical-stretch: 0;
-                                credits-card := SettingsCard { title: @tr("Credits"); description: @tr("Built by Flectar with help from the open-source community."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                credits-card := SettingsCard { title: @tr("Credits"); description: @tr("Built with help from the open-source community."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 credits-links := VerticalBox {
                                     x: 20px;
                                     y: credits-card.content-y + 8px;
@@ -3864,30 +3875,20 @@ export component SettingsDialog inherits Rectangle {
                                     padding-bottom: 0px;
                                     spacing: 0px;
                                     SettingsLinkRow {
-                                        text: @tr("Flectar");
-                                        description: @tr("Company website");
+                                        text: @tr("rmail");
+                                        description: @tr("Source code and releases on GitHub");
                                         icon: @image-url("../../resources/app-icon/rmail-masked.svg");
                                         colorize-icon: false;
                                         accent: root.accent;
                                         body-text: root.body-text;
                                         muted-text: root.faint-text;
                                         hover-background: root.accent-soft;
-                                        clicked => { root.open-link("https://flectar.com"); }
-                                    }
-                                    SettingsLinkRow {
-                                        text: @tr("Open-source contributors");
-                                        description: @tr("Meet the people who have contributed on GitHub");
-                                        icon: @image-url("../icons/lucide/outline/people.svg");
-                                        accent: root.accent;
-                                        body-text: root.body-text;
-                                        muted-text: root.faint-text;
-                                        hover-background: root.accent-soft;
-                                        clicked => { root.open-link("https://github.com/flectar/mail/graphs/contributors"); }
+                                        clicked => { root.open-link("https://github.com/denisotree/rmail"); }
                                     }
                                 }
                             }
 
-                            Rectangle {
+                            if root.privacy-consent-withdrawable : Rectangle {
                                 height: privacy-links.y + privacy-links.height + 10px;
                                 vertical-stretch: 0;
                                 privacy-card := SettingsCard { title: @tr("Privacy"); description: @tr("How rmail handles your data."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
@@ -3898,16 +3899,6 @@ export component SettingsDialog inherits Rectangle {
                                     height: self.preferred-height;
                                     padding-bottom: 0px;
                                     spacing: 0px;
-                                    SettingsLinkRow {
-                                        text: @tr("Privacy policy");
-                                        description: @tr("Read it on flectar.com");
-                                        icon: @image-url("../icons/lucide/outline/shield.svg");
-                                        accent: root.accent;
-                                        body-text: root.body-text;
-                                        muted-text: root.faint-text;
-                                        hover-background: root.accent-soft;
-                                        clicked => { root.open-link(root.privacy-policy-url); }
-                                    }
                                     // Hosts that gate first use on a stored consent let it be withdrawn here.
                                     if root.privacy-consent-withdrawable : Rectangle {
                                         height: root.compact ? withdraw-button.y + withdraw-button.height + 8px : max(withdraw-note.y + withdraw-note.height, withdraw-button.y + withdraw-button.height) + 8px;

@@ -176,7 +176,7 @@ def build(sources):
         "inbox-rmail": Recipe(None, inbox_rmail,
             "Custom tapered tray; softly rounded outline and curved shoulders around an open well."),
         "inbox-rmail-old": Recipe(None, inbox_rmail_old,
-            "Preserved earlier Flectar tray opening."),
+            "Preserved earlier tray opening."),
         "info": Recipe("info", cut(solid(p("info", 0)), lines("info", 1, 2)),
             "Solid circle; information mark cutout."),
         "key": Recipe("key-round", cut(solid(p("key-round", 0)), solid(p("key-round", 1), width=2)),

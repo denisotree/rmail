@@ -1112,7 +1112,7 @@ carry several patches on top of Blitz and hope to upstream as much of that work
 as possible over time.
 
 If you find an email that renders incorrectly, please
-[report it](https://github.com/flectar/mail/issues). This approach is still
+[report it](https://github.com/denisotree/rmail/issues). This approach is still
 experimental, but it is also a major reason rmail can remain so
 lightweight compared with WebView-based clients built with frameworks such as
 Tauri or Wails.

@@ -121,6 +121,8 @@ jobs:
         run: python3 scripts/check-fork-hygiene.py --check platforms
       - name: Keep the removed Microsoft integration out of the tree
         run: python3 scripts/check-fork-hygiene.py --check microsoft
+      - name: Keep the old brand and its services out of the tree
+        run: python3 scripts/check-fork-hygiene.py --check flectar
       - name: Verify the Blitz patch queue
         run: bash scripts/blitz-patches.sh verify
       - name: Verify the Slint winit file drop patch

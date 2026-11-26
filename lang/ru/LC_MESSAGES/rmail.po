@@ -1,22 +1,20 @@
 # Russian translation of rmail.
 # Initial translation by ashed <ashed@ashed.com>, 2026.
-# Updated by Flectar contributors, 2026.
+# Updated by upstream contributors, 2026.
 # SPDX-License-Identifier: AGPL-3.0-only
 msgid ""
 msgstr ""
 "Project-Id-Version: rmail 0.1.0\n"
 "POT-Creation-Date: 2026-10-16 12:17+0000\n"
 "PO-Revision-Date: 2026-11-05 02:33+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
-"Language-Team: Russian "
-"<https://translate.flectar.com/projects/flectar-mail/mail/ru/>\n"
+"Last-Translator: rmail <https://github.com/denisotree/rmail>\n"
+"Language-Team: rmail <https://github.com/denisotree/rmail>\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.9.1\n"
 
 #: ui/app-icon.slint:19
 msgid "Orange"
@@ -812,12 +810,6 @@ msgid "Allow rmail under Login Items in System Settings to finish."
 msgstr ""
 "Чтобы завершить, разрешите rmail в разделе «Объекты входа» в Системных "
 "настройках."
-
-#: ui/app.slint:322
-msgid "Turn on rmail under Startup apps in Windows Settings to finish."
-msgstr ""
-"Чтобы завершить, включите rmail в разделе «Автозагрузка» в Параметрах "
-"Windows."
 
 #: ui/app.slint:327
 msgid "Database snapshot exported to {}."
@@ -1949,18 +1941,6 @@ msgstr "Предоставлен сервером · ответы поступа
 msgid "Provided by the server"
 msgstr "Предоставлен сервером"
 
-#: ui/components/account-mail-preferences.slint:122
-msgid "Sender identities, signatures & OpenPGP"
-msgstr "Данные отправителей, подписи и OpenPGP"
-
-#: ui/components/account-mail-preferences.slint:123
-msgid ""
-"Choose an account to manage its sender identity, signature, and message "
-"protection."
-msgstr ""
-"Выберите учётную запись для настройки данных отправителя, подписи и защиты "
-"писем."
-
 #: ui/components/account-mail-preferences.slint:134
 msgid "Signatures"
 msgstr "Подписи"
@@ -2020,16 +2000,6 @@ msgstr ""
 "Ваш сервер разрешает отправку с любого адреса в доменах, отмеченных "
 "подстановочными знаками. Добавьте адреса, которые хотите выбирать."
 
-#: ui/components/account-mail-preferences.slint:169
-msgid ""
-"Add an alias or another address your mail server lets you send from. The "
-"server decides when you send; Flectar shows whether it accepted the last "
-"message."
-msgstr ""
-"Добавьте псевдоним или другой адрес, с которого ваш почтовый сервер "
-"разрешает отправку. Решение принимает сервер при отправке; Flectar "
-"показывает, принял ли он последнее сообщение."
-
 #: ui/components/account-mail-preferences.slint:171
 #: ui/dialogs/settings-dialog.slint:2953 ui/views/onboarding-view.slint:267
 msgid "Email address"
@@ -2083,30 +2053,8 @@ msgid "New signature"
 msgstr "Новая подпись"
 
 #: ui/components/account-mail-preferences.slint:189
-msgid "Signature name"
-msgstr "Название подписи"
-
-#: ui/components/account-mail-preferences.slint:189
 msgid "Signature name, for example Work"
 msgstr "Название подписи, например «Работа»"
-
-#: ui/components/account-mail-preferences.slint:190
-msgid ""
-"Your name\n"
-"Role · Company\n"
-"Phone · Website"
-msgstr ""
-"Ваше имя\n"
-"Должность · Компания\n"
-"Телефон · Сайт"
-
-#: ui/components/account-mail-preferences.slint:191
-msgid ""
-"Plain text works in every email client. You can format the inserted "
-"signature in the composer."
-msgstr ""
-"Обычный текст работает в любом почтовом клиенте. Вы можете отформатировать "
-"вставленную подпись в редакторе письма."
 
 #: ui/components/account-mail-preferences.slint:193
 msgid "Save signature"
@@ -2289,10 +2237,6 @@ msgstr "Значок приложения"
 msgid "Used for the Dock and the menu bar while rmail is running."
 msgstr "Используется в Dock и в строке меню, пока rmail запущен."
 
-#: ui/components/app-icon-picker.slint:106
-msgid "Used for the taskbar, the window, and the system tray."
-msgstr "Используется на панели задач, в окне и в системном трее."
-
 #: ui/components/app-icon-picker.slint:107
 msgid "Used for the app launcher, the window, and the system tray."
 msgstr "Используется в меню приложений, в окне и в системном трее."
@@ -2300,14 +2244,6 @@ msgstr "Используется в меню приложений, в окне �
 #: ui/components/app-icon-picker.slint:108
 msgid "Used for the app icon on your home screen."
 msgstr "Используется как значок приложения на главном экране."
-
-#: ui/components/app-icon-picker.slint:116
-msgid ""
-"The new icon appears after you leave rmail. Some launchers remove the old "
-"icon from the home screen."
-msgstr ""
-"Новый значок появится, когда вы выйдете из rmail. Некоторые лаунчеры убирают "
-"старый значок с главного экрана."
 
 #: ui/components/app-icon-picker.slint:117
 msgid "Some desktops update the launcher icon after you sign in again."
@@ -2947,14 +2883,6 @@ msgstr "Браузер не открылся — показать справку
 #: ui/components/oauth-browser-help.slint:43
 msgid "Having trouble with browser sign-in?"
 msgstr "Возникли проблемы со входом через браузер?"
-
-#: ui/components/oauth-browser-help.slint:73
-msgid ""
-"Flectar could not reach the system browser from this app environment. Open "
-"the link again or copy it into a browser on this device."
-msgstr ""
-"Flectar не смог открыть системный браузер из этой среды приложения. Откройте "
-"ссылку снова или скопируйте её в браузер на этом устройстве."
 
 #: ui/components/oauth-browser-help.slint:73
 msgid ""
@@ -3662,10 +3590,6 @@ msgid "The incoming server {} uses a protocol rmail does not support."
 msgstr ""
 "Сервер входящей почты {} использует протокол, который rmail не поддерживает."
 
-#: ui/dialogs/import-dialog.slint:133
-msgid "No outgoing mail server is configured."
-msgstr "Сервер исходящей почты не настроен."
-
 #: ui/dialogs/import-dialog.slint:134
 msgid "The outgoing server {} uses a protocol rmail does not support."
 msgstr ""
@@ -3718,14 +3642,6 @@ msgstr ""
 "Сервер входящей почты использует вход через {}, который rmail не "
 "поддерживает."
 
-#: ui/dialogs/import-dialog.slint:142
-msgid ""
-"The outgoing server sends mail without signing in, which rmail does not "
-"support."
-msgstr ""
-"Сервер исходящей почты отправляет письма без входа в систему, что rmail не "
-"поддерживает."
-
 #: ui/dialogs/import-dialog.slint:143
 msgid ""
 "The outgoing server signs in with a client certificate, which rmail does not "
@@ -3739,13 +3655,6 @@ msgid "The outgoing server signs in with {}, which rmail does not support."
 msgstr ""
 "Сервер исходящей почты использует вход через {}, который rmail не "
 "поддерживает."
-
-#: ui/dialogs/import-dialog.slint:145
-msgid ""
-"The outgoing server signs in as {}. rmail uses one sign-in for both servers."
-msgstr ""
-"Сервер исходящей почты входит как {}. rmail использует один вход для обоих "
-"серверов."
 
 #: ui/dialogs/import-dialog.slint:146
 msgid "The incoming server has no user name."
@@ -3899,14 +3808,6 @@ msgid ""
 msgstr ""
 "Эта папка не является профилем Thunderbird. Выберите папку, в которой "
 "находится prefs.js."
-
-#: ui/dialogs/import-dialog.slint:177
-msgid ""
-"This Thunderbird profile is on a network location. Choose the profile folder "
-"itself to import it."
-msgstr ""
-"Этот профиль Thunderbird находится в сетевом расположении. Чтобы "
-"импортировать его, выберите непосредственно папку профиля."
 
 #: ui/dialogs/import-dialog.slint:178
 msgid "The backup could not be restored: {}"
@@ -4290,11 +4191,6 @@ msgstr "Секрет клиента Google"
 msgid "Paste your client secret"
 msgstr "Вставьте секрет клиента"
 
-#: ui/dialogs/oauth-setup-dialog.slint:110
-msgid "Create a Desktop app client in Google Cloud and enable the Gmail API."
-msgstr ""
-"Создайте клиент настольного приложения в Google Cloud и включите Gmail API."
-
 #: ui/dialogs/oauth-setup-dialog.slint:114
 msgid ""
 "Leave the client ID blank to use default keys, if available. Keys are shared "
@@ -4423,18 +4319,6 @@ msgstr "Некоторые файлы не удалось измерить, по
 msgid "Storage usage could not be refreshed. Try again."
 msgstr "Не удалось обновить использование хранилища. Попробуйте ещё раз."
 
-#: ui/dialogs/settings-dialog.slint:394 ui/dialogs/settings-dialog.slint:402
-msgid "Paid"
-msgstr "Платно"
-
-#: ui/dialogs/settings-dialog.slint:395 ui/dialogs/settings-dialog.slint:403
-msgid "Coming soon"
-msgstr "Скоро"
-
-#: ui/dialogs/settings-dialog.slint:430
-msgid "Learn more"
-msgstr "Подробнее"
-
 #: ui/dialogs/settings-dialog.slint:649
 msgid "Every minute"
 msgstr "Каждую минуту"
@@ -4535,21 +4419,6 @@ msgstr "12-часовой"
 msgid "24-hour"
 msgstr "24-часовой"
 
-#: ui/dialogs/settings-dialog.slint:715
-msgid ""
-"general theme appearance palette app icon dock taskbar launcher language "
-"time clock 12-hour 24-hour workspace layout window frameless title bar "
-"renderer privacy remote images sync group messages date inbox tray "
-"background startup sign in login download location folder attachments save "
-"tabs conversations threads"
-msgstr ""
-"общие тема оформление палитра значок приложения dock панель задач меню "
-"приложений язык время часы 12-часовой 24-часовой рабочая область "
-"расположение окно без рамки заголовок отрисовка конфиденциальность внешние "
-"изображения синхронизация группировка письма дата входящие трей фоновый "
-"режим автозапуск автозагрузка вход в систему загрузка скачивание папка "
-"вложения сохранение вкладки цепочки переписки"
-
 #: ui/dialogs/settings-dialog.slint:719
 msgid ""
 "contacts people suggestions autocomplete recipients senders address book "
@@ -4557,10 +4426,6 @@ msgid ""
 msgstr ""
 "контакты люди предложения автодополнение получатели отправители адресная "
 "книга приватность очистить"
-
-#: ui/dialogs/settings-dialog.slint:721
-msgid "notifications alerts sounds desktop new mail"
-msgstr "уведомления оповещения звуки рабочий стол новая почта"
 
 #: ui/dialogs/settings-dialog.slint:723
 msgid ""
@@ -4577,18 +4442,6 @@ msgid ""
 msgstr ""
 "хранилище данные использование почта вложения файлы базы данных резервная "
 "копия снимок импорт экспорт удалить"
-
-#: ui/dialogs/settings-dialog.slint:727
-msgid ""
-"services flectar base account sign in subscription paid sync devices "
-"business email custom domain mailbox"
-msgstr ""
-"сервисы flectar base аккаунт вход подписка платно синхронизация устройства "
-"корпоративная почта собственный домен почтовый ящик"
-
-#: ui/dialogs/settings-dialog.slint:728
-msgid "about version credits contributors license flectar"
-msgstr "о программе версия благодарности участники лицензия flectar"
 
 #: ui/dialogs/settings-dialog.slint:1020 ui/dialogs/settings-dialog.slint:2711
 msgid "SETTINGS"
@@ -4621,11 +4474,6 @@ msgstr "Горячие клавиши"
 #: ui/dialogs/settings-dialog.slint:2719
 msgid "Storage"
 msgstr "Хранилище"
-
-#: ui/dialogs/settings-dialog.slint:1030 ui/dialogs/settings-dialog.slint:2437
-#: ui/dialogs/settings-dialog.slint:2720
-msgid "Services"
-msgstr "Сервисы"
 
 #: ui/dialogs/settings-dialog.slint:1031 ui/dialogs/settings-dialog.slint:2524
 #: ui/dialogs/settings-dialog.slint:2721
@@ -4756,16 +4604,6 @@ msgid ""
 msgstr ""
 "Объединять ответы с письмами, на которые они отвечают. Отключите, чтобы "
 "показывать, открывать и обрабатывать каждое письмо отдельно."
-
-#: ui/dialogs/settings-dialog.slint:1288
-msgid "Mark messages as read when opened"
-msgstr "Отмечать сообщения как прочитанные при открытии"
-
-#: ui/dialogs/settings-dialog.slint:1289
-msgid "Turn this off to keep unread status until you change it manually."
-msgstr ""
-"Отключите, чтобы сохранять статус «не прочитано», пока не измените его "
-"вручную."
 
 #: ui/dialogs/settings-dialog.slint:1316
 msgid "Remote images"
@@ -5064,10 +4902,6 @@ msgstr "Управлять"
 msgid "Fix CardDAV"
 msgstr "Исправить CardDAV"
 
-#: ui/dialogs/settings-dialog.slint:2042
-msgid "CardDAV"
-msgstr "CardDAV"
-
 #: ui/dialogs/settings-dialog.slint:2057
 msgid "Mail synchronization error: {}"
 msgstr "Ошибка синхронизации почты: {}"
@@ -5094,13 +4928,6 @@ msgstr ""
 msgid "Sent copies"
 msgstr "Копии отправленных писем"
 
-#: ui/dialogs/settings-dialog.slint:2092
-msgid ""
-"Choose who saves sent mail. Use Flectar if your server does not save a copy."
-msgstr ""
-"Выберите, кто сохраняет отправленные письма. Используйте Flectar, если "
-"сервер не сохраняет копию."
-
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Provider default"
 msgstr "По умолчанию для провайдера"
@@ -5108,10 +4935,6 @@ msgstr "По умолчанию для провайдера"
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Server saves a copy"
 msgstr "Копию сохраняет сервер"
-
-#: ui/dialogs/settings-dialog.slint:2093
-msgid "Flectar saves a copy"
-msgstr "Копию сохраняет Flectar"
 
 #: ui/dialogs/settings-dialog.slint:2107
 msgid "Keep mail on the server"
@@ -5336,10 +5159,6 @@ msgstr "Выберите, как rmail будет уведомлять вас."
 msgid "Notification sounds"
 msgstr "Звуки уведомлений"
 
-#: ui/dialogs/settings-dialog.slint:2369
-msgid "Play a sound for new mail and sent messages."
-msgstr "Воспроизводить звук при получении и отправке писем."
-
 #: ui/dialogs/settings-dialog.slint:2389
 msgid "Keyboard shortcuts"
 msgstr "Горячие клавиши"
@@ -5425,110 +5244,6 @@ msgstr "Перейти к вкладке 1–8"
 msgid "Go to last tab"
 msgstr "Перейти к последней вкладке"
 
-#: ui/dialogs/settings-dialog.slint:2438
-msgid ""
-"Optional paid services from Flectar. rmail stays free and works without them."
-msgstr ""
-"Дополнительные платные сервисы Flectar. rmail остаётся бесплатным и работает "
-"без них."
-
-#: ui/dialogs/settings-dialog.slint:2443
-msgid "Flectar account"
-msgstr "Аккаунт Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2443
-msgid "Not signed in"
-msgstr "Вход не выполнен"
-
-#: ui/dialogs/settings-dialog.slint:2445
-msgid ""
-"A Flectar account is only needed for these optional services. Learn more at "
-"flectar.com/mail."
-msgstr ""
-"Аккаунт Flectar нужен только для этих дополнительных сервисов. Подробнее на "
-"flectar.com/mail."
-
-#: ui/dialogs/settings-dialog.slint:2450
-msgid "Sign in with Flectar"
-msgstr "Войти с Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2450
-msgid "Sign-in coming soon"
-msgstr "Вход — скоро"
-
-#: ui/dialogs/settings-dialog.slint:2463
-msgid "Your setup on every device"
-msgstr "Ваши настройки на каждом устройстве"
-
-#: ui/dialogs/settings-dialog.slint:2464
-msgid ""
-"Sign in on a new phone or computer and your accounts, calendars, contacts, "
-"and preferences are ready without setting them up again."
-msgstr ""
-"Войдите на новом телефоне или компьютере — ваши аккаунты, календари, "
-"контакты и настройки будут готовы без повторной настройки."
-
-#: ui/dialogs/settings-dialog.slint:2466
-msgid "Mail accounts, profiles, and signatures"
-msgstr "Почтовые аккаунты, профили и подписи"
-
-#: ui/dialogs/settings-dialog.slint:2467
-msgid "Calendar and contact connections"
-msgstr "Подключения календарей и контактов"
-
-#: ui/dialogs/settings-dialog.slint:2468
-msgid "Themes, layout, and notification preferences"
-msgstr "Темы, расположение элементов и настройки уведомлений"
-
-#: ui/dialogs/settings-dialog.slint:2469
-msgid "Account credentials, encrypted on this device before upload"
-msgstr ""
-"Учётные данные аккаунтов, зашифрованные на этом устройстве перед загрузкой"
-
-#: ui/dialogs/settings-dialog.slint:2471
-msgid ""
-"Your messages stay with your mail provider. Sync only carries your rmail "
-"setup."
-msgstr ""
-"Ваши письма остаются у почтового провайдера. Синхронизация передаёт только "
-"настройки rmail."
-
-#: ui/dialogs/settings-dialog.slint:2486
-msgid "Business email"
-msgstr "Корпоративная почта"
-
-#: ui/dialogs/settings-dialog.slint:2487
-msgid "Mailboxes on your own domain"
-msgstr "Почтовые ящики на вашем домене"
-
-#: ui/dialogs/settings-dialog.slint:2488
-msgid "Professional addresses such as you@yourcompany.com, hosted by Flectar."
-msgstr "Рабочие адреса, например вы@вашакомпания.com, с хостингом от Flectar."
-
-#: ui/dialogs/settings-dialog.slint:2490
-msgid "Connect a domain you already own"
-msgstr "Подключите уже имеющийся домен"
-
-#: ui/dialogs/settings-dialog.slint:2491
-msgid "Create and manage mailboxes for your team"
-msgstr "Создавайте почтовые ящики для команды и управляйте ими"
-
-#: ui/dialogs/settings-dialog.slint:2492
-msgid "New mailboxes appear in rmail automatically"
-msgstr "Новые почтовые ящики автоматически появляются в rmail"
-
-#: ui/dialogs/settings-dialog.slint:2494
-msgid "Billed per mailbox."
-msgstr "Оплата за каждый почтовый ящик."
-
-#: ui/dialogs/settings-dialog.slint:2506
-msgid ""
-"These services are in development. Plans and availability will be announced "
-"on flectar.com/mail."
-msgstr ""
-"Эти сервисы находятся в разработке. Тарифы и сроки доступности будут "
-"объявлены на flectar.com/mail."
-
 #: ui/dialogs/settings-dialog.slint:2525
 msgid "rmail, its makers, and its community."
 msgstr "rmail, его создатели и сообщество."
@@ -5550,26 +5265,6 @@ msgstr "Версия {}"
 #: ui/dialogs/settings-dialog.slint:2584
 msgid "Credits"
 msgstr "Благодарности"
-
-#: ui/dialogs/settings-dialog.slint:2584
-msgid "Built by Flectar with help from the open-source community."
-msgstr "Разработано Flectar при участии сообщества открытого ПО."
-
-#: ui/dialogs/settings-dialog.slint:2594
-msgid "Flectar"
-msgstr "Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2595
-msgid "Company website"
-msgstr "Сайт компании"
-
-#: ui/dialogs/settings-dialog.slint:2605
-msgid "Open-source contributors"
-msgstr "Участники разработки открытого ПО"
-
-#: ui/dialogs/settings-dialog.slint:2606
-msgid "Meet the people who have contributed on GitHub"
-msgstr "Познакомьтесь с участниками разработки на GitHub"
 
 #: ui/dialogs/settings-dialog.slint:2619
 msgid "License"
@@ -6660,17 +6355,9 @@ msgstr "Со звёздочкой"
 msgid "Has attachments"
 msgstr "С вложениями"
 
-#: ui/views/mail-list-pane.slint:651
-msgid "Filter mail"
-msgstr "Фильтр почты"
-
 #: ui/views/mail-list-pane.slint:654
 msgid "Synchronizing mail"
 msgstr "Синхронизация почты"
-
-#: ui/views/mail-list-pane.slint:654
-msgid "Reload mail"
-msgstr "Обновить почту"
 
 #: ui/views/mail-list-pane.slint:694
 msgid "Select all messages on this page"
@@ -6806,11 +6493,6 @@ msgstr "Продолжить редактирование"
 #: ui/views/mail-reading-pane.slint:381 ui/views/mail-reading-pane.slint:396
 msgid "Show rendered message"
 msgstr "Показать оформленное письмо"
-
-#: ui/views/mail-reading-pane.slint:329 ui/views/mail-reading-pane.slint:344
-#: ui/views/mail-reading-pane.slint:380
-msgid "Show source"
-msgstr "Показать исходный код"
 
 #: ui/views/mail-reading-pane.slint:330 ui/views/mail-reading-pane.slint:345
 #: ui/views/mail-reading-pane.slint:381
@@ -7177,3 +6859,24 @@ msgid ""
 msgstr ""
 "большие файлы поделиться по ссылке облачное хранилище nextcloud owncloud "
 "google drive срок действия пароль"
+
+#: ui/dialogs/settings-dialog.slint:856
+msgid "about version credits contributors license origin github"
+msgstr ""
+"о программе версия благодарности участники лицензия происхождение "
+"github"
+
+#: ui/dialogs/settings-dialog.slint:3757
+msgid ""
+"rmail is based on Flectar Mail. Flectar does not produce or support rmail."
+msgstr ""
+"rmail основан на Flectar Mail. Flectar не выпускает и не поддерживает "
+"rmail."
+
+#: ui/dialogs/settings-dialog.slint:3869
+msgid "Built with help from the open-source community."
+msgstr "Создано при участии сообщества открытого ПО."
+
+#: ui/dialogs/settings-dialog.slint:3879
+msgid "Source code and releases on GitHub"
+msgstr "Исходный код и выпуски на GitHub"

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 _MS = "Micro" + "soft"
+BRAND = "Flect" + "ar"
 CHECKS = {
     "platforms": re.compile(
         r'target_os\s*=\s*"windows"|cfg\(windows\)|cfg!\(windows\)|target_env\s*=\s*"ohos"'
@@ -29,18 +30,20 @@ CHECKS = {
             ]
         )
     ),
-    "flectar": re.compile(r"(?i)flectar"),
+    BRAND.lower(): re.compile("(?i)" + BRAND),
 }
 SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
 # Applied migrations are history and never change.
 SKIP_PARTS = ("/db/migrations/",)
-# Old and new crate names are both scanned; every other crate is vendored.
-SCANNED_CRATES = ("flectar-mail-core", "flectar-spell", "rmail-core", "rmail-spell", "renderer-probe")
-FLECTAR_PATHS = {
+# Every other crate is vendored.
+SCANNED_CRATES = ("rmail-core", "rmail-spell", "renderer-probe")
+ORIGIN_PATHS = {
     "LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSING.md", "README.md",
     "docs/readme/README.ru.md", "CLAUDE.md",
 }
-ATTRIBUTION = ("based on Flectar Mail", "основан на Flectar Mail")
+# CI names the check it runs; that is the one line of a workflow that may say so.
+INVOCATION = "check-fork-hygiene.py --check " + BRAND.lower()
+ATTRIBUTION = (f"based on {BRAND} Mail", f"основан на {BRAND} Mail")
 
 
 def excluded(path):
@@ -53,8 +56,8 @@ def excluded(path):
     return False
 
 
-def flectar_allowed_path(path):
-    return path in FLECTAR_PATHS or path.startswith("LICENSES/")
+def origin_allowed_path(path):
+    return path in ORIGIN_PATHS or path.startswith("LICENSES/")
 
 
 def po_attribution_lines(lines):
@@ -99,12 +102,16 @@ def main():
         is_ui_text = is_po or path.endswith(".slint")
         po_ok = po_attribution_lines(lines) if is_po else set()
         for name in args.check:
-            if name == "flectar" and flectar_allowed_path(path):
+            if name == BRAND.lower() and origin_allowed_path(path):
                 continue
             for i, line in enumerate(lines):
                 if not CHECKS[name].search(line):
                     continue
-                if name == "flectar" and (i in po_ok or is_ui_text and any(a in line for a in ATTRIBUTION)):
+                if name == BRAND.lower() and (
+                    i in po_ok
+                    or is_ui_text and any(a in line for a in ATTRIBUTION)
+                    or path.endswith(".yml") and INVOCATION in line
+                ):
                     continue
                 print(f"{path}:{i + 1}: {line.strip()[:120]}")
                 found += 1

@@ -4,15 +4,13 @@ msgstr ""
 "Project-Id-Version: rmail 0.1.0\n"
 "POT-Creation-Date: 2026-10-16 12:17+0000\n"
 "PO-Revision-Date: 2026-11-05 02:33+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
-"Language-Team: Danish "
-"<https://translate.flectar.com/projects/flectar-mail/mail/da/>\n"
+"Last-Translator: rmail <https://github.com/denisotree/rmail>\n"
+"Language-Team: rmail <https://github.com/denisotree/rmail>\n"
 "Language: da\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
 
 #: ui/app-icon.slint:19
 msgid "Orange"
@@ -803,10 +801,6 @@ msgstr ""
 
 #: ui/app.slint:321
 msgid "Allow rmail under Login Items in System Settings to finish."
-msgstr ""
-
-#: ui/app.slint:322
-msgid "Turn on rmail under Startup apps in Windows Settings to finish."
 msgstr ""
 
 #: ui/app.slint:327
@@ -1664,10 +1658,6 @@ msgstr ""
 msgid "Add app keys in Sign-in settings to enable this provider."
 msgstr ""
 
-#: ui/app.slint:575
-msgid "Choose Gmail or Outlook OAuth."
-msgstr ""
-
 #: ui/app.slint:576
 msgid "Complete sign-in in your browser, or choose Cancel here."
 msgstr ""
@@ -1815,10 +1805,6 @@ msgstr ""
 msgid "Google Calendar"
 msgstr ""
 
-#: ui/components/account-calendars.slint:64
-msgid "Outlook calendar"
-msgstr ""
-
 #: ui/components/account-calendars.slint:67
 msgid "One calendar"
 msgid_plural "{n} calendars"
@@ -1855,10 +1841,6 @@ msgstr ""
 
 #: ui/components/account-calendars.slint:229
 msgid "Connect Google Calendar"
-msgstr ""
-
-#: ui/components/account-calendars.slint:229
-msgid "Connect Outlook calendar"
 msgstr ""
 
 #: ui/components/account-calendars.slint:240
@@ -1922,16 +1904,6 @@ msgstr ""
 msgid "Provided by the server"
 msgstr ""
 
-#: ui/components/account-mail-preferences.slint:122
-msgid "Sender identities, signatures & OpenPGP"
-msgstr ""
-
-#: ui/components/account-mail-preferences.slint:123
-msgid ""
-"Choose an account to manage its sender identity, signature, and message "
-"protection."
-msgstr ""
-
 #: ui/components/account-mail-preferences.slint:134
 msgid "Signatures"
 msgstr ""
@@ -1983,13 +1955,6 @@ msgstr ""
 msgid ""
 "Your server lets you send from any address at the domains shown as "
 "wildcards. Add the addresses you want to choose from."
-msgstr ""
-
-#: ui/components/account-mail-preferences.slint:169
-msgid ""
-"Add an alias or another address your mail server lets you send from. The "
-"server decides when you send; Flectar shows whether it accepted the last "
-"message."
 msgstr ""
 
 #: ui/components/account-mail-preferences.slint:171
@@ -2045,24 +2010,7 @@ msgid "New signature"
 msgstr ""
 
 #: ui/components/account-mail-preferences.slint:189
-msgid "Signature name"
-msgstr ""
-
-#: ui/components/account-mail-preferences.slint:189
 msgid "Signature name, for example Work"
-msgstr ""
-
-#: ui/components/account-mail-preferences.slint:190
-msgid ""
-"Your name\n"
-"Role · Company\n"
-"Phone · Website"
-msgstr ""
-
-#: ui/components/account-mail-preferences.slint:191
-msgid ""
-"Plain text works in every email client. You can format the inserted "
-"signature in the composer."
 msgstr ""
 
 #: ui/components/account-mail-preferences.slint:193
@@ -2226,22 +2174,12 @@ msgstr ""
 msgid "Used for the Dock and the menu bar while rmail is running."
 msgstr ""
 
-#: ui/components/app-icon-picker.slint:106
-msgid "Used for the taskbar, the window, and the system tray."
-msgstr ""
-
 #: ui/components/app-icon-picker.slint:107
 msgid "Used for the app launcher, the window, and the system tray."
 msgstr ""
 
 #: ui/components/app-icon-picker.slint:108
 msgid "Used for the app icon on your home screen."
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:116
-msgid ""
-"The new icon appears after you leave rmail. Some launchers remove the old "
-"icon from the home screen."
 msgstr ""
 
 #: ui/components/app-icon-picker.slint:117
@@ -2380,12 +2318,6 @@ msgstr ""
 
 #: ui/components/calendar.slint:322
 msgid "Show {}"
-msgstr ""
-
-#: ui/components/calendar.slint:353
-msgid ""
-"No calendars yet. Connect Google Calendar, Outlook or any CalDAV server in "
-"Settings."
 msgstr ""
 
 #: ui/components/calendar.slint:448
@@ -2879,12 +2811,6 @@ msgstr ""
 
 #: ui/components/oauth-browser-help.slint:43
 msgid "Having trouble with browser sign-in?"
-msgstr ""
-
-#: ui/components/oauth-browser-help.slint:73
-msgid ""
-"Flectar could not reach the system browser from this app environment. Open "
-"the link again or copy it into a browser on this device."
 msgstr ""
 
 #: ui/components/oauth-browser-help.slint:73
@@ -3396,10 +3322,6 @@ msgstr ""
 msgid "Gmail"
 msgstr ""
 
-#: ui/dialogs/calendar-details-dialog.slint:152
-msgid "Outlook"
-msgstr ""
-
 #: ui/dialogs/calendar-details-dialog.slint:153
 msgid "Local"
 msgstr ""
@@ -3585,10 +3507,6 @@ msgstr ""
 msgid "The incoming server {} uses a protocol rmail does not support."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:133
-msgid "No outgoing mail server is configured."
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:134
 msgid "The outgoing server {} uses a protocol rmail does not support."
 msgstr ""
@@ -3627,12 +3545,6 @@ msgstr ""
 msgid "The incoming server signs in with {}, which rmail does not support."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:142
-msgid ""
-"The outgoing server sends mail without signing in, which rmail does not "
-"support."
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:143
 msgid ""
 "The outgoing server signs in with a client certificate, which rmail does not "
@@ -3641,11 +3553,6 @@ msgstr ""
 
 #: ui/dialogs/import-dialog.slint:144
 msgid "The outgoing server signs in with {}, which rmail does not support."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:145
-msgid ""
-"The outgoing server signs in as {}. rmail uses one sign-in for both servers."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:146
@@ -3664,10 +3571,6 @@ msgstr ""
 msgid ""
 "Your password will be sent over the encrypted connection instead of with "
 "CRAM-MD5."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:150
-msgid "You will sign in with Microsoft instead of a password."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:151
@@ -3778,12 +3681,6 @@ msgstr ""
 msgid ""
 "This folder is not a Thunderbird profile. Choose the folder that contains "
 "prefs.js."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:177
-msgid ""
-"This Thunderbird profile is on a network location. Choose the profile folder "
-"itself to import it."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:178
@@ -3986,10 +3883,6 @@ msgstr ""
 msgid "Sign in with Google after import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:691
-msgid "Sign in with Microsoft after import"
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:692
 msgid "{} · enter your password after import"
 msgstr ""
@@ -4097,18 +3990,6 @@ msgstr ""
 msgid "Sign-in settings"
 msgstr ""
 
-#: ui/dialogs/oauth-setup-dialog.slint:62
-msgid "Use your own OAuth app registration for Gmail or Outlook."
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:67
-msgid "Google"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:68
-msgid "Microsoft"
-msgstr ""
-
 #: ui/dialogs/oauth-setup-dialog.slint:78
 msgid "Using your saved Google app keys"
 msgstr ""
@@ -4125,22 +4006,6 @@ msgstr ""
 msgid "Google sign-in needs app keys"
 msgstr ""
 
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using your saved Microsoft app key"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using the app’s built-in Microsoft key"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using a Microsoft key from the environment"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Microsoft sign-in needs an app key"
-msgstr ""
-
 #: ui/dialogs/oauth-setup-dialog.slint:82
 msgid "Client ID"
 msgstr ""
@@ -4153,14 +4018,6 @@ msgstr ""
 msgid "Google desktop client ID"
 msgstr ""
 
-#: ui/dialogs/oauth-setup-dialog.slint:94
-msgid "Microsoft client ID"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:96
-msgid "Microsoft Entra desktop client ID"
-msgstr ""
-
 #: ui/dialogs/oauth-setup-dialog.slint:99
 msgid "Client secret (if provided)"
 msgstr ""
@@ -4171,16 +4028,6 @@ msgstr ""
 
 #: ui/dialogs/oauth-setup-dialog.slint:106
 msgid "Paste your client secret"
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:110
-msgid "Create a Desktop app client in Google Cloud and enable the Gmail API."
-msgstr ""
-
-#: ui/dialogs/oauth-setup-dialog.slint:110
-msgid ""
-"Use a public desktop app registration in Microsoft Entra. No client secret "
-"is needed."
 msgstr ""
 
 #: ui/dialogs/oauth-setup-dialog.slint:114
@@ -4303,18 +4150,6 @@ msgstr ""
 msgid "Storage usage could not be refreshed. Try again."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:394 ui/dialogs/settings-dialog.slint:402
-msgid "Paid"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:395 ui/dialogs/settings-dialog.slint:403
-msgid "Coming soon"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:430
-msgid "Learn more"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:649
 msgid "Every minute"
 msgstr ""
@@ -4415,29 +4250,10 @@ msgstr ""
 msgid "24-hour"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:715
-msgid ""
-"general theme appearance palette app icon dock taskbar launcher language "
-"time clock 12-hour 24-hour workspace layout window frameless title bar "
-"renderer privacy remote images sync group messages date inbox tray "
-"background startup sign in login download location folder attachments save "
-"tabs conversations threads"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:717
-msgid ""
-"accounts profiles personal work colors providers gmail outlook imap pop3 "
-"jmap caldav carddav mail history server oauth security signatures"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:719
 msgid ""
 "contacts people suggestions autocomplete recipients senders address book "
 "privacy clear"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:721
-msgid "notifications alerts sounds desktop new mail"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:723
@@ -4450,16 +4266,6 @@ msgstr ""
 msgid ""
 "storage data usage mail attachments files databases backup snapshot import "
 "export delete"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:727
-msgid ""
-"services flectar base account sign in subscription paid sync devices "
-"business email custom domain mailbox"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:728
-msgid "about version credits contributors license flectar"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:1020 ui/dialogs/settings-dialog.slint:2711
@@ -4492,11 +4298,6 @@ msgstr ""
 #: ui/dialogs/settings-dialog.slint:1029 ui/dialogs/settings-dialog.slint:2248
 #: ui/dialogs/settings-dialog.slint:2719
 msgid "Storage"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:1030 ui/dialogs/settings-dialog.slint:2437
-#: ui/dialogs/settings-dialog.slint:2720
-msgid "Services"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:1031 ui/dialogs/settings-dialog.slint:2524
@@ -4620,14 +4421,6 @@ msgstr ""
 msgid ""
 "Group replies with the messages they answer. Turn this off to list, open and "
 "act on each message on its own."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:1288
-msgid "Mark messages as read when opened"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:1289
-msgid "Turn this off to keep unread status until you change it manually."
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:1316
@@ -4854,10 +4647,6 @@ msgstr ""
 msgid "Add Gmail"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:1894 ui/dialogs/settings-dialog.slint:1928
-msgid "Add Outlook"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr ""
@@ -4906,10 +4695,6 @@ msgstr ""
 msgid "Fix CardDAV"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2042
-msgid "CardDAV"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2057
 msgid "Mail synchronization error: {}"
 msgstr ""
@@ -4932,21 +4717,12 @@ msgstr ""
 msgid "Sent copies"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2092
-msgid ""
-"Choose who saves sent mail. Use Flectar if your server does not save a copy."
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Provider default"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Server saves a copy"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2093
-msgid "Flectar saves a copy"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2107
@@ -4997,10 +4773,6 @@ msgstr ""
 msgid "Custom desktop app credentials are configured."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2211
-msgid "Advanced: use your own Gmail or Microsoft desktop app registration."
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2212
 msgid "Hide"
 msgstr ""
@@ -5023,15 +4795,6 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2216
 msgid "Save Gmail settings"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2217
-msgid "Save Outlook"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2218
-msgid ""
-"Outlook public desktop clients use PKCE and do not need a client secret."
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2224
@@ -5146,22 +4909,6 @@ msgid ""
 "credentials from this device."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device. Nothing is deleted from Gmail, Outlook, or IMAP servers."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"POP3 mail is stored only on this device. Nothing is deleted from Gmail, "
-"Outlook, or IMAP servers."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid "This does not delete anything from Gmail, Outlook, or your IMAP server."
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2327 ui/dialogs/settings-dialog.slint:3244
 msgid "Delete everything"
 msgstr ""
@@ -5172,10 +4919,6 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2368
 msgid "Notification sounds"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2369
-msgid "Play a sound for new mail and sent messages."
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2389
@@ -5263,99 +5006,6 @@ msgstr ""
 msgid "Go to last tab"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2438
-msgid ""
-"Optional paid services from Flectar. rmail stays free and works without them."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2443
-msgid "Flectar account"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2443
-msgid "Not signed in"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2445
-msgid ""
-"A Flectar account is only needed for these optional services. Learn more at "
-"flectar.com/mail."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2450
-msgid "Sign in with Flectar"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2450
-msgid "Sign-in coming soon"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2463
-msgid "Your setup on every device"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2464
-msgid ""
-"Sign in on a new phone or computer and your accounts, calendars, contacts, "
-"and preferences are ready without setting them up again."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2466
-msgid "Mail accounts, profiles, and signatures"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2467
-msgid "Calendar and contact connections"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2468
-msgid "Themes, layout, and notification preferences"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2469
-msgid "Account credentials, encrypted on this device before upload"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2471
-msgid ""
-"Your messages stay with your mail provider. Sync only carries your rmail "
-"setup."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2486
-msgid "Business email"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2487
-msgid "Mailboxes on your own domain"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2488
-msgid "Professional addresses such as you@yourcompany.com, hosted by Flectar."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2490
-msgid "Connect a domain you already own"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2491
-msgid "Create and manage mailboxes for your team"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2492
-msgid "New mailboxes appear in rmail automatically"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2494
-msgid "Billed per mailbox."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2506
-msgid ""
-"These services are in development. Plans and availability will be announced "
-"on flectar.com/mail."
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2525
 msgid "rmail, its makers, and its community."
 msgstr ""
@@ -5374,26 +5024,6 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2584
 msgid "Credits"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2584
-msgid "Built by Flectar with help from the open-source community."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2594
-msgid "Flectar"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2595
-msgid "Company website"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2605
-msgid "Open-source contributors"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2606
-msgid "Meet the people who have contributed on GitHub"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2619
@@ -5618,24 +5248,6 @@ msgstr ""
 msgid ""
 "This removes every account, downloaded message, calendar, contact, "
 "preference, and credential stored by rmail on this device."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3236
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device and will be deleted. Mail and events on Gmail, Outlook, and IMAP "
-"servers will not be deleted."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3238
-msgid ""
-"POP3 mail is stored only on this device and will be deleted. Mail and events "
-"on Gmail, Outlook, and IMAP servers will not be deleted."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3239
-msgid ""
-"Mail and events on Gmail, Outlook, and IMAP servers will not be deleted."
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:3240
@@ -6459,16 +6071,8 @@ msgstr ""
 msgid "Has attachments"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:651
-msgid "Filter mail"
-msgstr ""
-
 #: ui/views/mail-list-pane.slint:654
 msgid "Synchronizing mail"
-msgstr ""
-
-#: ui/views/mail-list-pane.slint:654
-msgid "Reload mail"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:694
@@ -6604,11 +6208,6 @@ msgstr ""
 #: ui/views/mail-reading-pane.slint:345 ui/views/mail-reading-pane.slint:362
 #: ui/views/mail-reading-pane.slint:381 ui/views/mail-reading-pane.slint:396
 msgid "Show rendered message"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:329 ui/views/mail-reading-pane.slint:344
-#: ui/views/mail-reading-pane.slint:380
-msgid "Show source"
 msgstr ""
 
 #: ui/views/mail-reading-pane.slint:330 ui/views/mail-reading-pane.slint:345
@@ -6829,24 +6428,12 @@ msgstr ""
 msgid "Continue with Gmail"
 msgstr ""
 
-#: ui/views/onboarding-view.slint:170
-msgid "Continue with Outlook"
-msgstr ""
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
 msgstr ""
 
-#: ui/views/onboarding-view.slint:197
-msgid "Add your own app keys to enable Gmail and Outlook."
-msgstr ""
-
 #: ui/views/onboarding-view.slint:198
 msgid "Add your own app keys to enable Gmail."
-msgstr ""
-
-#: ui/views/onboarding-view.slint:199
-msgid "Add your own app key to enable Outlook."
 msgstr ""
 
 #: ui/views/onboarding-view.slint:215

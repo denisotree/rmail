@@ -9,7 +9,7 @@ use std::{io::Write, path::Path};
 
 /// The form in .github/ISSUE_TEMPLATE/email-rendering.yml. GitHub fills a
 /// form field from the query parameter named after the field's `id`.
-const ISSUE_FORM: &str = "https://github.com/flectar/mail/issues/new?template=email-rendering.yml";
+const ISSUE_FORM: &str = "https://github.com/denisotree/rmail/issues/new?template=email-rendering.yml";
 
 /// GitHub rejects issues longer than 65,536 characters. HTML up to this
 /// length goes on the clipboard and leaves room for the rest of the form.
@@ -343,7 +343,7 @@ mod tests {
         let url = issue_url(&environment);
         let parsed = url::Url::parse(&url).unwrap();
         assert_eq!(parsed.host_str(), Some("github.com"));
-        assert_eq!(parsed.path(), "/flectar/mail/issues/new");
+        assert_eq!(parsed.path(), "/denisotree/rmail/issues/new");
         let query: Vec<(String, String)> = parsed.query_pairs().into_owned().collect();
         assert_eq!(
             query,

@@ -17,9 +17,8 @@ if ! diff -u lang/rmail.pot "$work_dir/rmail.pot"; then
   exit 1
 fi
 
-# Weblate writes the catalogs and merges new template strings into them, so
-# they may lag the template and keep Weblate's line wrapping. Check only that
-# each one compiles.
+# The catalogs may lag the template; check-translation-completeness.sh covers
+# that for releases. Check only that each one compiles.
 for catalog in lang/*/LC_MESSAGES/rmail.po; do
   msgfmt --check --check-header --check-format -o /dev/null "$catalog"
 done

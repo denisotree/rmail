@@ -1,10 +1,10 @@
 Source: rmail
 Section: mail
 Priority: optional
-Maintainer: Flectar <flectar@users.noreply.github.com>
+Maintainer: denisotree <denisotree@users.noreply.github.com>
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
-Homepage: https://flectar.com
+Homepage: https://github.com/denisotree/rmail
 
 Package: rmail
 Architecture: any

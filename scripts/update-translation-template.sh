@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates the translation template from the .slint sources. Only the
-# template lives in this repository's pull requests; Weblate merges it into
-# lang/*/LC_MESSAGES/rmail.po with its msgmerge add-on.
+# Regenerates the translation template from the .slint sources. The catalogs
+# in lang/*/LC_MESSAGES/rmail.po are edited by hand in the same pull request.
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -26,7 +25,7 @@ find ui -type f -name '*.slint' ! -name '.*' -print0 \
       -o "$work_dir/rmail.pot"
 
 # Keep the committed creation date so that unchanged strings give an
-# unchanged template; Weblate copies this header into every catalog.
+# unchanged template.
 creation_date=$(grep -m1 '^"POT-Creation-Date:' "$template" || true)
 if [[ -n $creation_date ]]; then
   CREATION_DATE=$creation_date awk '

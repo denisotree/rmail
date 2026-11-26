@@ -322,9 +322,9 @@ fn now_ms() -> i64 {
 
 /// The newest releases, newest first. Previews are listed too, which
 /// `/releases/latest` leaves out.
-const RELEASES_URL: &str = "https://api.github.com/repos/flectar/mail/releases?per_page=10";
+const RELEASES_URL: &str = "https://api.github.com/repos/denisotree/rmail/releases?per_page=10";
 /// Where a release's page must be, as the app opens it in the browser.
-const RELEASE_PAGES: &str = "https://github.com/flectar/mail/releases/tag/";
+const RELEASE_PAGES: &str = "https://github.com/denisotree/rmail/releases/tag/";
 /// Ten releases with their notes take well under this.
 const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 /// How long a release's summary may run before it is cut.
@@ -822,8 +822,20 @@ mod tests {
     }
 
     #[test]
+    fn release_pages_point_at_rmail() {
+        assert!(RELEASES_URL.starts_with("https://api.github.com/repos/denisotree/rmail/"));
+        let listing = br#"[{"tag_name":"v0.1.0-alpha.8","html_url":"https://github.com/denisotree/rmail/releases/tag/v0.1.0-alpha.8","body":"Alpha 8.","draft":false,"prerelease":false,"assets":[]}]"#;
+        let releases: Vec<GithubRelease> = serde_json::from_slice(listing).unwrap();
+        let newest = newest_after(&version("0.1.0-alpha.7"), releases).unwrap();
+        assert_eq!(
+            newest.page,
+            "https://github.com/denisotree/rmail/releases/tag/v0.1.0-alpha.8"
+        );
+    }
+
+    #[test]
     fn github_s_listing_is_read() {
-        let listing = br#"[{"tag_name":"v0.1.0-alpha.8","html_url":"https://github.com/flectar/mail/releases/tag/v0.1.0-alpha.8","body":"Alpha 8 brings **calm** [mail](https://flectar.com).\n\n## More\n\n- Item","draft":false,"prerelease":false,"assets":[]}]"#;
+        let listing = br#"[{"tag_name":"v0.1.0-alpha.8","html_url":"https://github.com/denisotree/rmail/releases/tag/v0.1.0-alpha.8","body":"Alpha 8 brings **calm** [mail](https://rmail.example).\n\n## More\n\n- Item","draft":false,"prerelease":false,"assets":[]}]"#;
         let releases: Vec<GithubRelease> = serde_json::from_slice(listing).unwrap();
         let newest = newest_after(&version("0.1.0-alpha.7"), releases).unwrap();
         assert_eq!(newest.summary, "Alpha 8 brings calm mail.");

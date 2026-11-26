@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Copyright 2026 Flectar -->
+<!-- Copyright 2026 denisotree -->
 <component type="desktop-application">
   <id>io.github.denisotree.rmail</id>
   <metadata_license>CC0-1.0</metadata_license>
@@ -7,9 +7,9 @@
   <name>rmail</name>
   <summary>Native, offline-first email client</summary>
   <!-- Keep compatibility with AppStream 0.15 on the Ubuntu 22.04 build host. -->
-  <developer_name>Flectar</developer_name>
+  <developer_name>denisotree</developer_name>
   <developer id="io.github.denisotree">
-    <name>Flectar</name>
+    <name>denisotree</name>
   </developer>
   <description>
     <p>
@@ -22,35 +22,35 @@
     <content_attribute id="social-contacts">intense</content_attribute>
   </content_rating>
   <launchable type="desktop-id">io.github.denisotree.rmail.desktop</launchable>
-  <url type="homepage">https://flectar.com</url>
-  <url type="bugtracker">https://github.com/flectar/mail/issues</url>
+  <url type="homepage">https://github.com/denisotree/rmail</url>
+  <url type="bugtracker">https://github.com/denisotree/rmail/issues</url>
   <screenshots>
     <screenshot type="default">
-      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/desktop-light.png</image>
+      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/desktop-light.png</image>
       <caption>Unified inbox and message workspace in the light theme</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/desktop-dark.png</image>
+      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/desktop-dark.png</image>
       <caption>Unified inbox and message workspace in the dark theme</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/desktop-thread-light.png</image>
+      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/desktop-thread-light.png</image>
       <caption>Conversation with incoming and replied messages</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/desktop-minimal-light.png</image>
+      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/desktop-minimal-light.png</image>
       <caption>Minimal desktop inbox in the light theme</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/desktop-minimal-dark.png</image>
+      <image type="source" width="2640" height="1600">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/desktop-minimal-dark.png</image>
       <caption>Minimal desktop inbox in the dark theme</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="780" height="1688">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/mobile-light.png</image>
+      <image type="source" width="780" height="1688">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/mobile-light.png</image>
       <caption>Compact mobile inbox in the light theme</caption>
     </screenshot>
     <screenshot>
-      <image type="source" width="780" height="1688">https://raw.githubusercontent.com/flectar/mail/main/resources/screenshots/mobile-dark.png</image>
+      <image type="source" width="780" height="1688">https://raw.githubusercontent.com/denisotree/rmail/main/resources/screenshots/mobile-dark.png</image>
       <caption>Compact mobile inbox in the dark theme</caption>
     </screenshot>
   </screenshots>
@@ -61,20 +61,8 @@
   <!-- Every published release, newest first. Preparing a release adds its
        entry here; packaging dates an unlisted version from its source. -->
   <releases>
-    <release version="0.1.0-alpha.7" date="2026-10-08" type="development">
-      <url type="details">https://github.com/flectar/mail/releases/tag/v0.1.0-alpha.7</url>
-    </release>
-    <release version="0.1.0-alpha.6" date="2026-09-15" type="development">
-      <url type="details">https://github.com/flectar/mail/releases/tag/v0.1.0-alpha.6</url>
-    </release>
-    <release version="0.1.0-alpha.5" date="2026-09-12" type="development">
-      <url type="details">https://github.com/flectar/mail/releases/tag/v0.1.0-alpha.5</url>
-    </release>
-    <release version="0.1.0-alpha.4" date="2026-09-08" type="development">
-      <description>
-        <p>Initial native desktop and mobile preview release.</p>
-      </description>
-      <url type="details">https://github.com/flectar/mail/releases/tag/v0.1.0-alpha.4</url>
+    <release version="0.1.0-alpha.7" date="2026-11-26" type="development">
+      <url type="details">https://github.com/denisotree/rmail/releases/tag/v0.1.0-alpha.7</url>
     </release>
   </releases>
 </component>

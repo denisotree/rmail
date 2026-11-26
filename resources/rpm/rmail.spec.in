@@ -5,7 +5,7 @@ Version:        @RPM_VERSION@
 Release:        @RPM_RELEASE@%{?dist}
 Summary:        Native, offline-first email client
 License:        AGPL-3.0-only
-URL:            https://flectar.com
+URL:            https://github.com/denisotree/rmail
 ExclusiveArch:  x86_64 aarch64
 
 Source0:        rmail
@@ -81,5 +81,5 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.deniso
 %doc %{_docdir}/%{name}
 
 %changelog
-* @RPM_CHANGELOG_DATE@ Flectar <flectar@users.noreply.github.com> - @RPM_VERSION@-@RPM_RELEASE@
+* @RPM_CHANGELOG_DATE@ denisotree <denisotree@users.noreply.github.com> - @RPM_VERSION@-@RPM_RELEASE@
 - Package the rmail preview for RPM-based test systems

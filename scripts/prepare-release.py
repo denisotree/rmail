@@ -86,7 +86,7 @@ def release_notes(version: str) -> str:
         "Red Hat Enterprise Linux 10 and its rebuilds, on x86_64 and aarch64. Each "
         "package is built on Fedora 43 and tested in clean containers on all of "
         "them, including PDF rendering and startup. They are signed, and the "
-        "repository at https://flectar.github.io/mail/rpm/ serves the same files "
+        "repository at https://denisotree.github.io/rmail/rpm/ serves the same files "
         "and keeps them updated; docs/install.md has the commands. To install a "
         f"download directly, use `sudo dnf install ./rmail-{version}-linux-x64.rpm` "
         "(or `-linux-arm64.rpm`), or `sudo zypper install` on openSUSE; if a graphical "
@@ -104,9 +104,9 @@ def release_notes(version: str) -> str:
         "records signed build-provenance attestations.\n\n"
         "The iOS app (iOS 17 or later) is unsigned. Sideload it with AltStore, "
         "SideStore, or Sideloadly, which sign it with your Apple ID; see "
-        "https://github.com/flectar/mail/blob/main/docs/install.md#ios. In AltStore "
+        "https://github.com/denisotree/rmail/blob/main/docs/install.md#ios. In AltStore "
         "or SideStore, add the source "
-        f"{ios_release.source_address('flectar/mail')} to receive updates.\n\n"
+        f"{ios_release.source_address('denisotree/rmail')} to receive updates.\n\n"
         + android
     )
 

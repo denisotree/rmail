@@ -19,7 +19,7 @@ if (($# < 2)); then
 fi
 out=$1
 shift
-repo_url=${RMAIL_RPM_REPO_URL:-https://flectar.github.io/mail/rpm}
+repo_url=${RMAIL_RPM_REPO_URL:-https://denisotree.github.io/rmail/rpm}
 
 GNUPGHOME=$(mktemp -d)
 export GNUPGHOME
@@ -35,7 +35,7 @@ else
   echo "::notice::No RPM signing key; signing with a throwaway key."
   head -c 32 /dev/urandom | base64 >"$passphrase_file"
   gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$passphrase_file" \
-    --quick-gen-key "rmail throwaway test key <noreply@flectar.com>" rsa4096 sign 1d
+    --quick-gen-key "rmail throwaway test key <noreply@rmail.example>" rsa4096 sign 1d
 fi
 fingerprint=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
 sign_args="--batch --pinentry-mode loopback --passphrase-file $passphrase_file"

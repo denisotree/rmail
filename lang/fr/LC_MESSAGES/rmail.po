@@ -5,14 +5,12 @@ msgstr ""
 "POT-Creation-Date: 2026-10-16 12:17+0000\n"
 "PO-Revision-Date: 2026-11-05 02:32+0000\n"
 "Last-Translator: llayz46 <layzer@outlook.fr>\n"
-"Language-Team: French "
-"<https://translate.flectar.com/projects/flectar-mail/mail/fr/>\n"
+"Language-Team: rmail <https://github.com/denisotree/rmail>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
 
 #: ui/app-icon.slint:19
 msgid "Orange"
@@ -873,10 +871,6 @@ msgstr ""
 
 #: ui/app.slint:321
 msgid "Allow rmail under Login Items in System Settings to finish."
-msgstr ""
-
-#: ui/app.slint:322
-msgid "Turn on rmail under Startup apps in Windows Settings to finish."
 msgstr ""
 
 #: ui/app.slint:327
@@ -1932,11 +1926,6 @@ msgstr ""
 "Ajoutez les clés d’application dans les paramètres de connexion pour activer "
 "ce fournisseur."
 
-#: ui/app.slint:575
-#, fuzzy
-msgid "Choose Gmail or Outlook OAuth."
-msgstr "Choisissez l’authentification OAuth Gmail ou Outlook."
-
 #: ui/app.slint:576
 #, fuzzy
 msgid "Complete sign-in in your browser, or choose Cancel here."
@@ -2120,10 +2109,6 @@ msgstr ""
 msgid "Google Calendar"
 msgstr ""
 
-#: ui/components/account-calendars.slint:64
-msgid "Outlook calendar"
-msgstr ""
-
 #: ui/components/account-calendars.slint:67
 msgid "One calendar"
 msgid_plural "{n} calendars"
@@ -2164,10 +2149,6 @@ msgstr "Réessayer le calendrier"
 
 #: ui/components/account-calendars.slint:229
 msgid "Connect Google Calendar"
-msgstr ""
-
-#: ui/components/account-calendars.slint:229
-msgid "Connect Outlook calendar"
 msgstr ""
 
 #: ui/components/account-calendars.slint:240
@@ -2246,20 +2227,6 @@ msgstr "Fournie par le serveur · réponses envoyées à {}"
 msgid "Provided by the server"
 msgstr "Fournie par le serveur"
 
-#: ui/components/account-mail-preferences.slint:122
-#, fuzzy
-msgid "Sender identities, signatures & OpenPGP"
-msgstr "Identités d’expéditeur, signatures et OpenPGP"
-
-#: ui/components/account-mail-preferences.slint:123
-#, fuzzy
-msgid ""
-"Choose an account to manage its sender identity, signature, and message "
-"protection."
-msgstr ""
-"Choisissez un compte pour gérer l’identité d’expéditeur, la signature et la "
-"protection des messages."
-
 #: ui/components/account-mail-preferences.slint:134
 msgid "Signatures"
 msgstr "Signatures"
@@ -2332,17 +2299,6 @@ msgstr ""
 "des domaines indiqués par des caractères génériques. Ajoutez les adresses "
 "que vous souhaitez utiliser."
 
-#: ui/components/account-mail-preferences.slint:169
-#, fuzzy
-msgid ""
-"Add an alias or another address your mail server lets you send from. The "
-"server decides when you send; Flectar shows whether it accepted the last "
-"message."
-msgstr ""
-"Ajoutez un alias ou une adresse autorisée par votre serveur de messagerie. "
-"Le serveur décide lors de l’envoi ; Flectar indique s’il a accepté le "
-"dernier message."
-
 #: ui/components/account-mail-preferences.slint:171
 #: ui/dialogs/settings-dialog.slint:2953 ui/views/onboarding-view.slint:267
 #, fuzzy
@@ -2409,33 +2365,8 @@ msgstr "Nouvelle signature"
 
 #: ui/components/account-mail-preferences.slint:189
 #, fuzzy
-msgid "Signature name"
-msgstr "Nom de la signature"
-
-#: ui/components/account-mail-preferences.slint:189
-#, fuzzy
 msgid "Signature name, for example Work"
 msgstr "Nom de la signature, par exemple Professionnel"
-
-#: ui/components/account-mail-preferences.slint:190
-#, fuzzy
-msgid ""
-"Your name\n"
-"Role · Company\n"
-"Phone · Website"
-msgstr ""
-"Votre nom\n"
-"Fonction · Entreprise\n"
-"Téléphone · Site web"
-
-#: ui/components/account-mail-preferences.slint:191
-#, fuzzy
-msgid ""
-"Plain text works in every email client. You can format the inserted "
-"signature in the composer."
-msgstr ""
-"Le texte brut fonctionne dans tous les clients de messagerie. Vous pouvez "
-"mettre en forme la signature insérée dans l’éditeur de message."
 
 #: ui/components/account-mail-preferences.slint:193
 #, fuzzy
@@ -2651,22 +2582,12 @@ msgstr ""
 msgid "Used for the Dock and the menu bar while rmail is running."
 msgstr ""
 
-#: ui/components/app-icon-picker.slint:106
-msgid "Used for the taskbar, the window, and the system tray."
-msgstr ""
-
 #: ui/components/app-icon-picker.slint:107
 msgid "Used for the app launcher, the window, and the system tray."
 msgstr ""
 
 #: ui/components/app-icon-picker.slint:108
 msgid "Used for the app icon on your home screen."
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:116
-msgid ""
-"The new icon appears after you leave rmail. Some launchers remove the old "
-"icon from the home screen."
 msgstr ""
 
 #: ui/components/app-icon-picker.slint:117
@@ -2836,12 +2757,6 @@ msgstr "Masquer {}"
 #, fuzzy
 msgid "Show {}"
 msgstr "Afficher {}"
-
-#: ui/components/calendar.slint:353
-msgid ""
-"No calendars yet. Connect Google Calendar, Outlook or any CalDAV server in "
-"Settings."
-msgstr ""
 
 #: ui/components/calendar.slint:448
 #, fuzzy
@@ -3446,15 +3361,6 @@ msgstr "Le navigateur ne s’est pas ouvert — afficher l’aide à la connexio
 #, fuzzy
 msgid "Having trouble with browser sign-in?"
 msgstr "Un problème pour vous connecter via le navigateur ?"
-
-#: ui/components/oauth-browser-help.slint:73
-#, fuzzy
-msgid ""
-"Flectar could not reach the system browser from this app environment. Open "
-"the link again or copy it into a browser on this device."
-msgstr ""
-"Flectar n’a pas pu accéder au navigateur système depuis cet environnement. "
-"Rouvrez le lien ou copiez-le dans un navigateur sur cet appareil."
 
 #: ui/components/oauth-browser-help.slint:73
 #, fuzzy
@@ -4075,10 +3981,6 @@ msgstr "Détails de l’événement"
 msgid "Gmail"
 msgstr "Gmail"
 
-#: ui/dialogs/calendar-details-dialog.slint:152
-msgid "Outlook"
-msgstr "Outlook"
-
 #: ui/dialogs/calendar-details-dialog.slint:153
 #, fuzzy
 msgid "Local"
@@ -4308,10 +4210,6 @@ msgstr ""
 msgid "The incoming server {} uses a protocol rmail does not support."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:133
-msgid "No outgoing mail server is configured."
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:134
 msgid "The outgoing server {} uses a protocol rmail does not support."
 msgstr ""
@@ -4350,12 +4248,6 @@ msgstr ""
 msgid "The incoming server signs in with {}, which rmail does not support."
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:142
-msgid ""
-"The outgoing server sends mail without signing in, which rmail does not "
-"support."
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:143
 msgid ""
 "The outgoing server signs in with a client certificate, which rmail does not "
@@ -4364,11 +4256,6 @@ msgstr ""
 
 #: ui/dialogs/import-dialog.slint:144
 msgid "The outgoing server signs in with {}, which rmail does not support."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:145
-msgid ""
-"The outgoing server signs in as {}. rmail uses one sign-in for both servers."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:146
@@ -4387,10 +4274,6 @@ msgstr ""
 msgid ""
 "Your password will be sent over the encrypted connection instead of with "
 "CRAM-MD5."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:150
-msgid "You will sign in with Microsoft instead of a password."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:151
@@ -4501,12 +4384,6 @@ msgstr ""
 msgid ""
 "This folder is not a Thunderbird profile. Choose the folder that contains "
 "prefs.js."
-msgstr ""
-
-#: ui/dialogs/import-dialog.slint:177
-msgid ""
-"This Thunderbird profile is on a network location. Choose the profile folder "
-"itself to import it."
 msgstr ""
 
 #: ui/dialogs/import-dialog.slint:178
@@ -4710,10 +4587,6 @@ msgstr ""
 msgid "Sign in with Google after import"
 msgstr ""
 
-#: ui/dialogs/import-dialog.slint:691
-msgid "Sign in with Microsoft after import"
-msgstr ""
-
 #: ui/dialogs/import-dialog.slint:692
 msgid "{} · enter your password after import"
 msgstr ""
@@ -4823,22 +4696,6 @@ msgstr "Ignorer"
 msgid "Sign-in settings"
 msgstr "Paramètres de connexion"
 
-#: ui/dialogs/oauth-setup-dialog.slint:62
-#, fuzzy
-msgid "Use your own OAuth app registration for Gmail or Outlook."
-msgstr ""
-"Utilisez votre propre application OAuth enregistrée pour Gmail ou Outlook."
-
-#: ui/dialogs/oauth-setup-dialog.slint:67
-#, fuzzy
-msgid "Google"
-msgstr "Google"
-
-#: ui/dialogs/oauth-setup-dialog.slint:68
-#, fuzzy
-msgid "Microsoft"
-msgstr "Microsoft"
-
 #: ui/dialogs/oauth-setup-dialog.slint:78
 #, fuzzy
 msgid "Using your saved Google app keys"
@@ -4859,26 +4716,6 @@ msgstr "Utilisation des clés Google définies dans l’environnement"
 msgid "Google sign-in needs app keys"
 msgstr "La connexion Google nécessite des clés d’application"
 
-#: ui/dialogs/oauth-setup-dialog.slint:79
-#, fuzzy
-msgid "Using your saved Microsoft app key"
-msgstr "Utilisation de votre clé d’application Microsoft enregistrée"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-#, fuzzy
-msgid "Using the app’s built-in Microsoft key"
-msgstr "Utilisation de la clé Microsoft intégrée à l’application"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-#, fuzzy
-msgid "Using a Microsoft key from the environment"
-msgstr "Utilisation d’une clé Microsoft définie dans l’environnement"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-#, fuzzy
-msgid "Microsoft sign-in needs an app key"
-msgstr "La connexion Microsoft nécessite une clé d’application"
-
 #: ui/dialogs/oauth-setup-dialog.slint:82
 #, fuzzy
 msgid "Client ID"
@@ -4894,16 +4731,6 @@ msgstr "ID client Google"
 msgid "Google desktop client ID"
 msgstr "ID client Google pour application de bureau"
 
-#: ui/dialogs/oauth-setup-dialog.slint:94
-#, fuzzy
-msgid "Microsoft client ID"
-msgstr "ID client Microsoft"
-
-#: ui/dialogs/oauth-setup-dialog.slint:96
-#, fuzzy
-msgid "Microsoft Entra desktop client ID"
-msgstr "ID client Microsoft Entra pour application de bureau"
-
 #: ui/dialogs/oauth-setup-dialog.slint:99
 #, fuzzy
 msgid "Client secret (if provided)"
@@ -4918,22 +4745,6 @@ msgstr "Secret client Google"
 #, fuzzy
 msgid "Paste your client secret"
 msgstr "Collez votre secret client"
-
-#: ui/dialogs/oauth-setup-dialog.slint:110
-#, fuzzy
-msgid "Create a Desktop app client in Google Cloud and enable the Gmail API."
-msgstr ""
-"Créez un client de type application de bureau dans Google Cloud et activez "
-"l’API Gmail."
-
-#: ui/dialogs/oauth-setup-dialog.slint:110
-#, fuzzy
-msgid ""
-"Use a public desktop app registration in Microsoft Entra. No client secret "
-"is needed."
-msgstr ""
-"Utilisez une application de bureau publique enregistrée dans Microsoft "
-"Entra. Aucun secret client n’est nécessaire."
 
 #: ui/dialogs/oauth-setup-dialog.slint:114
 #, fuzzy
@@ -5091,21 +4902,6 @@ msgstr ""
 msgid "Storage usage could not be refreshed. Try again."
 msgstr "Impossible d’actualiser l’utilisation du stockage. Réessayez."
 
-#: ui/dialogs/settings-dialog.slint:394 ui/dialogs/settings-dialog.slint:402
-#, fuzzy
-msgid "Paid"
-msgstr "Payant"
-
-#: ui/dialogs/settings-dialog.slint:395 ui/dialogs/settings-dialog.slint:403
-#, fuzzy
-msgid "Coming soon"
-msgstr "Bientôt disponible"
-
-#: ui/dialogs/settings-dialog.slint:430
-#, fuzzy
-msgid "Learn more"
-msgstr "En savoir plus"
-
 #: ui/dialogs/settings-dialog.slint:649
 #, fuzzy
 msgid "Every minute"
@@ -5222,21 +5018,6 @@ msgstr "12 heures"
 msgid "24-hour"
 msgstr "24 heures"
 
-#: ui/dialogs/settings-dialog.slint:715
-msgid ""
-"general theme appearance palette app icon dock taskbar launcher language "
-"time clock 12-hour 24-hour workspace layout window frameless title bar "
-"renderer privacy remote images sync group messages date inbox tray "
-"background startup sign in login download location folder attachments save "
-"tabs conversations threads"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:717
-msgid ""
-"accounts profiles personal work colors providers gmail outlook imap pop3 "
-"jmap caldav carddav mail history server oauth security signatures"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:719
 #, fuzzy
 msgid ""
@@ -5245,11 +5026,6 @@ msgid ""
 msgstr ""
 "contacts personnes suggestions saisie automatique destinataires expéditeurs "
 "carnet d’adresses confidentialité effacer"
-
-#: ui/dialogs/settings-dialog.slint:721
-#, fuzzy
-msgid "notifications alerts sounds desktop new mail"
-msgstr "notifications alertes sons bureau nouveaux messages"
 
 #: ui/dialogs/settings-dialog.slint:723
 msgid ""
@@ -5265,20 +5041,6 @@ msgid ""
 msgstr ""
 "stockage données utilisation messages pièces jointes fichiers bases de "
 "données sauvegarde instantané import export suppression"
-
-#: ui/dialogs/settings-dialog.slint:727
-#, fuzzy
-msgid ""
-"services flectar base account sign in subscription paid sync devices "
-"business email custom domain mailbox"
-msgstr ""
-"services flectar base compte connexion abonnement payant synchronisation "
-"appareils e-mail professionnel domaine personnalisé boîte aux lettres"
-
-#: ui/dialogs/settings-dialog.slint:728
-#, fuzzy
-msgid "about version credits contributors license flectar"
-msgstr "à propos version crédits contributeurs licence flectar"
 
 #: ui/dialogs/settings-dialog.slint:1020 ui/dialogs/settings-dialog.slint:2711
 #, fuzzy
@@ -5318,11 +5080,6 @@ msgstr "Raccourcis"
 #, fuzzy
 msgid "Storage"
 msgstr "Stockage"
-
-#: ui/dialogs/settings-dialog.slint:1030 ui/dialogs/settings-dialog.slint:2437
-#: ui/dialogs/settings-dialog.slint:2720
-msgid "Services"
-msgstr "Services"
 
 #: ui/dialogs/settings-dialog.slint:1031 ui/dialogs/settings-dialog.slint:2524
 #: ui/dialogs/settings-dialog.slint:2721
@@ -5476,18 +5233,6 @@ msgid ""
 "Group replies with the messages they answer. Turn this off to list, open and "
 "act on each message on its own."
 msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:1288
-#, fuzzy
-msgid "Mark messages as read when opened"
-msgstr "Marquer les messages comme lus à l’ouverture"
-
-#: ui/dialogs/settings-dialog.slint:1289
-#, fuzzy
-msgid "Turn this off to keep unread status until you change it manually."
-msgstr ""
-"Désactivez cette option pour conserver les messages non lus jusqu’à ce que "
-"vous changiez leur statut manuellement."
 
 #: ui/dialogs/settings-dialog.slint:1316
 #, fuzzy
@@ -5786,11 +5531,6 @@ msgstr "Supprimer le profil"
 msgid "Add Gmail"
 msgstr "Ajouter Gmail"
 
-#: ui/dialogs/settings-dialog.slint:1894 ui/dialogs/settings-dialog.slint:1928
-#, fuzzy
-msgid "Add Outlook"
-msgstr "Ajouter Outlook"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 #, fuzzy
 msgid "Add mail account"
@@ -5847,10 +5587,6 @@ msgstr "Gérer"
 msgid "Fix CardDAV"
 msgstr "Réparer CardDAV"
 
-#: ui/dialogs/settings-dialog.slint:2042
-msgid "CardDAV"
-msgstr "CardDAV"
-
 #: ui/dialogs/settings-dialog.slint:2057
 #, fuzzy
 msgid "Mail synchronization error: {}"
@@ -5881,13 +5617,6 @@ msgstr ""
 msgid "Sent copies"
 msgstr "Copies envoyées"
 
-#: ui/dialogs/settings-dialog.slint:2092
-msgid ""
-"Choose who saves sent mail. Use Flectar if your server does not save a copy."
-msgstr ""
-"Choisissez qui enregistre les messages envoyés. Utilisez Flectar si votre "
-"serveur ne conserve pas de copie."
-
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Provider default"
 msgstr "Par défaut du fournisseur"
@@ -5895,10 +5624,6 @@ msgstr "Par défaut du fournisseur"
 #: ui/dialogs/settings-dialog.slint:2093
 msgid "Server saves a copy"
 msgstr "Le serveur conserve une copie"
-
-#: ui/dialogs/settings-dialog.slint:2093
-msgid "Flectar saves a copy"
-msgstr "Flectar conserve une copie"
 
 #: ui/dialogs/settings-dialog.slint:2107
 msgid "Keep mail on the server"
@@ -5955,13 +5680,6 @@ msgstr ""
 "Des identifiants personnalisés pour une application de bureau sont "
 "configurés."
 
-#: ui/dialogs/settings-dialog.slint:2211
-#, fuzzy
-msgid "Advanced: use your own Gmail or Microsoft desktop app registration."
-msgstr ""
-"Avancé : utilisez votre propre application de bureau enregistrée auprès de "
-"Gmail ou Microsoft."
-
 #: ui/dialogs/settings-dialog.slint:2212
 #, fuzzy
 msgid "Hide"
@@ -5991,19 +5709,6 @@ msgstr "Enregistrer Gmail"
 #, fuzzy
 msgid "Save Gmail settings"
 msgstr "Enregistrer les paramètres Gmail"
-
-#: ui/dialogs/settings-dialog.slint:2217
-#, fuzzy
-msgid "Save Outlook"
-msgstr "Enregistrer Outlook"
-
-#: ui/dialogs/settings-dialog.slint:2218
-#, fuzzy
-msgid ""
-"Outlook public desktop clients use PKCE and do not need a client secret."
-msgstr ""
-"Les applications de bureau publiques Outlook utilisent PKCE et n’ont pas "
-"besoin de secret client."
 
 #: ui/dialogs/settings-dialog.slint:2224
 #, fuzzy
@@ -6146,23 +5851,6 @@ msgstr ""
 "Supprimer les comptes, messages téléchargés, calendriers, contacts, "
 "préférences et identifiants de cet appareil."
 
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device. Nothing is deleted from Gmail, Outlook, or IMAP servers."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"POP3 mail is stored only on this device. Nothing is deleted from Gmail, "
-"Outlook, or IMAP servers."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2326
-#, fuzzy
-msgid "This does not delete anything from Gmail, Outlook, or your IMAP server."
-msgstr "Cela ne supprime rien de Gmail, d’Outlook ou de votre serveur IMAP."
-
 #: ui/dialogs/settings-dialog.slint:2327 ui/dialogs/settings-dialog.slint:3244
 #, fuzzy
 msgid "Delete everything"
@@ -6177,11 +5865,6 @@ msgstr "Choisissez comment rmail attire votre attention."
 #, fuzzy
 msgid "Notification sounds"
 msgstr "Sons de notification"
-
-#: ui/dialogs/settings-dialog.slint:2369
-#, fuzzy
-msgid "Play a sound for new mail and sent messages."
-msgstr "Émettre un son pour les nouveaux messages et les messages envoyés."
 
 #: ui/dialogs/settings-dialog.slint:2389
 #, fuzzy
@@ -6277,123 +5960,6 @@ msgstr ""
 msgid "Go to last tab"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2438
-#, fuzzy
-msgid ""
-"Optional paid services from Flectar. rmail stays free and works without them."
-msgstr ""
-"Services payants facultatifs de Flectar. rmail reste gratuit et fonctionne "
-"sans eux."
-
-#: ui/dialogs/settings-dialog.slint:2443
-#, fuzzy
-msgid "Flectar account"
-msgstr "Compte Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2443
-#, fuzzy
-msgid "Not signed in"
-msgstr "Non connecté"
-
-#: ui/dialogs/settings-dialog.slint:2445
-msgid ""
-"A Flectar account is only needed for these optional services. Learn more at "
-"flectar.com/mail."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2450
-#, fuzzy
-msgid "Sign in with Flectar"
-msgstr "Se connecter avec Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2450
-#, fuzzy
-msgid "Sign-in coming soon"
-msgstr "Connexion bientôt disponible"
-
-#: ui/dialogs/settings-dialog.slint:2463
-#, fuzzy
-msgid "Your setup on every device"
-msgstr "Votre configuration sur tous vos appareils"
-
-#: ui/dialogs/settings-dialog.slint:2464
-#, fuzzy
-msgid ""
-"Sign in on a new phone or computer and your accounts, calendars, contacts, "
-"and preferences are ready without setting them up again."
-msgstr ""
-"Connectez-vous sur un nouveau téléphone ou ordinateur : vos comptes, "
-"calendriers, contacts et préférences seront prêts sans nouvelle "
-"configuration."
-
-#: ui/dialogs/settings-dialog.slint:2466
-#, fuzzy
-msgid "Mail accounts, profiles, and signatures"
-msgstr "Comptes de messagerie, profils et signatures"
-
-#: ui/dialogs/settings-dialog.slint:2467
-#, fuzzy
-msgid "Calendar and contact connections"
-msgstr "Connexions aux calendriers et aux contacts"
-
-#: ui/dialogs/settings-dialog.slint:2468
-#, fuzzy
-msgid "Themes, layout, and notification preferences"
-msgstr "Thèmes, disposition et préférences de notification"
-
-#: ui/dialogs/settings-dialog.slint:2469
-#, fuzzy
-msgid "Account credentials, encrypted on this device before upload"
-msgstr "Identifiants des comptes, chiffrés sur cet appareil avant transfert"
-
-#: ui/dialogs/settings-dialog.slint:2471
-#, fuzzy
-msgid ""
-"Your messages stay with your mail provider. Sync only carries your rmail "
-"setup."
-msgstr ""
-"Vos messages restent chez votre fournisseur de messagerie. Seule votre "
-"configuration rmail est synchronisée."
-
-#: ui/dialogs/settings-dialog.slint:2486
-msgid "Business email"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2487
-#, fuzzy
-msgid "Mailboxes on your own domain"
-msgstr "Boîtes aux lettres sur votre propre domaine"
-
-#: ui/dialogs/settings-dialog.slint:2488
-msgid "Professional addresses such as you@yourcompany.com, hosted by Flectar."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2490
-#, fuzzy
-msgid "Connect a domain you already own"
-msgstr "Connecter un domaine dont vous êtes propriétaire"
-
-#: ui/dialogs/settings-dialog.slint:2491
-#, fuzzy
-msgid "Create and manage mailboxes for your team"
-msgstr "Créer et gérer les boîtes aux lettres de votre équipe"
-
-#: ui/dialogs/settings-dialog.slint:2492
-#, fuzzy
-msgid "New mailboxes appear in rmail automatically"
-msgstr ""
-"Les nouvelles boîtes aux lettres apparaissent automatiquement dans rmail"
-
-#: ui/dialogs/settings-dialog.slint:2494
-msgid "Billed per mailbox."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:2506
-msgid ""
-"These services are in development. Plans and availability will be announced "
-"on flectar.com/mail."
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:2525
 #, fuzzy
 msgid "rmail, its makers, and its community."
@@ -6419,31 +5985,6 @@ msgstr "Version {}"
 #, fuzzy
 msgid "Credits"
 msgstr "Crédits"
-
-#: ui/dialogs/settings-dialog.slint:2584
-#, fuzzy
-msgid "Built by Flectar with help from the open-source community."
-msgstr "Développé par Flectar avec l’aide de la communauté du logiciel libre."
-
-#: ui/dialogs/settings-dialog.slint:2594
-#, fuzzy
-msgid "Flectar"
-msgstr "Flectar"
-
-#: ui/dialogs/settings-dialog.slint:2595
-#, fuzzy
-msgid "Company website"
-msgstr "Site web de l’entreprise"
-
-#: ui/dialogs/settings-dialog.slint:2605
-#, fuzzy
-msgid "Open-source contributors"
-msgstr "Contributeurs au logiciel libre"
-
-#: ui/dialogs/settings-dialog.slint:2606
-#, fuzzy
-msgid "Meet the people who have contributed on GitHub"
-msgstr "Découvrez les personnes qui ont contribué sur GitHub"
 
 #: ui/dialogs/settings-dialog.slint:2619
 #, fuzzy
@@ -6727,27 +6268,6 @@ msgid ""
 msgstr ""
 "Tous les comptes, messages téléchargés, calendriers, contacts, préférences "
 "et identifiants stockés par rmail sur cet appareil seront supprimés."
-
-#: ui/dialogs/settings-dialog.slint:3236
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device and will be deleted. Mail and events on Gmail, Outlook, and IMAP "
-"servers will not be deleted."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3238
-msgid ""
-"POP3 mail is stored only on this device and will be deleted. Mail and events "
-"on Gmail, Outlook, and IMAP servers will not be deleted."
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3239
-#, fuzzy
-msgid ""
-"Mail and events on Gmail, Outlook, and IMAP servers will not be deleted."
-msgstr ""
-"Les messages et événements sur les serveurs Gmail, Outlook et IMAP ne seront "
-"pas supprimés."
 
 #: ui/dialogs/settings-dialog.slint:3240
 msgid "Export POP3 mail…"
@@ -7765,20 +7285,10 @@ msgstr "Suivis"
 msgid "Has attachments"
 msgstr "Avec pièces jointes"
 
-#: ui/views/mail-list-pane.slint:651
-#, fuzzy
-msgid "Filter mail"
-msgstr "Filtrer les messages"
-
 #: ui/views/mail-list-pane.slint:654
 #, fuzzy
 msgid "Synchronizing mail"
 msgstr "Synchronisation des messages"
-
-#: ui/views/mail-list-pane.slint:654
-#, fuzzy
-msgid "Reload mail"
-msgstr "Recharger les messages"
 
 #: ui/views/mail-list-pane.slint:694
 #, fuzzy
@@ -7944,12 +7454,6 @@ msgstr "Continuer la modification"
 #, fuzzy
 msgid "Show rendered message"
 msgstr "Afficher le message mis en forme"
-
-#: ui/views/mail-reading-pane.slint:329 ui/views/mail-reading-pane.slint:344
-#: ui/views/mail-reading-pane.slint:380
-#, fuzzy
-msgid "Show source"
-msgstr "Afficher la source"
 
 #: ui/views/mail-reading-pane.slint:330 ui/views/mail-reading-pane.slint:345
 #: ui/views/mail-reading-pane.slint:381
@@ -8222,30 +7726,15 @@ msgstr "Connectez un compte pour commencer."
 msgid "Continue with Gmail"
 msgstr "Continuer avec Gmail"
 
-#: ui/views/onboarding-view.slint:170
-#, fuzzy
-msgid "Continue with Outlook"
-msgstr "Continuer avec Outlook"
-
 #: ui/views/onboarding-view.slint:182
 #, fuzzy
 msgid "Connect another provider"
 msgstr "Connecter un autre fournisseur"
 
-#: ui/views/onboarding-view.slint:197
-#, fuzzy
-msgid "Add your own app keys to enable Gmail and Outlook."
-msgstr "Ajoutez vos propres clés d’application pour activer Gmail et Outlook."
-
 #: ui/views/onboarding-view.slint:198
 #, fuzzy
 msgid "Add your own app keys to enable Gmail."
 msgstr "Ajoutez vos propres clés d’application pour activer Gmail."
-
-#: ui/views/onboarding-view.slint:199
-#, fuzzy
-msgid "Add your own app key to enable Outlook."
-msgstr "Ajoutez votre propre clé d’application pour activer Outlook."
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"

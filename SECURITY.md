@@ -9,8 +9,9 @@ releases; older prereleases do not have a separate security maintenance line.
 
 ## Reporting a vulnerability
 
-Email [hello@flectar.com](mailto:hello@flectar.com) with the subject
-“rmail security report”. Please do not disclose vulnerabilities in
+Use GitHub's private vulnerability reporting: open the
+[Security tab of denisotree/rmail](https://github.com/denisotree/rmail/security)
+and choose **Report a vulnerability**. Please do not disclose vulnerabilities in
 public issues, discussions, or pull requests before a fix can be coordinated.
 
 Include, where possible:
@@ -32,6 +33,6 @@ the issue's complexity; there is no guaranteed response deadline.
 
 ## Other reports
 
-Use [GitHub issues](https://github.com/flectar/mail/issues) for ordinary bugs
+Use [GitHub issues](https://github.com/denisotree/rmail/issues) for ordinary bugs
 and feature requests. For accessibility barriers, see
 [ACCESSIBILITY.md](ACCESSIBILITY.md).

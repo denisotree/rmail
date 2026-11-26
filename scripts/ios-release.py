@@ -179,7 +179,7 @@ def source(ipa: Path, version: str, repository: str, date: str) -> dict:
     app = {
         "name": "rmail",
         "bundleIdentifier": BUNDLE_ID,
-        "developerName": "Flectar",
+        "developerName": "denisotree",
         "subtitle": summary,
         "localizedDescription": f"{description}\n\nThis is a preview. Report problems at https://github.com/{repository}/issues.",
         "iconURL": f"{files}/{ICON}",
@@ -206,7 +206,7 @@ def source(ipa: Path, version: str, repository: str, date: str) -> dict:
         "subtitle": summary,
         "description": description,
         "iconURL": app["iconURL"],
-        "website": "https://flectar.com/mail/",
+        "website": "https://github.com/denisotree/rmail",
         "tintColor": TINT_COLOR,
         "apps": [app],
         "news": [],
