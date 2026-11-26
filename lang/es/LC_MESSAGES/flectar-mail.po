@@ -1717,10 +1717,6 @@ msgstr ""
 "Añade claves de aplicación en los ajustes de inicio de sesión para habilitar "
 "este proveedor."
 
-#: ui/app.slint:575
-msgid "Choose Gmail or Outlook OAuth."
-msgstr "Elige OAuth de Gmail o Outlook."
-
 #: ui/app.slint:576
 msgid "Complete sign-in in your browser, or choose Cancel here."
 msgstr ""
@@ -1873,10 +1869,6 @@ msgstr "Eliminar calendario"
 msgid "Google Calendar"
 msgstr "Google Calendar"
 
-#: ui/components/account-calendars.slint:64
-msgid "Outlook calendar"
-msgstr "Calendario de Outlook"
-
 #: ui/components/account-calendars.slint:67
 msgid "One calendar"
 msgid_plural "{n} calendars"
@@ -1914,10 +1906,6 @@ msgstr "Reintentar calendario"
 #: ui/components/account-calendars.slint:229
 msgid "Connect Google Calendar"
 msgstr "Conectar Google Calendar"
-
-#: ui/components/account-calendars.slint:229
-msgid "Connect Outlook calendar"
-msgstr "Conectar calendario de Outlook"
 
 #: ui/components/account-calendars.slint:240
 msgid "Calendars"
@@ -2485,14 +2473,6 @@ msgstr "Ocultar {}"
 #: ui/components/calendar.slint:322
 msgid "Show {}"
 msgstr "Mostrar {}"
-
-#: ui/components/calendar.slint:353
-msgid ""
-"No calendars yet. Connect Google Calendar, Outlook or any CalDAV server in "
-"Settings."
-msgstr ""
-"Aún no hay calendarios. Conecta Google Calendar, Outlook o cualquier "
-"servidor CalDAV en Ajustes."
 
 #: ui/components/calendar.slint:448
 msgid "Read only"
@@ -3518,10 +3498,6 @@ msgstr "Detalles del evento"
 msgid "Gmail"
 msgstr "Gmail"
 
-#: ui/dialogs/calendar-details-dialog.slint:152
-msgid "Outlook"
-msgstr "Outlook"
-
 #: ui/dialogs/calendar-details-dialog.slint:153
 msgid "Local"
 msgstr "Local"
@@ -3810,10 +3786,6 @@ msgid ""
 "CRAM-MD5."
 msgstr ""
 "Tu contraseña se enviará por la conexión cifrada en lugar de con CRAM-MD5."
-
-#: ui/dialogs/import-dialog.slint:150
-msgid "You will sign in with Microsoft instead of a password."
-msgstr "Iniciarás sesión con Microsoft en lugar de con una contraseña."
 
 #: ui/dialogs/import-dialog.slint:151
 msgid "You will sign in with Google instead of a password."
@@ -4175,10 +4147,6 @@ msgstr "No se puede importar"
 msgid "Sign in with Google after import"
 msgstr "Inicia sesión con Google después de importar"
 
-#: ui/dialogs/import-dialog.slint:691
-msgid "Sign in with Microsoft after import"
-msgstr "Inicia sesión con Microsoft después de importar"
-
 #: ui/dialogs/import-dialog.slint:692
 msgid "{} · enter your password after import"
 msgstr "{} · introduce tu contraseña después de importar"
@@ -4299,18 +4267,6 @@ msgstr "Descartar"
 msgid "Sign-in settings"
 msgstr "Ajustes de inicio de sesión"
 
-#: ui/dialogs/oauth-setup-dialog.slint:62
-msgid "Use your own OAuth app registration for Gmail or Outlook."
-msgstr "Usa tu propio registro de aplicación OAuth para Gmail u Outlook."
-
-#: ui/dialogs/oauth-setup-dialog.slint:67
-msgid "Google"
-msgstr "Google"
-
-#: ui/dialogs/oauth-setup-dialog.slint:68
-msgid "Microsoft"
-msgstr "Microsoft"
-
 #: ui/dialogs/oauth-setup-dialog.slint:78
 msgid "Using your saved Google app keys"
 msgstr "Usando tus claves guardadas de Google"
@@ -4327,22 +4283,6 @@ msgstr "Usando las claves de Google del entorno"
 msgid "Google sign-in needs app keys"
 msgstr "El inicio de sesión de Google necesita claves de aplicación"
 
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using your saved Microsoft app key"
-msgstr "Usando tu clave guardada de Microsoft"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using the app’s built-in Microsoft key"
-msgstr "Usando la clave de Microsoft incluida en la aplicación"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Using a Microsoft key from the environment"
-msgstr "Usando una clave de Microsoft del entorno"
-
-#: ui/dialogs/oauth-setup-dialog.slint:79
-msgid "Microsoft sign-in needs an app key"
-msgstr "El inicio de sesión de Microsoft necesita una clave de aplicación"
-
 #: ui/dialogs/oauth-setup-dialog.slint:82
 msgid "Client ID"
 msgstr "ID de cliente"
@@ -4354,14 +4294,6 @@ msgstr "ID de cliente de Google"
 #: ui/dialogs/oauth-setup-dialog.slint:88
 msgid "Google desktop client ID"
 msgstr "ID de cliente de escritorio de Google"
-
-#: ui/dialogs/oauth-setup-dialog.slint:94
-msgid "Microsoft client ID"
-msgstr "ID de cliente de Microsoft"
-
-#: ui/dialogs/oauth-setup-dialog.slint:96
-msgid "Microsoft Entra desktop client ID"
-msgstr "ID de cliente de escritorio de Microsoft Entra"
 
 #: ui/dialogs/oauth-setup-dialog.slint:99
 msgid "Client secret (if provided)"
@@ -4380,14 +4312,6 @@ msgid "Create a Desktop app client in Google Cloud and enable the Gmail API."
 msgstr ""
 "Crea un cliente de aplicación de escritorio en Google Cloud y habilita la "
 "API de Gmail."
-
-#: ui/dialogs/oauth-setup-dialog.slint:110
-msgid ""
-"Use a public desktop app registration in Microsoft Entra. No client secret "
-"is needed."
-msgstr ""
-"Usa un registro de aplicación de escritorio pública en Microsoft Entra. No "
-"se necesita un secreto de cliente."
 
 #: ui/dialogs/oauth-setup-dialog.slint:114
 msgid ""
@@ -4645,14 +4569,6 @@ msgstr ""
 "sincronización agrupar mensajes fecha bandeja de entrada bandeja del sistema "
 "segundo plano inicio iniciar sesión descarga ubicación carpeta adjuntos "
 "guardar pestañas conversaciones hilos"
-
-#: ui/dialogs/settings-dialog.slint:717
-msgid ""
-"accounts profiles personal work colors providers gmail outlook imap pop3 "
-"jmap caldav carddav mail history server oauth security signatures"
-msgstr ""
-"cuentas perfiles personal trabajo colores proveedores gmail outlook imap "
-"pop3 jmap caldav carddav correo historial servidor oauth seguridad firmas"
 
 #: ui/dialogs/settings-dialog.slint:719
 msgid ""
@@ -5129,10 +5045,6 @@ msgstr "Eliminar perfil"
 msgid "Add Gmail"
 msgstr "Añadir Gmail"
 
-#: ui/dialogs/settings-dialog.slint:1894 ui/dialogs/settings-dialog.slint:1928
-msgid "Add Outlook"
-msgstr "Añadir Outlook"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr "Añadir cuenta de correo"
@@ -5280,12 +5192,6 @@ msgstr "Credenciales de la aplicación OAuth"
 msgid "Custom desktop app credentials are configured."
 msgstr "Las credenciales personalizadas de escritorio están configuradas."
 
-#: ui/dialogs/settings-dialog.slint:2211
-msgid "Advanced: use your own Gmail or Microsoft desktop app registration."
-msgstr ""
-"Avanzado: usa tu propio registro de aplicación de escritorio de Gmail o "
-"Microsoft."
-
 #: ui/dialogs/settings-dialog.slint:2212
 msgid "Hide"
 msgstr "Ocultar"
@@ -5309,17 +5215,6 @@ msgstr "Guardar Gmail"
 #: ui/dialogs/settings-dialog.slint:2216
 msgid "Save Gmail settings"
 msgstr "Guardar ajustes de Gmail"
-
-#: ui/dialogs/settings-dialog.slint:2217
-msgid "Save Outlook"
-msgstr "Guardar Outlook"
-
-#: ui/dialogs/settings-dialog.slint:2218
-msgid ""
-"Outlook public desktop clients use PKCE and do not need a client secret."
-msgstr ""
-"Los clientes públicos de escritorio de Outlook usan PKCE y no necesitan un "
-"secreto de cliente."
 
 #: ui/dialogs/settings-dialog.slint:2224
 msgid "Connect CardDAV"
@@ -5451,26 +5346,6 @@ msgid ""
 msgstr ""
 "Elimina de este dispositivo las cuentas, el correo descargado, los "
 "calendarios, los contactos, las preferencias y las credenciales."
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device. Nothing is deleted from Gmail, Outlook, or IMAP servers."
-msgstr ""
-"El correo importado y el de las cuentas POP3 solo se guardan en este "
-"dispositivo. No se elimina nada de Gmail, Outlook ni de los servidores IMAP."
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid ""
-"POP3 mail is stored only on this device. Nothing is deleted from Gmail, "
-"Outlook, or IMAP servers."
-msgstr ""
-"El correo POP3 solo se guarda en este dispositivo. No se elimina nada de "
-"Gmail, Outlook ni de los servidores IMAP."
-
-#: ui/dialogs/settings-dialog.slint:2326
-msgid "This does not delete anything from Gmail, Outlook, or your IMAP server."
-msgstr "Esto no elimina nada de Gmail, Outlook ni de tu servidor IMAP."
 
 #: ui/dialogs/settings-dialog.slint:2327 ui/dialogs/settings-dialog.slint:3244
 msgid "Delete everything"
@@ -5959,31 +5834,6 @@ msgstr ""
 "Esto elimina todas las cuentas, mensajes descargados, calendarios, "
 "contactos, preferencias y credenciales que Flectar Mail almacena en este "
 "dispositivo."
-
-#: ui/dialogs/settings-dialog.slint:3236
-msgid ""
-"Imported mail and the mail of any POP3 account are stored only on this "
-"device and will be deleted. Mail and events on Gmail, Outlook, and IMAP "
-"servers will not be deleted."
-msgstr ""
-"El correo importado y el de las cuentas POP3 solo se guardan en este "
-"dispositivo y se eliminarán. No se eliminarán el correo ni los eventos de "
-"Gmail, Outlook o los servidores IMAP."
-
-#: ui/dialogs/settings-dialog.slint:3238
-msgid ""
-"POP3 mail is stored only on this device and will be deleted. Mail and events "
-"on Gmail, Outlook, and IMAP servers will not be deleted."
-msgstr ""
-"El correo POP3 solo se guarda en este dispositivo y se eliminará. No se "
-"eliminarán el correo ni los eventos de Gmail, Outlook o los servidores IMAP."
-
-#: ui/dialogs/settings-dialog.slint:3239
-msgid ""
-"Mail and events on Gmail, Outlook, and IMAP servers will not be deleted."
-msgstr ""
-"No se eliminarán el correo ni los eventos de Gmail, Outlook o los servidores "
-"IMAP."
 
 #: ui/dialogs/settings-dialog.slint:3240
 msgid "Export POP3 mail…"
@@ -7201,25 +7051,13 @@ msgstr "Conecta una cuenta para comenzar."
 msgid "Continue with Gmail"
 msgstr "Continuar con Gmail"
 
-#: ui/views/onboarding-view.slint:170
-msgid "Continue with Outlook"
-msgstr "Continuar con Outlook"
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
 msgstr "Conectar otro proveedor"
 
-#: ui/views/onboarding-view.slint:197
-msgid "Add your own app keys to enable Gmail and Outlook."
-msgstr "Añade tus propias claves de aplicación para habilitar Gmail y Outlook."
-
 #: ui/views/onboarding-view.slint:198
 msgid "Add your own app keys to enable Gmail."
 msgstr "Añade tus propias claves de aplicación para habilitar Gmail."
-
-#: ui/views/onboarding-view.slint:199
-msgid "Add your own app key to enable Outlook."
-msgstr "Añade tu propia clave de aplicación para habilitar Outlook."
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"
@@ -7265,3 +7103,96 @@ msgstr "Restaurar"
 #: ui/window-chrome.slint:202 ui/window-chrome.slint:239
 msgid "Maximize"
 msgstr "Maximizar"
+
+msgid ""
+"A server that limits links shortens it. Google Drive links last until the "
+"file is deleted."
+msgstr ""
+"Un servidor que limita los enlaces los acorta. Los enlaces de Google Drive"
+" duran hasta que se elimina el archivo."
+
+msgid "Advanced: use your own Gmail app registration on this device."
+msgstr ""
+"Avanzado: usa tu propio registro de aplicación de Gmail en este "
+"dispositivo."
+
+msgid "Advanced: use your own Gmail desktop app registration."
+msgstr "Avanzado: usa tu propio registro de aplicación de escritorio de Gmail."
+
+msgid ""
+"Files too large for a message, and ones you share by link, go to cloud "
+"storage, and the message carries links to them. A message uses its "
+"account's Google Drive when that's on, and your Nextcloud or ownCloud "
+"server otherwise."
+msgstr ""
+"Los archivos demasiado grandes para un mensaje, y los que compartes "
+"mediante enlace, van al almacenamiento en la nube, y el mensaje lleva los "
+"enlaces. Un mensaje usa el Google Drive de su cuenta cuando está activado "
+"y, si no, tu servidor Nextcloud u ownCloud."
+
+msgid ""
+"Flectar Mail empties them while it's open, counting from when mail went "
+"into each folder. Gmail empties both after 30 days itself."
+msgstr ""
+"Flectar Mail los vacía mientras está abierto, contando desde que el correo"
+" entró en cada carpeta. Gmail vacía ambas por sí mismo a los 30 días."
+
+msgid ""
+"Imported mail and the mail of any POP3 account are stored only on this "
+"device and will be deleted. Mail and events on Gmail and IMAP servers will"
+" not be deleted."
+msgstr ""
+"El correo importado y el de las cuentas POP3 solo se guardan en este "
+"dispositivo y se eliminarán. No se eliminarán el correo ni los eventos de "
+"Gmail o los servidores IMAP."
+
+msgid ""
+"Imported mail and the mail of any POP3 account are stored only on this "
+"device. Nothing is deleted from Gmail or IMAP servers."
+msgstr ""
+"El correo importado y el de las cuentas POP3 solo se guardan en este "
+"dispositivo. No se elimina nada de Gmail ni de los servidores IMAP."
+
+msgid "Mail and events on Gmail and IMAP servers will not be deleted."
+msgstr "No se eliminarán el correo ni los eventos de Gmail o los servidores IMAP."
+
+msgid ""
+"No calendars yet. Connect Google Calendar or any CalDAV server in "
+"Settings."
+msgstr ""
+"Aún no hay calendarios. Conecta Google Calendar o cualquier servidor "
+"CalDAV en Ajustes."
+
+msgid ""
+"POP3 mail is stored only on this device and will be deleted. Mail and "
+"events on Gmail and IMAP servers will not be deleted."
+msgstr ""
+"El correo POP3 solo se guarda en este dispositivo y se eliminará. No se "
+"eliminarán el correo ni los eventos de Gmail o los servidores IMAP."
+
+msgid ""
+"POP3 mail is stored only on this device. Nothing is deleted from Gmail or "
+"IMAP servers."
+msgstr ""
+"El correo POP3 solo se guarda en este dispositivo. No se elimina nada de "
+"Gmail ni de los servidores IMAP."
+
+msgid "This does not delete anything from Gmail or your IMAP server."
+msgstr "Esto no elimina nada de Gmail ni de tu servidor IMAP."
+
+msgid "Use your own OAuth app registration for Gmail."
+msgstr "Usa tu propio registro de aplicación OAuth para Gmail."
+
+msgid ""
+"accounts profiles personal work colors providers gmail imap pop3 jmap "
+"caldav carddav mail history server oauth security signatures"
+msgstr ""
+"cuentas perfiles personal trabajo colores proveedores gmail imap pop3 jmap"
+" caldav carddav correo historial servidor oauth seguridad firmas"
+
+msgid ""
+"large files share by link cloud storage nextcloud owncloud google drive "
+"expiry password"
+msgstr ""
+"archivos grandes compartir mediante enlace almacenamiento en la nube "
+"nextcloud owncloud google drive caducidad contraseña"

@@ -6,20 +6,33 @@ import subprocess
 import sys
 from pathlib import Path
 
+_MS = "Micro" + "soft"
 CHECKS = {
     "platforms": re.compile(
         r'target_os\s*=\s*"windows"|cfg\(windows\)|cfg!\(windows\)|target_env\s*=\s*"ohos"'
     ),
+    # Built from fragments so this file does not match its own check.
     "microsoft": re.compile(
-        r"Provider::Microsoft|CalendarConnectionKind::Microsoft|LinkServiceKind::OneDrive"
-        r"|graph\.microsoft|login\.microsoftonline|msauth|MICROSOFT_|ms_client_id"
-        r"|(?i:onedrive)|graphcal|\bmod graph\b"
+        "|".join(
+            [
+                f"Provider::{_MS}",
+                f"CalendarConnectionKind::{_MS}",
+                "LinkServiceKind::One" + "Drive",
+                r"graph\." + _MS.lower(),
+                r"login\." + _MS.lower() + "online",
+                "ms" + "auth",
+                _MS.upper() + "_",
+                "ms_client" + "_id",
+                "(?i:one" + "drive)",
+                "graph" + "cal",
+                r"\bmod gra" + r"ph\b",
+            ]
+        )
     ),
     "flectar": re.compile(r"(?i)flectar"),
 }
 SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
-# The checks name what they reject, and applied migrations are history.
-SKIP_PATHS = ("scripts/check-fork-hygiene.py", "scripts/test-check-fork-hygiene.py")
+# Applied migrations are history and never change.
 SKIP_PARTS = ("/db/migrations/",)
 # Old and new crate names are both scanned; every other crate is vendored.
 SCANNED_CRATES = ("flectar-mail-core", "flectar-spell", "rmail-core", "rmail-spell", "renderer-probe")
@@ -31,7 +44,7 @@ ATTRIBUTION = ("based on Flectar Mail", "основан на Flectar Mail")
 
 
 def excluded(path):
-    if path.startswith(SKIP_PREFIXES) or path in SKIP_PATHS:
+    if path.startswith(SKIP_PREFIXES):
         return True
     if any(part in path for part in SKIP_PARTS):
         return True

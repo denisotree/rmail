@@ -78,6 +78,33 @@ const MAX_SELECTIVE_BATCH_BYTES: u64 = 8 * 1024 * 1024;
 /// the sync actor and the on-demand reader that's BODY_POOL_CONNS + 2
 /// connections per account, well under common server caps (Gmail allows 15).
 const BODY_POOL_CONNS: usize = 2;
+const MAX_THROTTLED_BATCH_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Whether `host` is one of Microsoft's IMAP servers, which throttle
+/// concurrent FETCH streams hard and reset the extra connections.
+fn throttled_host(host: &str) -> bool {
+    let host = host.trim().to_ascii_lowercase();
+    host == "outlook.office365.com" || host.ends_with(".outlook.com")
+}
+
+/// Connections for bulk body backfill: one where the server throttles, since
+/// more workers there just die and burn reconnect round-trips.
+fn body_pool_workers(host: &str) -> usize {
+    if throttled_host(host) {
+        1
+    } else {
+        BODY_POOL_CONNS
+    }
+}
+
+/// The ceiling for one selective response from `host`.
+fn selective_batch_limit(host: &str) -> u64 {
+    if throttled_host(host) {
+        MAX_THROTTLED_BATCH_BYTES
+    } else {
+        MAX_SELECTIVE_BATCH_BYTES
+    }
+}
 const HISTORY_CHUNK: u32 = 500;
 const CYCLE_SECS: u64 = 60;
 /// How long the folder list stays current before LIST reads it again, as in
@@ -4512,7 +4539,7 @@ async fn drain_missing_bodies(
         // Fan the queue out to a pool of connections. Each worker owns its own
         // session and pops chunks until the queue is empty or its connection
         // breaks, so a slow chunk never stalls the others.
-        let workers = BODY_POOL_CONNS.min(chunks.len());
+        let workers = body_pool_workers(&config.incoming_host).min(chunks.len());
         let queue = Arc::new(tokio::sync::Mutex::new(chunks));
         let persisted = Arc::new(AtomicU64::new(0));
         // Dropping this set on account removal aborts its workers instead of
@@ -4824,7 +4851,7 @@ async fn fetch_body_chunk(
         }
     }
     for (sections, items) in groups {
-        for batch in selective_fetch_batches(items, MAX_SELECTIVE_BATCH_BYTES) {
+        for batch in selective_fetch_batches(items, selective_batch_limit(&config.incoming_host)) {
             // A priority reader, action, expunge, or UID reset may have changed
             // rows while plans were being discovered. Check again immediately
             // before constructing the UID set.
@@ -5587,6 +5614,41 @@ mod mime_recovery_tests;
 #[cfg(all(test, desktop))]
 #[path = "sync_cycle_tests.rs"]
 mod sync_cycle_tests;
+
+#[cfg(test)]
+mod throttled_host_tests {
+    use super::*;
+
+    #[test]
+    fn microsoft_imap_servers_get_one_connection_and_smaller_batches() {
+        for host in [
+            "outlook.office365.com",
+            "Outlook.Office365.com",
+            "imap-mail.outlook.com",
+            "imap.outlook.com",
+        ] {
+            assert_eq!(body_pool_workers(host), 1, "{host}");
+            assert_eq!(
+                selective_batch_limit(host),
+                MAX_THROTTLED_BATCH_BYTES,
+                "{host}"
+            );
+        }
+        for host in [
+            "imap.example",
+            "imap.gmail.com",
+            "notoutlook.com",
+            "outlook.com.example",
+        ] {
+            assert_eq!(body_pool_workers(host), BODY_POOL_CONNS, "{host}");
+            assert_eq!(
+                selective_batch_limit(host),
+                MAX_SELECTIVE_BATCH_BYTES,
+                "{host}"
+            );
+        }
+    }
+}
 
 #[cfg(test)]
 mod sent_identity_tests {

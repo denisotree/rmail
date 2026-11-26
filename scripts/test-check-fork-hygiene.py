@@ -10,18 +10,18 @@ SCRIPT = REPO / "scripts" / "check-fork-hygiene.py"
 WORK = REPO / ".tmp" / "hygiene"
 
 WIN = "wind" + "ows"
+MS = "Micro" + "soft"
 FILES = {
     "src/a.rs": f'#[cfg(target_os = "{WIN}")]\n',
-    "src/b.rs": "Provider::Microsoft\n",
+    "src/b.rs": f"Provider::{MS}\n",
     "ui/c.slint": '@tr("Flectar Mail")\n',
     "ui/d.slint": '@tr("rmail is based on Flectar Mail. Flectar does not produce or support rmail.")\n',
     "patches/x.patch": f'target_os = "{WIN}"\n',
     "crates/vello/v.rs": f'target_os = "{WIN}"\n',
     "crates/rmail-core/ok.rs": "fn main() {}\n",
     "crates/rmail-core/win.rs": f"cfg!({WIN})\n",
-    "crates/flectar-mail-core/old.rs": "Provider::Microsoft\n",
-    "crates/rmail-core/src/db/migrations/043.sql": "-- OneDrive\n",
-    "scripts/check-fork-hygiene.py": "Provider::Microsoft\n",
+    "crates/flectar-mail-core/old.rs": f"Provider::{MS}\n",
+    "crates/rmail-core/src/db/migrations/043.sql": "-- One" + "Drive\n",
     "src/x.rs": "// based on Flectar Mail\n",
     "ui/e.slint": '@tr("rmail основан на Flectar Mail")\n',
     "crates/flectar-mail-core/src/z.rs": "// Flectar\n",
