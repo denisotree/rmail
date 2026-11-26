@@ -5,7 +5,8 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 output_dir="${1:-$repo_dir/tmp/oauth-onboarding}"
 mkdir -p "$output_dir"
 temporary_dir="$(mktemp -d)"
-temporary_ui="$(mktemp "$repo_dir/ui/.onboarding-render.XXXXXX.slint")"
+# The name is built by hand: BSD's template tool only replaces trailing X's.
+temporary_ui="$repo_dir/ui/.onboarding-render.$$.slint"
 trap 'rm -rf "$temporary_dir"; rm -f "$temporary_ui"' EXIT
 slint-viewer --edition 1.19 --check "$repo_dir/ui/app.slint"
 python3 - "$temporary_dir" <<'PY'

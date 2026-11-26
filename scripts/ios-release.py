@@ -31,7 +31,7 @@ SOURCE_NAME = "rmail-altstore-source.json"
 # Info.plist keys that make iOS ask the user for a permission. AltStore and
 # SideStore refuse apps that ask for one their source does not list.
 PRIVACY_KEY = re.compile(r"NS\w+UsageDescription")
-# The middle of the app icon's gradient.
+# The app icon's tile colour.
 TINT_COLOR = "#F26A1B"
 ICON = "platform/ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
 SCREENSHOTS = {

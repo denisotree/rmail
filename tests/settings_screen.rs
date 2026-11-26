@@ -303,6 +303,16 @@ fn about_credits_icon_author() {
     );
     assert!(credit.is_visible());
     assert_eq!(credit.accessible_role(), AccessibleRole::Button);
+
+    // Activating the line opens the licence, and only that.
+    let opened = Rc::new(RefCell::new(Vec::<String>::new()));
+    let log = opened.clone();
+    app.on_open_email_link(move |url| log.borrow_mut().push(url.to_string()));
+    credit.accessible_action(&AccessibilityAction::Default);
+    assert_eq!(
+        *opened.borrow(),
+        ["https://creativecommons.org/licenses/by/3.0/"]
+    );
     app.hide().unwrap();
 }
 

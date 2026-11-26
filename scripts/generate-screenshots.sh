@@ -40,7 +40,11 @@ sed \
   "$pdf_preview_light" > "$pdf_preview_dark"
 
 favicon_dir="$temporary_dir/favicons"
-mapfile -t sender_addresses < <(
+# A read loop rather than mapfile, which macOS's /bin/bash 3.2 does not have.
+sender_addresses=()
+while IFS= read -r sender_address; do
+  sender_addresses+=("$sender_address")
+done < <(
   jq -r '[.selected_address, (.emails[].address), (.thread_messages[]? | select(.outgoing | not) | .address)] | unique[]' "$fixture"
 )
 cargo run --quiet --example generate-screenshot-favicons -- \
@@ -110,7 +114,8 @@ render() {
   local data_file="$temporary_dir/$output_name.json"
   local email_tiles
   [[ "$theme" != "dark" ]] || style="fluent-dark"
-  temporary_ui="$(mktemp "$repo_dir/ui/.screenshot-app.XXXXXX.slint")"
+  # The name is built by hand: BSD's template tool only replaces trailing X's.
+  temporary_ui="$repo_dir/ui/.screenshot-app.$$.slint"
   prepare_data "$@"
 
   # Compile the body images into the preview. Runtime image properties can

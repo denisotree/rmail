@@ -21,6 +21,7 @@ also checks that the Android manifest and the iOS project declare every icon.
 """
 
 import argparse
+import json
 from functools import cache
 from itertools import accumulate, chain
 import math
@@ -430,13 +431,36 @@ def check_declarations():
         raise ValueError(f"project.yml must list the alternate icons as \"{' '.join(expected)}\"")
 
 
+def unexpected_files(known):
+    """Files in the directories this script owns that it does not make: the
+    variants, the iconset, the launcher drawables and mipmaps, and the iOS icon
+    sets. `known` lists the files it makes."""
+    known = set(known) | {IOS_ASSETS / "AppIcon.appiconset/Contents.json"}
+    owned = [VARIANTS_DIR.glob("*"), MACOS_ICONSET.glob("*"),
+             (ANDROID_RES / "drawable").glob("ic_launcher*"), ANDROID_RES.glob("mipmap-*/*"),
+             IOS_ASSETS.glob("AppIcon*.appiconset/*")]
+    return sorted({path for found in owned for path in found} - known)
+
+
 def check_unexpected(known):
-    for directory in (VARIANTS_DIR, MACOS_ICONSET):
-        unexpected = {path.name for path in directory.glob("*")} - {
-            path.name for path in known if path.parent == directory}
-        if unexpected:
-            raise ValueError(f"Unexpected files in {directory.relative_to(PROJECT)}: "
-                             + ", ".join(sorted(unexpected)))
+    unexpected = unexpected_files(known)
+    if unexpected:
+        raise ValueError("Unexpected icon files: " + ", ".join(
+            str(path.relative_to(PROJECT)) for path in unexpected))
+
+
+def check_ios_master():
+    """The master icon set's Contents.json lists the files IOS_MASTER_FILES makes,
+    each at the pixel size its point size and scale give."""
+    contents = json.loads((IOS_ASSETS / "AppIcon.appiconset/Contents.json").read_text(encoding="utf-8"))
+    listed = {}
+    for image in contents["images"]:
+        points = float(image["size"].split("x")[0])
+        listed[image["filename"]] = round(points * int(image["scale"].rstrip("x")))
+    if listed != IOS_MASTER_FILES:
+        differing = sorted(name for name in listed.keys() | IOS_MASTER_FILES.keys()
+                           if listed.get(name) != IOS_MASTER_FILES.get(name))
+        raise ValueError("AppIcon.appiconset/Contents.json and IOS_MASTER_FILES differ: " + ", ".join(differing))
 
 
 def main(argv=None):
@@ -472,6 +496,7 @@ def main(argv=None):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
         check_declarations()
+        check_ios_master()
         if stale:
             raise ValueError("Stale or missing icon files: " + ", ".join(
                 str(path.relative_to(PROJECT)) for path in stale))
