@@ -119,7 +119,11 @@ fn needs_new_button(window_shown: Option<bool>, other_button_shown: bool) -> boo
 }
 
 /// Watch the item again if the button that is watched is no longer the
-/// item's: it is checked each time the tray is drawn.
+/// item's, as it is each time the tray is drawn. When the button's window is
+/// gone, so is the item, and the watch looks for a new one. When the window is
+/// only hidden, as a live item's is in the menu bar's overflow or behind the
+/// notch, the watch stays, unless another button is shown: that is the item's
+/// now.
 pub(super) fn recheck_item() {
     let Some(main_thread) = MainThreadMarker::new() else {
         return;
@@ -141,9 +145,10 @@ pub(super) fn recheck_item() {
     if window_shown == Some(true) {
         return;
     }
+    // With no window the item is gone, and there is no need to look.
     // The watch keeps the button alive, so its address is not another's.
-    let other_button_shown =
-        visible_button(main_thread).is_some_and(|button| !std::ptr::eq(&*button, watched));
+    let other_button_shown = window_shown.is_some()
+        && visible_button(main_thread).is_some_and(|button| !std::ptr::eq(&*button, watched));
     if needs_new_button(window_shown, other_button_shown) {
         forget_item();
         watch_item();
