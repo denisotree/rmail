@@ -18,6 +18,34 @@ use std::{cell::RefCell, ops::ControlFlow, rc::Rc};
 slint::slint! {
     #[edition = "1.19"]
     import { SettingsDialog } from "../ui/dialogs/settings-dialog.slint";
+    import { OnboardingView } from "../ui/views/onboarding-view.slint";
+
+    export component GoogleOnboardingHarness inherits Window {
+        preferred-width: 1000px;
+        preferred-height: 900px;
+        in-out property <bool> google;
+
+        OnboardingView {
+            width: parent.width;
+            height: parent.height;
+            startup-ready: true;
+            google-available: root.google;
+        }
+    }
+
+    export component GoogleSettingsHarness inherits Window {
+        preferred-width: 1320px;
+        preferred-height: 800px;
+        in-out property <bool> google;
+
+        SettingsDialog {
+            width: parent.width;
+            height: parent.height;
+            settings_tab: "Accounts";
+            account_form_open: false;
+            google_oauth_available: root.google;
+        }
+    }
 
     export component AccountFormHarness inherits Window {
         preferred-width: 1320px;
@@ -303,4 +331,58 @@ fn an_account_that_only_receives_needs_no_smtp_server() {
     assert!(!shows_label(ui.window(), "SMTP sign-in"));
     press(ui.window(), "Connect account");
     assert_eq!(submitted.borrow().len(), 1);
+}
+
+const GOOGLE_BUTTON: &str = "Sign in with Google";
+const NO_GOOGLE_HINT_ONBOARDING: &str = "This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.";
+const NO_GOOGLE_HINT_SETTINGS: &str = "This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.";
+const UNVERIFIED_NOTE: &str =
+    "Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.";
+
+/// Whether the shown Google button is enabled.
+fn google_enabled(window: &slint::Window) -> bool {
+    shown(window, AccessibleStringProperty::Label, GOOGLE_BUTTON)
+        .accessible_string_property(AccessibleStringProperty::Enabled)
+        .as_deref()
+        != Some("false")
+}
+
+/// The Google button is only on when the build has keys; without them a
+/// sentence says what to do instead, with them one warns about Google's
+/// "not verified" screen.
+fn assert_google_follows(window: &slint::Window, hint: &str, set_available: impl Fn(bool)) {
+    set_available(false);
+    slint::platform::update_timers_and_animations();
+    assert!(!google_enabled(window));
+    assert!(shows_label(window, hint));
+    assert!(!shows_label(window, UNVERIFIED_NOTE));
+
+    set_available(true);
+    slint::platform::update_timers_and_animations();
+    assert!(google_enabled(window));
+    assert!(shows_label(window, UNVERIFIED_NOTE));
+    assert!(!shows_label(window, hint));
+}
+
+#[test]
+fn google_button_follows_availability() {
+    slint::platform::set_platform(Box::new(Headless)).unwrap();
+    let onboarding = GoogleOnboardingHarness::new().unwrap();
+    onboarding
+        .window()
+        .set_size(slint::PhysicalSize::new(1000, 900));
+    onboarding.show().unwrap();
+    assert_google_follows(onboarding.window(), NO_GOOGLE_HINT_ONBOARDING, |on| {
+        onboarding.set_google(on)
+    });
+    onboarding.hide().unwrap();
+
+    let settings = GoogleSettingsHarness::new().unwrap();
+    settings
+        .window()
+        .set_size(slint::PhysicalSize::new(1320, 800));
+    settings.show().unwrap();
+    assert_google_follows(settings.window(), NO_GOOGLE_HINT_SETTINGS, |on| {
+        settings.set_google(on)
+    });
 }

@@ -12,18 +12,22 @@ a distribution's package, don't ask.
 
 ## Signing in to Gmail
 
-Gmail sign-in needs a Google OAuth registration. Builds that bundle one sign
-in to Gmail directly. Until Google's verification of that registration is
-complete, earlier GitHub prereleases are intended for testers using their own
-OAuth registrations or IMAP, POP3, or JMAP accounts.
+Gmail sign-in needs a Google OAuth registration. Builds that bundle one offer
+**Sign in with Google**. Google has not verified rmail, so it first warns
+"Google hasn't verified this app": choose **Advanced**, then **Go to rmail**.
+Until Google's verification of that registration is complete, earlier GitHub
+prereleases are intended for testers using their own OAuth registrations or
+IMAP, POP3, or JMAP accounts.
 
-Builds without OAuth app keys keep Gmail sign-in disabled. Use the
+Builds without OAuth app keys keep **Sign in with Google** off. Connect Gmail
+with an app password through **Connect another provider**, or use the
 **Sign-in settings** cog on the welcome screen to save your own Google app
-registration, or connect an IMAP, POP3, or JMAP account. Custom
-keys are shared with Settings and take precedence over bundled keys; clearing a
-custom client ID restores the defaults when available. A Google app needs the Gmail API
-turned on in its Google Cloud project, and the Google Drive API as well for
-sending large files from Google Drive.
+registration. Custom keys are shared with Settings and take precedence over
+bundled keys; clearing a custom client ID restores the defaults when
+available. A Google app needs the Gmail API turned on in its Google Cloud
+project, and the Google Drive API as well for sending large files from Google
+Drive. [Setting up Google sign-in](google-oauth-setup.md) walks through
+creating the project and building with your keys.
 
 ## macOS
 

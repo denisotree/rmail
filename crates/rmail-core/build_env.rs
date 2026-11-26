@@ -1,0 +1,48 @@
+//! The workspace `.env` file, read by `build.rs`. A separate file so that
+//! `tests/env_file.rs` can compile the same code: Cargo never runs tests
+//! inside a build script.
+
+use std::collections::HashMap;
+
+pub const DESKTOP_OAUTH_ENV: [&str; 2] = [
+    "RMAIL_GOOGLE_DESKTOP_CLIENT_ID",
+    "RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET",
+];
+
+/// The desktop OAuth keys in `contents`, as `KEY=value` or
+/// `export KEY=value`, with optional single or double quotes. Other keys,
+/// comments, blank lines and empty values are skipped.
+pub fn parse_env(contents: &str) -> HashMap<String, String> {
+    contents
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                return None;
+            }
+            let line = line.strip_prefix("export ").unwrap_or(line);
+            let (key, value) = line.split_once('=')?;
+            let key = key.trim();
+            if !DESKTOP_OAUTH_ENV.contains(&key) {
+                return None;
+            }
+            let value = value.trim();
+            let value = if value.len() >= 2
+                && ((value.starts_with('"') && value.ends_with('"'))
+                    || (value.starts_with('\'') && value.ends_with('\'')))
+            {
+                &value[1..value.len() - 1]
+            } else {
+                value
+            };
+            (!value.is_empty()).then(|| (key.to_owned(), value.to_owned()))
+        })
+        .collect()
+}
+
+/// The value for `key`: the real environment variable when it is not blank,
+/// else the `.env` file's.
+pub fn pick(key: &str, real: Option<String>, file: &HashMap<String, String>) -> Option<String> {
+    real.filter(|value| !value.trim().is_empty())
+        .or_else(|| file.get(key).cloned())
+}

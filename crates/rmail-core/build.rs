@@ -1,11 +1,8 @@
 use cfg_aliases::cfg_aliases;
-use std::collections::HashMap;
 use std::path::PathBuf;
 
-const DESKTOP_OAUTH_ENV: [&str; 2] = [
-    "RMAIL_GOOGLE_DESKTOP_CLIENT_ID",
-    "RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET",
-];
+mod build_env;
+use build_env::{DESKTOP_OAUTH_ENV, parse_env, pick};
 
 /// Mobile OAuth registrations are client types of one platform, so each
 /// platform bundles its own: the name the core reads, and the build
@@ -64,11 +61,7 @@ fn main() {
 
     for key in DESKTOP_OAUTH_ENV {
         println!("cargo:rerun-if-env-changed={key}");
-        let value = std::env::var(key)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .or_else(|| file_values.get(key).cloned());
-        if let Some(value) = value {
+        if let Some(value) = pick(key, std::env::var(key).ok(), &file_values) {
             // Make the selected value available to option_env! in the core so
             // packaged binaries retain their desktop OAuth registration.
             println!("cargo:rustc-env={key}={value}");
@@ -97,55 +90,9 @@ fn main() {
     }
 }
 
-fn parse_env(contents: &str) -> HashMap<String, String> {
-    contents
-        .lines()
-        .filter_map(|line| {
-            let line = line.trim();
-            if line.is_empty() || line.starts_with('#') {
-                return None;
-            }
-            let line = line.strip_prefix("export ").unwrap_or(line);
-            let (key, value) = line.split_once('=')?;
-            let key = key.trim();
-            if !DESKTOP_OAUTH_ENV.contains(&key) {
-                return None;
-            }
-            let value = value.trim();
-            let value = if value.len() >= 2
-                && ((value.starts_with('"') && value.ends_with('"'))
-                    || (value.starts_with('\'') && value.ends_with('\'')))
-            {
-                &value[1..value.len() - 1]
-            } else {
-                value
-            };
-            (!value.is_empty()).then(|| (key.to_owned(), value.to_owned()))
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn env_parser_only_accepts_supported_non_empty_values() {
-        let values = parse_env(
-            r#"
-                # comment
-                export RMAIL_GOOGLE_DESKTOP_CLIENT_ID="google-id"
-                RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET='google-secret'
-                UNRELATED=value
-            "#,
-        );
-        assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_ID"], "google-id");
-        assert_eq!(
-            values["RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET"],
-            "google-secret"
-        );
-        assert!(!values.contains_key("UNRELATED"));
-    }
 
     #[test]
     fn mobile_builds_bundle_their_own_platform_registrations() {

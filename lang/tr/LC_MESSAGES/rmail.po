@@ -4713,10 +4713,6 @@ msgstr "Profili düzenle"
 msgid "Delete profile"
 msgstr "Profili sil"
 
-#: ui/dialogs/settings-dialog.slint:1881 ui/dialogs/settings-dialog.slint:1927
-msgid "Add Gmail"
-msgstr "Gmail ekle"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr "E-posta hesabı ekle"
@@ -6529,17 +6525,9 @@ msgstr "Klasörleri kapat"
 msgid "Connect an account to get started."
 msgstr "Başlamak için bir hesap bağlayın."
 
-#: ui/views/onboarding-view.slint:158
-msgid "Continue with Gmail"
-msgstr "Gmail ile devam et"
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
 msgstr "Başka bir sağlayıcı bağla"
-
-#: ui/views/onboarding-view.slint:198
-msgid "Add your own app keys to enable Gmail."
-msgstr "Gmail'i etkinleştirmek için kendi uygulama anahtarlarınızı ekleyin."
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"

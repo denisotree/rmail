@@ -4865,10 +4865,6 @@ msgstr "Editar perfil"
 msgid "Delete profile"
 msgstr "Eliminar perfil"
 
-#: ui/dialogs/settings-dialog.slint:1881 ui/dialogs/settings-dialog.slint:1927
-msgid "Add Gmail"
-msgstr "Añadir Gmail"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr "Añadir cuenta de correo"
@@ -6711,17 +6707,25 @@ msgstr "Cerrar carpetas"
 msgid "Connect an account to get started."
 msgstr "Conecta una cuenta para comenzar."
 
-#: ui/views/onboarding-view.slint:158
-msgid "Continue with Gmail"
-msgstr "Continuar con Gmail"
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
 msgstr "Conectar otro proveedor"
 
-#: ui/views/onboarding-view.slint:198
-msgid "Add your own app keys to enable Gmail."
-msgstr "Añade tus propias claves de aplicación para habilitar Gmail."
+#: ui/views/onboarding-view.slint
+msgid "Sign in with Google"
+msgstr "Iniciar sesión con Google"
+
+#: ui/views/onboarding-view.slint
+msgid "Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail."
+msgstr "Es posible que Google diga que no ha verificado rmail. Elige Configuración avanzada y luego Ir a rmail."
+
+#: ui/views/onboarding-view.slint
+msgid "This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings."
+msgstr "Esta versión no incluye el inicio de sesión con Google. Usa una contraseña de aplicación con Conectar otro proveedor, o añade tus propias claves de aplicación en Ajustes de inicio de sesión."
+
+#: ui/views/onboarding-view.slint
+msgid "This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings."
+msgstr "Esta versión no incluye el inicio de sesión con Google. Usa una contraseña de aplicación con Añadir cuenta de correo, o añade tus propias claves de aplicación en Ajustes de inicio de sesión."
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"

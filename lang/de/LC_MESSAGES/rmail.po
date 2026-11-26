@@ -4611,10 +4611,6 @@ msgstr ""
 msgid "Delete profile"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:1881 ui/dialogs/settings-dialog.slint:1927
-msgid "Add Gmail"
-msgstr ""
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr ""
@@ -6396,16 +6392,8 @@ msgstr ""
 msgid "Connect an account to get started."
 msgstr ""
 
-#: ui/views/onboarding-view.slint:158
-msgid "Continue with Gmail"
-msgstr ""
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
-msgstr ""
-
-#: ui/views/onboarding-view.slint:198
-msgid "Add your own app keys to enable Gmail."
 msgstr ""
 
 #: ui/views/onboarding-view.slint:215

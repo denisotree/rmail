@@ -4616,10 +4616,6 @@ msgstr "编辑分组"
 msgid "Delete profile"
 msgstr "删除分组"
 
-#: ui/dialogs/settings-dialog.slint:1881 ui/dialogs/settings-dialog.slint:1927
-msgid "Add Gmail"
-msgstr "添加 Gmail"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 msgid "Add mail account"
 msgstr "添加邮件账户"
@@ -6397,17 +6393,9 @@ msgstr "关闭文件夹"
 msgid "Connect an account to get started."
 msgstr "连接账户即可开始使用。"
 
-#: ui/views/onboarding-view.slint:158
-msgid "Continue with Gmail"
-msgstr "使用 Gmail 继续"
-
 #: ui/views/onboarding-view.slint:182
 msgid "Connect another provider"
 msgstr "连接其他服务商"
-
-#: ui/views/onboarding-view.slint:198
-msgid "Add your own app keys to enable Gmail."
-msgstr "添加您自己的应用密钥以启用 Gmail。"
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"

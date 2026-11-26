@@ -169,10 +169,9 @@ export component OnboardingView inherits Rectangle {
                 }
                 Rectangle { height: 16px; }
                 ProviderButton {
-                    text: @tr("Continue with Gmail");
+                    text: @tr("Sign in with Google");
                     icon: @image-url("../icons/brand/gmail.svg");
                     enabled: !root.account-setup-in-progress && !root.oauth-in-progress && !root.oauth-settings-saving && root.google-available;
-                    tooltip-text: root.google-available ? "" : @tr("Add app keys in Sign-in settings to enable this provider.");
                     foreground: root.body-text;
                     muted: root.muted-text;
                     surface: root.surface;
@@ -194,15 +193,15 @@ export component OnboardingView inherits Rectangle {
                     button-border: root.ui-border;
                     clicked => { root.open-new-mail-account(); }
                 }
-                if !root.google-available : Text {
-                    text: @tr("For Gmail with an app password, use Connect another provider.");
+                if root.google-available : Text {
+                    text: @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.");
                     color: root.muted-text;
                     font-size: TypeScale.caption;
                     horizontal-alignment: center;
                     wrap: word-wrap; height: self.preferred-height;
                 }
                 if !root.google-available : Text {
-                    text: @tr("Add your own app keys to enable Gmail.");
+                    text: @tr("This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.");
                     color: root.muted-text;
                     font-size: TypeScale.caption;
                     horizontal-alignment: center;

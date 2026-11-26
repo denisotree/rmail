@@ -5489,11 +5489,6 @@ msgstr "Modifier le profil"
 msgid "Delete profile"
 msgstr "Supprimer le profil"
 
-#: ui/dialogs/settings-dialog.slint:1881 ui/dialogs/settings-dialog.slint:1927
-#, fuzzy
-msgid "Add Gmail"
-msgstr "Ajouter Gmail"
-
 #: ui/dialogs/settings-dialog.slint:1907 ui/dialogs/settings-dialog.slint:1929
 #, fuzzy
 msgid "Add mail account"
@@ -7684,20 +7679,10 @@ msgstr "Fermer le panneau des dossiers"
 msgid "Connect an account to get started."
 msgstr "Connectez un compte pour commencer."
 
-#: ui/views/onboarding-view.slint:158
-#, fuzzy
-msgid "Continue with Gmail"
-msgstr "Continuer avec Gmail"
-
 #: ui/views/onboarding-view.slint:182
 #, fuzzy
 msgid "Connect another provider"
 msgstr "Connecter un autre fournisseur"
-
-#: ui/views/onboarding-view.slint:198
-#, fuzzy
-msgid "Add your own app keys to enable Gmail."
-msgstr "Ajoutez vos propres clés d’application pour activer Gmail."
 
 #: ui/views/onboarding-view.slint:215
 msgid "Moving from Thunderbird, K-9 Mail, or another device?"
