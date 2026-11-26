@@ -14,7 +14,7 @@ const HTML_PATH: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/resources/screenshots/demo-email.html"
 );
-const PRESETS: [&str; 4] = ["default", "teal", "green", "purple"];
+const PRESETS: [&str; 5] = ["everforest", "default", "teal", "green", "purple"];
 const THEMES: [&str; 2] = ["light", "dark"];
 const SCALE: f32 = 2.0;
 const WIDTH: u32 = 1320;

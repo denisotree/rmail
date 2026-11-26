@@ -58,7 +58,7 @@ prepare_data() {
   local height="$3"
   local theme="$4"
   local workspace_layout="${5:-default}"
-  local theme_preset="${6:-default}"
+  local theme_preset="${6:-everforest}"
   local active_view="${7:-mail}"
   local show_threads="${8:-false}"
   local show_account_markers="${9:-false}"
@@ -111,7 +111,7 @@ render() {
   local width="$2"
   local height="$3"
   local theme="$4"
-  local theme_preset="${6:-default}"
+  local theme_preset="${6:-everforest}"
   local style="fluent"
   local data_file="$temporary_dir/$output_name.json"
   local email_tiles
@@ -163,12 +163,12 @@ render_selected() {
 
 render_selected desktop-light 1320 800 light
 render_selected desktop-dark 1320 800 dark
-render_selected desktop-profiles-light 1320 800 light default default mail false true
-render_selected desktop-profiles-dark 1320 800 dark default default mail false true
-render_selected desktop-thread-light 1320 800 light default default mail true
-render_selected desktop-thread-dark 1320 800 dark default default mail true
-render_selected desktop-tabs-light 1320 800 light default default mail false false "" week showcase
-render_selected desktop-tabs-dark 1320 800 dark default default mail false false "" week showcase
+render_selected desktop-profiles-light 1320 800 light default everforest mail false true
+render_selected desktop-profiles-dark 1320 800 dark default everforest mail false true
+render_selected desktop-thread-light 1320 800 light default everforest mail true
+render_selected desktop-thread-dark 1320 800 dark default everforest mail true
+render_selected desktop-tabs-light 1320 800 light default everforest mail false false "" week showcase
+render_selected desktop-tabs-dark 1320 800 dark default everforest mail false false "" week showcase
 render_selected desktop-minimal-light 1320 800 light minimal
 render_selected desktop-minimal-dark 1320 800 dark minimal
 render_selected desktop-teal-light 1320 800 light default teal
@@ -177,23 +177,23 @@ render_selected desktop-purple-light 1320 800 light default purple
 render_selected desktop-teal-dark 1320 800 dark default teal
 render_selected desktop-green-dark 1320 800 dark default green
 render_selected desktop-purple-dark 1320 800 dark default purple
-render_selected desktop-calendar-light 1320 800 light default default calendar
-render_selected desktop-calendar-dark 1320 800 dark default default calendar
-render_selected desktop-contacts-light 1320 800 light default default contacts
-render_selected desktop-contacts-dark 1320 800 dark default default contacts
-render_selected desktop-files-light 1320 800 light default default files
-render_selected desktop-files-dark 1320 800 dark default default files
-render_selected desktop-storage-light 1320 800 light default default mail false false Data
-render_selected desktop-storage-dark 1320 800 dark default default mail false false Data
+render_selected desktop-calendar-light 1320 800 light default everforest calendar
+render_selected desktop-calendar-dark 1320 800 dark default everforest calendar
+render_selected desktop-contacts-light 1320 800 light default everforest contacts
+render_selected desktop-contacts-dark 1320 800 dark default everforest contacts
+render_selected desktop-files-light 1320 800 light default everforest files
+render_selected desktop-files-dark 1320 800 dark default everforest files
+render_selected desktop-storage-light 1320 800 light default everforest mail false false Data
+render_selected desktop-storage-dark 1320 800 dark default everforest mail false false Data
 render_selected mobile-light 390 844 light
 render_selected mobile-dark 390 844 dark
 
-render_selected desktop-agenda-light 1320 800 light default default calendar false false "" agenda
-render_selected desktop-agenda-dark 1320 800 dark default default calendar false false "" agenda
-render_selected tablet-agenda-light 768 1024 light default default calendar false false "" agenda
-render_selected tablet-agenda-dark 768 1024 dark default default calendar false false "" agenda
-render_selected mobile-agenda-light 390 844 light default default calendar false false "" agenda
-render_selected mobile-agenda-dark 390 844 dark default default calendar false false "" agenda
+render_selected desktop-agenda-light 1320 800 light default everforest calendar false false "" agenda
+render_selected desktop-agenda-dark 1320 800 dark default everforest calendar false false "" agenda
+render_selected tablet-agenda-light 768 1024 light default everforest calendar false false "" agenda
+render_selected tablet-agenda-dark 768 1024 dark default everforest calendar false false "" agenda
+render_selected mobile-agenda-light 390 844 light default everforest calendar false false "" agenda
+render_selected mobile-agenda-dark 390 844 dark default everforest calendar false false "" agenda
 
 if (( ${#macos_screenshots[@]} > 0 )); then
   cargo run --quiet --example paint-screenshot-traffic-lights -- "${macos_screenshots[@]}"

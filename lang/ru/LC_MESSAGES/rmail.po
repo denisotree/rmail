@@ -3250,7 +3250,15 @@ msgstr "Палитра"
 msgid "Default"
 msgstr "По умолчанию"
 
-#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:634
+#: ui/components/theme-editor.slint:621 ui/components/theme-editor.slint:634
+msgid "Everforest"
+msgstr "Everforest"
+
+#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:635
+msgid "Classic"
+msgstr "Классическая"
+
+#: ui/components/theme-editor.slint:623 ui/components/theme-editor.slint:640
 msgid "Teal"
 msgstr "Бирюзовая"
 

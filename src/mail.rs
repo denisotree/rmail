@@ -2118,8 +2118,8 @@ impl CoreMailSource {
     pub async fn set_theme_preset(&self, preset: &str) -> Result<(), String> {
         let mut settings = self.load_settings().await?;
         settings.theme_preset = match preset {
-            "teal" | "green" | "purple" | "custom" => preset,
-            _ => "default",
+            "default" | "teal" | "green" | "purple" | "custom" => preset,
+            _ => "everforest",
         }
         .to_owned();
         self.core

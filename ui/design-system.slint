@@ -115,8 +115,9 @@ export global SettingsIconPalette {
 export global AppTheme {
     // Color scheme and palette are separate preferences. This lets every
     // preset follow the OS while a custom palette keeps independent light and
-    // dark values. The default branch below is the original palette.
-    in-out property <string> preset: "default";
+    // dark values. "default" is the original palette, shown to users as
+    // Classic; "everforest" is the palette new installs start with.
+    in-out property <string> preset: "everforest";
     in-out property <color> custom-light-primary: #0969da;
     in-out property <color> custom-light-page-bg: #f2f2f0;
     in-out property <color> custom-light-surface: #ffffff;
@@ -142,37 +143,48 @@ export global AppTheme {
     // component never expands the persisted theme schema.
     out property <color> light-primary: preset == "default" ? #0969da
         : preset == "teal" ? #006b7a : preset == "green" ? #2f6f44
-        : preset == "purple" ? #78418a : custom-light-primary;
+        : preset == "purple" ? #78418a : preset == "everforest" ? #8da101 : custom-light-primary;
     out property <color> dark-primary: preset == "default" ? #0969da
         : preset == "teal" ? #006b7a : preset == "green" ? #2f6f44
-        : preset == "purple" ? #78418a : custom-dark-primary;
+        : preset == "purple" ? #78418a : preset == "everforest" ? #a7c080 : custom-dark-primary;
     private property <color> themed-primary: dark ? dark-primary : light-primary;
     private property <color> themed-page-bg: preset == "teal" ? (dark ? #0b1519 : #edf5f7)
         : preset == "green" ? (dark ? #101711 : #f1f5ef)
         : preset == "purple" ? (dark ? #171119 : #f6f1f7)
+        : preset == "everforest" ? (dark ? #232a2e : #efebd4)
         : dark ? custom-dark-page-bg : custom-light-page-bg;
     // Both schemes are exposed for message appearance independent of the UI.
     out property <color> light-surface: preset == "default" ? #ffffff
         : preset == "teal" ? #fbfefe : preset == "green" ? #fcfdfb
-        : preset == "purple" ? #fdfbfe : custom-light-surface;
+        : preset == "purple" ? #fdfbfe : preset == "everforest" ? #fdf6e3 : custom-light-surface;
     out property <color> dark-surface: preset == "default" ? #18191a
         : preset == "teal" ? #122026 : preset == "green" ? #182019
-        : preset == "purple" ? #201722 : custom-dark-surface;
+        : preset == "purple" ? #201722 : preset == "everforest" ? #2d353b : custom-dark-surface;
     out property <color> light-text: preset == "default" ? #202120
         : preset == "teal" ? #173039 : preset == "green" ? #213026
-        : preset == "purple" ? #332537 : custom-light-text;
+        : preset == "purple" ? #332537 : preset == "everforest" ? #5c6a72 : custom-light-text;
     out property <color> dark-text: preset == "default" ? #f3f3f2
         : preset == "teal" ? #e5f0f2 : preset == "green" ? #e9f0e6
-        : preset == "purple" ? #f1e8f3 : custom-dark-text;
+        : preset == "purple" ? #f1e8f3 : preset == "everforest" ? #d3c6aa : custom-dark-text;
     private property <color> themed-surface: dark ? dark-surface : light-surface;
     private property <color> themed-text: dark ? dark-text : light-text;
     private property <color> themed-border: preset == "teal" ? (dark ? #294047 : #c8dadd)
         : preset == "green" ? (dark ? #344039 : #ccd8c8)
         : preset == "purple" ? (dark ? #46354a : #dfd0e2)
+        : preset == "everforest" ? (dark ? #4f585e : #e0dcc7)
         : dark ? custom-dark-border : custom-light-border;
+    // Everforest's light foreground, #5c6a72, is only 4.7:1 on its canvas,
+    // so the tokens derived from it by fading toward the canvas (body,
+    // secondary, muted, faint, placeholder) would fall below 4.5:1. They fade
+    // from this darker ink instead; the foundation text colour, which message
+    // bodies use, stays the palette's own.
+    private property <color> themed-ink: preset == "everforest" && !dark ? #3d484d : themed-text;
+    // Links and focus rings on the light Everforest surface: its green,
+    // #8da101, is only 2.7:1 there, so they use it darkened (5.6:1).
+    out property <color> light-link: preset == "everforest" ? light-primary.mix(black, 0.65) : light-primary;
     private property <color> themed-accent: dark
         ? themed-primary.mix(white, 0.62)
-        : themed-primary;
+        : light-link;
 
     out property <color> page-bg: preset == "default" ? (dark ? #111213 : #f2f2f0) : themed-page-bg;
     out property <color> surface: preset == "default" ? (dark ? #18191a : #ffffff) : themed-surface;
@@ -215,22 +227,22 @@ export global AppTheme {
         : themed-border.mix(themed-text, dark ? 0.76 : 0.88);
     out property <color> input-border: preset == "default" ? (dark ? #383a3b : #cccdca)
         : themed-border.mix(themed-text, dark ? 0.80 : 0.86);
-    out property <color> title: preset == "default" ? (dark ? #f3f3f2 : #202120) : themed-text;
+    out property <color> title: preset == "default" ? (dark ? #f3f3f2 : #202120) : themed-ink;
     out property <color> heading: preset == "default" ? (dark ? #e4e4e2 : #30312f)
-        : themed-text.mix(themed-page-bg, 0.94);
+        : themed-ink.mix(themed-page-bg, 0.94);
     out property <color> body: preset == "default" ? (dark ? #c5c6c3 : #4b4c49)
-        : themed-text.mix(themed-page-bg, 0.88);
+        : themed-ink.mix(themed-page-bg, 0.88);
     out property <color> secondary: preset == "default" ? (dark ? #a0a19e : #72736f)
-        : themed-text.mix(themed-page-bg, 0.80);
+        : themed-ink.mix(themed-page-bg, 0.80);
     out property <color> muted: preset == "default" ? (dark ? #80817e : #888985)
-        : themed-text.mix(themed-page-bg, 0.72);
+        : themed-ink.mix(themed-page-bg, 0.72);
     out property <color> faint: preset == "default" ? (dark ? #737471 : #949591)
-        : themed-text.mix(themed-page-bg, 0.68);
+        : themed-ink.mix(themed-page-bg, 0.68);
     out property <color> disabled-bg: preset == "default" ? (dark ? #202122 : #ededeb)
         : themed-surface.mix(themed-text, dark ? 0.92 : 0.94);
     out property <color> input-bg: preset == "default" ? (dark ? #1c1d1e : #ffffff) : themed-surface;
     out property <color> placeholder: preset == "default" ? (dark ? #747572 : #90918d)
-        : themed-text.mix(themed-surface, 0.68);
+        : themed-ink.mix(themed-surface, 0.68);
     out property <color> destructive: #b73731;
     out property <color> destructive-hover: #c8443d;
     out property <color> destructive-pressed: #922d28;

@@ -4544,8 +4544,8 @@ msgid "Yellow"
 msgstr ""
 
 #: ui/components/composer-actions.slint:25
-#: ui/components/composer-actions.slint:25 ui/components/theme-editor.slint:639
-#: ui/components/composer-actions.slint:25 ui/components/theme-editor.slint:639
+#: ui/components/composer-actions.slint:25 ui/components/theme-editor.slint:641
+#: ui/components/composer-actions.slint:25 ui/components/theme-editor.slint:641
 msgid "Green"
 msgstr ""
 
@@ -4559,8 +4559,8 @@ msgid "Blue"
 msgstr ""
 
 #: ui/components/composer-actions.slint:28
-#: ui/components/composer-actions.slint:28 ui/components/theme-editor.slint:640
-#: ui/components/composer-actions.slint:28 ui/components/theme-editor.slint:640
+#: ui/components/composer-actions.slint:28 ui/components/theme-editor.slint:646
+#: ui/components/composer-actions.slint:28 ui/components/theme-editor.slint:646
 msgid "Purple"
 msgstr ""
 
@@ -6656,17 +6656,20 @@ msgstr ""
 msgid "Palette"
 msgstr ""
 
-#: ui/components/theme-editor.slint:621 ui/components/theme-editor.slint:633
-#: ui/components/theme-editor.slint:621 ui/components/theme-editor.slint:633 ui/dialogs/settings-dialog.slint:1483
-msgid "Default"
+#: ui/components/theme-editor.slint:621 ui/components/theme-editor.slint:634
+msgid "Everforest"
 msgstr ""
 
-#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:634
-#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:634
+#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:635
+msgid "Classic"
+msgstr ""
+
+#: ui/components/theme-editor.slint:623 ui/components/theme-editor.slint:640
+#: ui/components/theme-editor.slint:623 ui/components/theme-editor.slint:640
 msgid "Teal"
 msgstr ""
 
-#: ui/components/theme-editor.slint:625 ui/components/theme-editor.slint:646
+#: ui/components/theme-editor.slint:626 ui/components/theme-editor.slint:647
 msgid "Custom"
 msgstr ""
 
@@ -8374,6 +8377,10 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:1464
 msgid "Smaller"
+msgstr ""
+
+#: ui/dialogs/settings-dialog.slint:1464 ui/dialogs/settings-dialog.slint:1483
+msgid "Default"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:1464

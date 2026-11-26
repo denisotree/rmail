@@ -3184,7 +3184,8 @@ pub struct Settings {
     /// The same for Junk.
     #[serde(default)]
     pub empty_junk_after_days: u32,
-    /// Named application palette: "default" | "teal" | "green" | "purple" | "custom".
+    /// Named application palette: "everforest" | "default" (shown as
+    /// Classic) | "teal" | "green" | "purple" | "custom".
     #[serde(default = "default_theme_preset")]
     pub theme_preset: String,
     #[serde(default)]
@@ -3643,7 +3644,7 @@ pub struct StartupPresentation {
     pub grouping: MailGrouping,
 }
 fn default_theme_preset() -> String {
-    "default".into()
+    "everforest".into()
 }
 
 fn default_preview_lines() -> u8 {

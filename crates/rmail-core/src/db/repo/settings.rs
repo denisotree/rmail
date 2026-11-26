@@ -56,7 +56,7 @@ mod tests {
         assert_eq!(d.compose_font, "default");
         assert_eq!(d.compose_text_size, "normal");
         assert_eq!(d.calendar_week_start, "monday");
-        assert_eq!(d.theme_preset, "default");
+        assert_eq!(d.theme_preset, "everforest");
         assert_eq!(
             d.message_appearance,
             crate::models::MessageAppearance::System
@@ -180,7 +180,7 @@ mod tests {
         assert_eq!(s.spelling_languages, None);
         assert_eq!(s.workspace_layout, "default");
         assert_eq!(s.calendar_week_start, "monday");
-        assert_eq!(s.theme_preset, "default");
+        assert_eq!(s.theme_preset, "everforest");
         assert_eq!(s.custom_theme, crate::models::CustomTheme::default());
         assert!(s.notifications_enabled);
         assert_eq!(s.sync_interval_minutes, 5);
