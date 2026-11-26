@@ -6883,6 +6883,14 @@ msgstr "Creado con la ayuda de la comunidad de código abierto."
 msgid "Source code and releases on GitHub"
 msgstr "Código fuente y versiones en GitHub"
 
+#: ui/dialogs/settings-dialog.slint:3889
+msgid "App icon: “Envelope Pixel” by Donchu, Noun Project, CC BY 3.0"
+msgstr "Icono de la aplicación: «Envelope Pixel» de Donchu, Noun Project, CC BY 3.0"
+
+#: ui/dialogs/settings-dialog.slint:3890
+msgid "Creative Commons Attribution 3.0 license"
+msgstr "Licencia Creative Commons Reconocimiento 3.0"
+
 #: ui/dialogs/settings-dialog.slint:3906
 msgid ""
 "You gave your privacy consent when you started rmail. Withdrawing it closes "

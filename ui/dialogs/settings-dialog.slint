@@ -3885,6 +3885,16 @@ export component SettingsDialog inherits Rectangle {
                                         hover-background: root.accent-soft;
                                         clicked => { root.open-link("https://github.com/denisotree/rmail"); }
                                     }
+                                    SettingsLinkRow {
+                                        text: @tr("App icon: “Envelope Pixel” by Donchu, Noun Project, CC BY 3.0");
+                                        description: @tr("Creative Commons Attribution 3.0 license");
+                                        icon: @image-url("../icons/lucide/outline/mail.svg");
+                                        accent: root.accent;
+                                        body-text: root.body-text;
+                                        muted-text: root.faint-text;
+                                        hover-background: root.accent-soft;
+                                        clicked => { root.open-link("https://creativecommons.org/licenses/by/3.0/"); }
+                                    }
                                 }
                             }
 

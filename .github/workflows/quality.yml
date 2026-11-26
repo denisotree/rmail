@@ -113,6 +113,7 @@ jobs:
           python3 scripts/test-benchmark-startup.py
           python3 ui/icons/lucide/generate.py --check
           python3 resources/app-icon/generate.py --check
+          python3 resources/app-icon/test_generate.py
       - name: Keep operating-system names in the platform layer
         run: python3 scripts/check-platform-gates.py
       - name: Self-test the fork hygiene check

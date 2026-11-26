@@ -288,6 +288,24 @@ fn about_states_origin() {
     app.hide().unwrap();
 }
 
+/// About credits the author of the app icon, as its Creative Commons licence
+/// requires, and the line opens the licence.
+#[test]
+fn about_credits_icon_author() {
+    let (app, window) = window(1320, 800);
+    let draw = show(&window, &app);
+    app.invoke_open_settings();
+    app.set_settings_tab("About".into());
+    draw();
+    let credit = labelled(
+        &app,
+        "App icon: \u{201c}Envelope Pixel\u{201d} by Donchu, Noun Project, CC BY 3.0",
+    );
+    assert!(credit.is_visible());
+    assert_eq!(credit.accessible_role(), AccessibleRole::Button);
+    app.hide().unwrap();
+}
+
 /// The calendar's event editor shows over the calendar only. A tab showing
 /// Settings meanwhile keeps the editor for when the calendar shows again.
 #[test]

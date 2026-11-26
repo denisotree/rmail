@@ -42,9 +42,6 @@ adjustments. Changes to upstream geometry require updating the pinned hashes and
 reviewing the affected recipes. Generated SVGs are checked into the repository;
 normal application builds do not require Python or network access for icons.
 
-Custom alternatives use the `-rmail` suffix, such as `filled/inbox-rmail.svg`,
-and are generated from `solid_recipes.py` alongside the Lucide variants.
-
 ## Generation
 
 From the repository root, using the Python standard library:

@@ -115,9 +115,9 @@ mod dock {
     }
 
     /// The rendering of a non-default icon for the Dock, on the same grid as
-    /// the bundle's icon. macOS 26 draws app icons with rounder corners and a
-    /// softer shadow but shows an icon set at run time as it is, so it gets a
-    /// rendering of its own. The default icon is the bundle's.
+    /// the bundle's icon. macOS 26 draws app icons with its own shadow but
+    /// shows an icon set at run time as it is, so it gets the tile without
+    /// one. The default icon is the bundle's.
     fn rendering(icon: AppIcon) -> Option<&'static [u8]> {
         let [before_26, since_26]: [&'static [u8]; 2] = match icon {
             AppIcon::Orange => return None,

@@ -148,6 +148,17 @@ under the ISC License, with Feather-derived icons covered by the MIT License.
 Both notices are retained in `ui/icons/lucide/LICENSE`. Source mappings are
 recorded in `ui/icons/lucide/sources.json` and `ui/icons/lucide/solid_recipes.py`.
 
+## Envelope icon
+
+Envelope icon — “Envelope Pixel” by Donchu from Noun Project
+(https://thenounproject.com), CC BY 3.0,
+https://creativecommons.org/licenses/by/3.0/; modified: recoloured, placed on a
+tile. The app icon, its alternates and the tray icon are drawn from it by
+`resources/app-icon/generate.py`; the unmodified drawing, without the credit
+lines of the download, is kept in `resources/app-icon/source/envelope.svg`. The
+license text is included in [`LICENSES/CC-BY-3.0.txt`](LICENSES/CC-BY-3.0.txt)
+and shipped with every package.
+
 ## Google Sans Flex
 
 The bundled Google Sans Flex font is distributed under the SIL Open Font

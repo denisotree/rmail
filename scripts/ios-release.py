@@ -32,7 +32,7 @@ SOURCE_NAME = "rmail-altstore-source.json"
 # SideStore refuse apps that ask for one their source does not list.
 PRIVACY_KEY = re.compile(r"NS\w+UsageDescription")
 # The middle of the app icon's gradient.
-TINT_COLOR = "#FE660C"
+TINT_COLOR = "#F26A1B"
 ICON = "platform/ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
 SCREENSHOTS = {
     "iphone": ("mobile-light.png", "mobile-dark.png", "mobile-agenda-light.png"),
