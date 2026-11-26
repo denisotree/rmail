@@ -2117,11 +2117,7 @@ impl CoreMailSource {
 
     pub async fn set_theme_preset(&self, preset: &str) -> Result<(), String> {
         let mut settings = self.load_settings().await?;
-        settings.theme_preset = match preset {
-            "default" | "teal" | "green" | "purple" | "custom" => preset,
-            _ => "everforest",
-        }
-        .to_owned();
+        settings.theme_preset = rmail_core::models::normalize_theme_preset(preset).to_owned();
         self.core
             .set_settings(settings)
             .await
@@ -6277,5 +6273,52 @@ mod account_removal_snapshot_tests {
             Some(&after)
         ));
         assert!(after.accounts.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod theme_preset_tests {
+    use super::*;
+    use rmail_core::accounts::credentials::DevelopmentFileCredentialStore;
+
+    async fn source(dir: &std::path::Path) -> CoreMailSource {
+        CoreMailSource::start(
+            Paths::for_tests(dir),
+            Arc::new(DevelopmentFileCredentialStore::new(
+                dir.join("credentials.json"),
+            )),
+            Arc::new(rmail_core::oauth::redirect::LoopbackRedirectBroker::default()),
+        )
+        .await
+        .unwrap()
+    }
+
+    /// A fresh install starts on Everforest, every known palette is stored as
+    /// chosen (Classic included), and anything else becomes Everforest.
+    #[tokio::test]
+    async fn saved_palettes_are_the_known_ones_and_otherwise_everforest() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = source(dir.path()).await;
+        assert_eq!(
+            source.load_settings().await.unwrap().theme_preset,
+            "everforest"
+        );
+        for (chosen, stored) in [
+            ("default", "default"),
+            ("teal", "teal"),
+            ("green", "green"),
+            ("purple", "purple"),
+            ("custom", "custom"),
+            ("everforest", "everforest"),
+            ("solarized", "everforest"),
+            ("", "everforest"),
+        ] {
+            source.set_theme_preset(chosen).await.unwrap();
+            assert_eq!(
+                source.load_settings().await.unwrap().theme_preset,
+                stored,
+                "chosen {chosen:?}"
+            );
+        }
     }
 }

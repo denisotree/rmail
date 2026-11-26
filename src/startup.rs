@@ -970,13 +970,7 @@ pub(crate) fn apply_theme(app: &AppWindow, settings: &Settings) {
     );
 
     let theme = app.global::<AppTheme>();
-    theme.set_preset(
-        match settings.theme_preset.as_str() {
-            "default" | "teal" | "green" | "purple" | "custom" => settings.theme_preset.as_str(),
-            _ => "everforest",
-        }
-        .into(),
-    );
+    theme.set_preset(rmail_core::models::normalize_theme_preset(&settings.theme_preset).into());
     let custom = &settings.custom_theme;
     theme.set_custom_light_primary(stored_color(&custom.light_primary, "#0969DA"));
     theme.set_custom_light_page_bg(stored_color(&custom.light_page_background, "#F2F2F0"));
@@ -1011,6 +1005,28 @@ mod warm_start_tests {
         fn duration_since_start(&self) -> Duration {
             self.1.get()
         }
+    }
+
+    /// The palette the window shows for a stored one: a stored Classic stays
+    /// Classic, a fresh install is Everforest, and an unknown name falls back
+    /// to Everforest.
+    #[test]
+    fn a_stored_palette_is_applied_as_chosen() {
+        let harness = Harness::new();
+        let applied = |preset: Option<&str>| {
+            let mut settings = Settings::default();
+            if let Some(preset) = preset {
+                settings.theme_preset = preset.into();
+            }
+            apply_theme(&harness.app, &settings);
+            harness.app.global::<AppTheme>().get_preset().to_string()
+        };
+        assert_eq!(applied(None), "everforest");
+        assert_eq!(applied(Some("default")), "default");
+        assert_eq!(applied(Some("teal")), "teal");
+        assert_eq!(applied(Some("custom")), "custom");
+        assert_eq!(applied(Some("solarized")), "everforest");
+        assert_eq!(applied(Some("")), "everforest");
     }
 
     const PERSON_INBOX: Scope = Scope::Account {

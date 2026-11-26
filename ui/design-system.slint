@@ -174,11 +174,16 @@ export global AppTheme {
         : preset == "everforest" ? (dark ? #4f585e : #e0dcc7)
         : dark ? custom-dark-border : custom-light-border;
     // Everforest's light foreground, #5c6a72, is only 4.7:1 on its canvas,
-    // so the tokens derived from it by fading toward the canvas (body,
-    // secondary, muted, faint, placeholder) would fall below 4.5:1. They fade
-    // from this darker ink instead; the foundation text colour, which message
-    // bodies use, stays the palette's own.
-    private property <color> themed-ink: preset == "everforest" && !dark ? #3d484d : themed-text;
+    // so the tokens derived from it by fading toward the canvas would fall
+    // below 4.5:1. They fade from this darker ink (the palette's bg0 dark)
+    // instead; the foundation text colour, which message bodies use, stays
+    // the palette's own. For the same reason Everforest fades muted, faint and
+    // placeholder text less (0.78, 0.76, 0.76 rather than 0.72, 0.68, 0.68),
+    // which keeps them at 4.5:1 or more on the surface, the canvas and inputs
+    // in both schemes, and its control and input outlines are the ink faded
+    // 0.60 and 0.62 toward the canvas, 3:1 or more on all three. The palette's
+    // own border colour stays for dividers and container edges.
+    private property <color> themed-ink: preset == "everforest" && !dark ? #2d353b : themed-text;
     // Links and focus rings on the light Everforest surface: its green,
     // #8da101, is only 2.7:1 there, so they use it darkened (5.6:1).
     out property <color> light-link: preset == "everforest" ? light-primary.mix(black, 0.65) : light-primary;
@@ -224,8 +229,10 @@ export global AppTheme {
     out property <color> border-subtle: preset == "default" ? (dark ? #232425 : #e6e6e2)
         : themed-border.mix(themed-surface, 0.58);
     out property <color> control-border: preset == "default" ? (dark ? #3a3b3c : #d2d3d0)
+        : preset == "everforest" ? themed-ink.mix(themed-page-bg, 0.60)
         : themed-border.mix(themed-text, dark ? 0.76 : 0.88);
     out property <color> input-border: preset == "default" ? (dark ? #383a3b : #cccdca)
+        : preset == "everforest" ? themed-ink.mix(themed-page-bg, 0.62)
         : themed-border.mix(themed-text, dark ? 0.80 : 0.86);
     out property <color> title: preset == "default" ? (dark ? #f3f3f2 : #202120) : themed-ink;
     out property <color> heading: preset == "default" ? (dark ? #e4e4e2 : #30312f)
@@ -235,14 +242,14 @@ export global AppTheme {
     out property <color> secondary: preset == "default" ? (dark ? #a0a19e : #72736f)
         : themed-ink.mix(themed-page-bg, 0.80);
     out property <color> muted: preset == "default" ? (dark ? #80817e : #888985)
-        : themed-ink.mix(themed-page-bg, 0.72);
+        : themed-ink.mix(themed-page-bg, preset == "everforest" ? 0.78 : 0.72);
     out property <color> faint: preset == "default" ? (dark ? #737471 : #949591)
-        : themed-ink.mix(themed-page-bg, 0.68);
+        : themed-ink.mix(themed-page-bg, preset == "everforest" ? 0.76 : 0.68);
     out property <color> disabled-bg: preset == "default" ? (dark ? #202122 : #ededeb)
         : themed-surface.mix(themed-text, dark ? 0.92 : 0.94);
     out property <color> input-bg: preset == "default" ? (dark ? #1c1d1e : #ffffff) : themed-surface;
     out property <color> placeholder: preset == "default" ? (dark ? #747572 : #90918d)
-        : themed-ink.mix(themed-surface, 0.68);
+        : themed-ink.mix(themed-surface, preset == "everforest" ? 0.76 : 0.68);
     out property <color> destructive: #b73731;
     out property <color> destructive-hover: #c8443d;
     out property <color> destructive-pressed: #922d28;

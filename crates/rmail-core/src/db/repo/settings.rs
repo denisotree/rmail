@@ -150,6 +150,34 @@ mod tests {
         );
     }
 
+    /// Installs with no stored settings, and a reset, start on Everforest; a
+    /// stored choice, Classic included, is read back as it was.
+    #[test]
+    fn fresh_and_reset_installs_start_on_everforest() {
+        let c = testutil::conn();
+        assert_eq!(get(&c).unwrap().theme_preset, "everforest");
+        assert_eq!(Settings::default().theme_preset, "everforest");
+
+        let mut s = get(&c).unwrap();
+        s.theme_preset = "default".into();
+        set(&c, &s).unwrap();
+        assert_eq!(get(&c).unwrap().theme_preset, "default");
+
+        c.execute("DELETE FROM app_settings", []).unwrap();
+        assert_eq!(get(&c).unwrap().theme_preset, "everforest");
+    }
+
+    /// Only the known palettes are used; anything else is Everforest.
+    #[test]
+    fn unknown_theme_presets_are_everforest() {
+        for known in ["everforest", "default", "teal", "green", "purple", "custom"] {
+            assert_eq!(crate::models::normalize_theme_preset(known), known);
+        }
+        for unknown in ["", "Everforest", "solarized", "carbon"] {
+            assert_eq!(crate::models::normalize_theme_preset(unknown), "everforest");
+        }
+    }
+
     /// Blobs written before new fields existed must deserialize with defaults.
     #[test]
     fn old_blob_gets_field_defaults() {
@@ -180,7 +208,9 @@ mod tests {
         assert_eq!(s.spelling_languages, None);
         assert_eq!(s.workspace_layout, "default");
         assert_eq!(s.calendar_week_start, "monday");
-        assert_eq!(s.theme_preset, "everforest");
+        // A blob from before palettes existed was the original palette,
+        // Classic; only a fresh or reset install starts on Everforest.
+        assert_eq!(s.theme_preset, "default");
         assert_eq!(s.custom_theme, crate::models::CustomTheme::default());
         assert!(s.notifications_enabled);
         assert_eq!(s.sync_interval_minutes, 5);

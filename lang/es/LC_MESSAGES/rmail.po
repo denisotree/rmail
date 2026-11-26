@@ -39,13 +39,11 @@ msgstr "Claro"
 msgid "Blue"
 msgstr "Azul"
 
-#: ui/components/theme-editor.slint:623
-#: ui/views/mail-reading-pane.slint:2006
+#: ui/components/composer-actions.slint:25 ui/components/theme-editor.slint:641
 msgid "Green"
 msgstr "Verde"
 
-#: ui/components/theme-editor.slint:624
-#: ui/views/mail-reading-pane.slint:2002
+#: ui/components/composer-actions.slint:28 ui/components/theme-editor.slint:646
 msgid "Purple"
 msgstr "Morado"
 
@@ -3266,7 +3264,7 @@ msgstr "Oscuro"
 msgid "Palette"
 msgstr "Paleta"
 
-#: ui/components/theme-editor.slint:621 ui/components/theme-editor.slint:633
+#: ui/dialogs/settings-dialog.slint:1464 ui/dialogs/settings-dialog.slint:1483
 msgid "Default"
 msgstr "Predeterminado"
 
@@ -3282,7 +3280,7 @@ msgstr "Clásico"
 msgid "Teal"
 msgstr "Verde azulado"
 
-#: ui/components/theme-editor.slint:625 ui/components/theme-editor.slint:646
+#: ui/components/theme-editor.slint:626 ui/components/theme-editor.slint:647
 msgid "Custom"
 msgstr "Personalizado"
 
