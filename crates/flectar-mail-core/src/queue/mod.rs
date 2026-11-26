@@ -1459,7 +1459,7 @@ async fn send_action(
                 MailProtocol::Imap => current
                     .settings
                     .sent_copy_policy
-                    .should_append(current.provider),
+                    .should_append(current.provider, &current.smtp_host),
                 // The local Sent folder is the only one a POP3 account has.
                 MailProtocol::Pop3 => false,
                 // Mail kept on this device is never sent.

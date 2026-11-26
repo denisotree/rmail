@@ -80,17 +80,10 @@ const MAX_SELECTIVE_BATCH_BYTES: u64 = 8 * 1024 * 1024;
 const BODY_POOL_CONNS: usize = 2;
 const MAX_THROTTLED_BATCH_BYTES: u64 = 4 * 1024 * 1024;
 
-/// Whether `host` is one of Microsoft's IMAP servers, which throttle
-/// concurrent FETCH streams hard and reset the extra connections.
-fn throttled_host(host: &str) -> bool {
-    let host = host.trim().to_ascii_lowercase();
-    host == "outlook.office365.com" || host.ends_with(".outlook.com")
-}
-
 /// Connections for bulk body backfill: one where the server throttles, since
 /// more workers there just die and burn reconnect round-trips.
 fn body_pool_workers(host: &str) -> usize {
-    if throttled_host(host) {
+    if crate::accounts::providers::microsoft_hosted(host) {
         1
     } else {
         BODY_POOL_CONNS
@@ -99,7 +92,7 @@ fn body_pool_workers(host: &str) -> usize {
 
 /// The ceiling for one selective response from `host`.
 fn selective_batch_limit(host: &str) -> u64 {
-    if throttled_host(host) {
+    if crate::accounts::providers::microsoft_hosted(host) {
         MAX_THROTTLED_BATCH_BYTES
     } else {
         MAX_SELECTIVE_BATCH_BYTES

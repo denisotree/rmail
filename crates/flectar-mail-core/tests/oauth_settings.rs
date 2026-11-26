@@ -1,8 +1,12 @@
 use flectar_mail_core::{Core, config::Paths, models::Provider, oauth::providers};
 
+/// Configured OAuth registrations are global, so the tests that set them take turns.
+static REGISTRATIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 // Keep this sequence in one test: configured OAuth registrations are global.
 #[tokio::test]
 async fn oauth_keys_persist_clear_and_remain_unchanged_after_failed_save() {
+    let _registrations = REGISTRATIONS.lock().await;
     let tmp = tempfile::tempdir().unwrap();
     let paths = Paths::for_tests(tmp.path());
     let core = Core::start(paths.clone()).await.unwrap();
@@ -170,8 +174,38 @@ async fn oauth_keys_persist_clear_and_remain_unchanged_after_failed_save() {
         .unwrap();
 }
 
-#[test]
-fn only_google_is_configurable() {
+#[tokio::test]
+async fn only_google_is_configurable() {
+    let _registrations = REGISTRATIONS.lock().await;
     assert_eq!(Provider::parse("microsoft"), None);
     assert_eq!(Provider::parse("gmail"), Some(Provider::Gmail));
+    assert!(providers::for_provider(Provider::Gmail).is_some());
+    assert!(providers::for_provider(Provider::Generic).is_none());
+
+    // Saving the OAuth apps configures Google, and the settings read back
+    // carry no registration but Google's.
+    let tmp = tempfile::tempdir().unwrap();
+    let core = Core::start(Paths::for_tests(tmp.path())).await.unwrap();
+    let saved = core
+        .set_oauth_apps(Some(("only-google-id".into(), "only-google-secret".into())))
+        .await
+        .unwrap();
+    assert_eq!(saved.google_client_id, "only-google-id");
+    assert_eq!(
+        providers::resolve_credentials(Provider::Gmail).unwrap(),
+        ("only-google-id".into(), Some("only-google-secret".into()))
+    );
+    let stored = serde_json::to_value(core.get_settings().await.unwrap()).unwrap();
+    let mut registrations: Vec<&str> = stored
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .filter(|key| key.to_ascii_lowercase().contains("client"))
+        .collect();
+    registrations.sort_unstable();
+    assert_eq!(registrations, ["googleClientId", "googleClientSecret"]);
+    core.set_oauth_apps(Some((String::new(), String::new())))
+        .await
+        .unwrap();
 }

@@ -13,13 +13,13 @@ and safe for a mail client that handles private user data.
 
 ## Translations
 
-Translate the application through [Weblate](https://translate.flectar.com/).
-Weblate owns the catalogs in `lang/*/LC_MESSAGES/` and sends them back as pull
-requests, so other pull requests must not edit them. When a change adds, edits
+This repository owns the translation catalogs in `lang/*/LC_MESSAGES/`; edit
+them in the pull request that changes the strings. When a change adds, edits
 or moves translatable strings in `.slint` files, run
 `scripts/update-translation-template.sh` (it needs `slint-tr-extractor` 1.19.0)
-and commit only `lang/flectar-mail.pot`. Weblate merges the template into every
-language after the change reaches `main`. Releases require complete Spanish and
+and commit the regenerated `lang/flectar-mail.pot`. Add the Spanish and Russian
+entries for every added or changed string to the catalogs, and remove entries
+for strings that no longer exist. Releases require complete Spanish and
 Russian translations, which `scripts/check-translation-completeness.sh es ru`
 checks.
 

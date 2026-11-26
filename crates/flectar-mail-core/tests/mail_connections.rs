@@ -1508,15 +1508,29 @@ async fn smtp_implicit_tls_on_custom_port() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn smtp_delivery_does_not_wait_for_the_imap_sync_actor() {
-    smtp_sent_policy(Provider::Generic, SentCopyPolicy::Auto, 1).await;
+    smtp_sent_policy(None, SentCopyPolicy::Auto, 1).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn smtp_server_override_takes_effect_without_restarting_worker() {
-    smtp_sent_policy(Provider::Generic, SentCopyPolicy::Server, 0).await;
+    smtp_sent_policy(None, SentCopyPolicy::Server, 0).await;
 }
 
-async fn smtp_sent_policy(provider: Provider, policy: SentCopyPolicy, expected_appends: i64) {
+#[tokio::test(flavor = "multi_thread")]
+async fn smtp_office365_auto_save_skips_append_and_client_override_restores_it() {
+    // A password account on Microsoft's SMTP server saves its own Sent copy.
+    smtp_sent_policy(Some("smtp.office365.com"), SentCopyPolicy::Auto, 0).await;
+    smtp_sent_policy(Some("smtp.office365.com"), SentCopyPolicy::Client, 1).await;
+}
+
+/// Sends one message through the local SMTP fixture. `recorded_smtp_host` is
+/// the host the account is stored under once its worker runs, which is what
+/// decides whether Auto appends a Sent copy.
+async fn smtp_sent_policy(
+    recorded_smtp_host: Option<&'static str>,
+    policy: SentCopyPolicy,
+    expected_appends: i64,
+) {
     let (incoming_port, imap_task) = imap_server(false, false).await;
     let (smtp_port, delivered, smtp_task) = smtp_test_and_delivery_server().await;
     let temp = tempfile::tempdir().unwrap();
@@ -1550,16 +1564,18 @@ async fn smtp_sent_policy(provider: Provider, policy: SentCopyPolicy, expected_a
 
     // Settings edits must take effect without restarting the SMTP worker.
     let account_id = account.id;
-    core.db
-        .write(move |conn| {
-            conn.execute(
-                "UPDATE accounts SET provider=?2 WHERE id=?1",
-                rusqlite::params![account_id, provider.as_str()],
-            )?;
-            Ok(())
-        })
-        .await
-        .unwrap();
+    if let Some(host) = recorded_smtp_host {
+        core.db
+            .write(move |conn| {
+                conn.execute(
+                    "UPDATE accounts SET smtp_host=?2 WHERE id=?1",
+                    rusqlite::params![account_id, host],
+                )?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+    }
     core.set_account_sent_copy_policy(account_id, policy)
         .await
         .unwrap();

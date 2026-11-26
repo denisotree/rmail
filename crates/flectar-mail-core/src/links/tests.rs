@@ -815,3 +815,32 @@ async fn a_drive_link_the_organization_refuses_leaves_nothing_behind() {
         "DELETE /drive/v3/files/file1 HTTP/1.1"
     );
 }
+
+#[tokio::test]
+async fn a_service_of_a_removed_kind_is_an_error_not_a_nextcloud_server() {
+    let directory = tempfile::tempdir().unwrap();
+    let core = core(&directory).await;
+    // The name of a storage service this app no longer has.
+    let removed = format!("one{}", "drive");
+    core.db
+        .write(move |conn| {
+            conn.execute(
+                "INSERT INTO link_services
+                   (kind, account_id, server_url, login_name, display_name, created_at)
+                 VALUES (?1, NULL, 'https://cloud.example.com/', 'ana@example.org', 'Storage', 0)",
+                params![removed],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    assert!(core.link_services().await.is_err());
+    assert_eq!(
+        LinkServiceKind::from_column("nextcloud"),
+        Some(LinkServiceKind::Nextcloud)
+    );
+    assert_eq!(
+        LinkServiceKind::from_column("google_drive"),
+        Some(LinkServiceKind::GoogleDrive)
+    );
+}

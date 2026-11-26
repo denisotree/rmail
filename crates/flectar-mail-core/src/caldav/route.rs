@@ -66,8 +66,8 @@ pub fn pending(conn: &Connection, account_id: i64) -> Result<Routes> {
         }
         if let Some(calendar) = destination(&row, &calendars, default.as_ref()) {
             // A new copy of an invitation goes to a CalDAV server as it is.
-            // Created in Google or Exchange it would be a new meeting that the
-            // user organizes, and Exchange would invite everyone to it.
+            // Created in Google it would be a new meeting that the user
+            // organizes, and Google would invite everyone to it.
             if !row.event.is_local
                 && row.caldav_href.is_none()
                 && calendar.kind != CalendarConnectionKind::Generic

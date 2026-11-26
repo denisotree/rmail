@@ -401,9 +401,14 @@ pub enum SentCopyPolicy {
 }
 
 impl SentCopyPolicy {
-    pub fn should_append(self, provider: Provider) -> bool {
+    /// Whether the app files its own copy of a sent message. Auto leaves that
+    /// to Gmail, and to Microsoft's SMTP servers, which save one themselves.
+    pub fn should_append(self, provider: Provider, smtp_host: &str) -> bool {
         match self {
-            Self::Auto => provider != Provider::Gmail,
+            Self::Auto => {
+                provider != Provider::Gmail
+                    && !crate::accounts::providers::microsoft_hosted(smtp_host)
+            }
             Self::Server => false,
             Self::Client => true,
         }
@@ -714,8 +719,12 @@ mod account_settings_tests {
     fn sent_copy_defaults_and_overrides_survive_serialization() {
         let mut settings: AccountSettings = serde_json::from_str(MINIMAL_SETTINGS).unwrap();
         assert_eq!(settings.sent_copy_policy, SentCopyPolicy::Auto);
-        assert!(!settings.sent_copy_policy.should_append(Provider::Gmail));
-        assert!(settings.sent_copy_policy.should_append(Provider::Generic));
+        let auto = settings.sent_copy_policy;
+        assert!(!auto.should_append(Provider::Gmail, "smtp.gmail.com"));
+        assert!(auto.should_append(Provider::Generic, "smtp.example"));
+        assert!(!auto.should_append(Provider::Generic, "smtp.office365.com"));
+        assert!(!auto.should_append(Provider::Generic, "SMTP-Mail.Outlook.com"));
+        assert!(auto.should_append(Provider::Generic, "smtp.notoutlook.com"));
         for policy in [
             SentCopyPolicy::Auto,
             SentCopyPolicy::Server,
@@ -727,8 +736,9 @@ mod account_settings_tests {
             assert_eq!(restored.sent_copy_policy, policy);
             assert_eq!(SentCopyPolicy::from_storage(policy.as_str()), Some(policy));
         }
-        assert!(SentCopyPolicy::Client.should_append(Provider::Gmail));
-        assert!(!SentCopyPolicy::Server.should_append(Provider::Generic));
+        assert!(SentCopyPolicy::Client.should_append(Provider::Gmail, "smtp.gmail.com"));
+        assert!(SentCopyPolicy::Client.should_append(Provider::Generic, "smtp.office365.com"));
+        assert!(!SentCopyPolicy::Server.should_append(Provider::Generic, "smtp.example"));
     }
 
     fn address(name: Option<&str>, email: &str) -> Address {

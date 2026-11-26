@@ -56,10 +56,13 @@ impl LinkServiceKind {
         }
     }
 
-    fn from_column(value: &str) -> Self {
+    /// The kind stored under this name. An unknown name is none, never a
+    /// fallback to another kind.
+    fn from_column(value: &str) -> Option<Self> {
         match value {
-            "google_drive" => Self::GoogleDrive,
-            _ => Self::Nextcloud,
+            "nextcloud" => Some(Self::Nextcloud),
+            "google_drive" => Some(Self::GoogleDrive),
+            _ => None,
         }
     }
 }
@@ -113,9 +116,16 @@ pub struct SharedLink {
 const SERVICE_COLUMNS: &str = "id, kind, account_id, server_url, login_name, display_name";
 
 fn service_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LinkService> {
+    let kind = row.get::<_, String>(1)?;
     Ok(LinkService {
         id: row.get(0)?,
-        kind: LinkServiceKind::from_column(&row.get::<_, String>(1)?),
+        kind: LinkServiceKind::from_column(&kind).ok_or_else(|| {
+            rusqlite::Error::FromSqlConversionFailure(
+                1,
+                rusqlite::types::Type::Text,
+                format!("unknown storage service kind {kind:?}").into(),
+            )
+        })?,
         account_id: row.get(2)?,
         server_url: row.get(3)?,
         login_name: row.get(4)?,
@@ -433,9 +443,9 @@ impl Core {
             })
             .await?;
         // An account's storage signs in with the account, and has no password of its own.
-        if kind
-            .is_some_and(|kind| LinkServiceKind::from_column(&kind) != LinkServiceKind::Nextcloud)
-        {
+        if kind.is_some_and(|kind| {
+            LinkServiceKind::from_column(&kind) != Some(LinkServiceKind::Nextcloud)
+        }) {
             return Ok(());
         }
         credentials::delete_async(self.credentials.clone(), 0, Slot::LinkServicePassword(id)).await

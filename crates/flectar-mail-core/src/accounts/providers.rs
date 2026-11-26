@@ -13,6 +13,16 @@ pub struct ProviderServers {
     pub smtp_security: ConnectionSecurity,
 }
 
+/// Whether `host` belongs to Microsoft's mail service (Office 365 and
+/// Outlook.com), which throttles concurrent IMAP streams and saves a Sent copy
+/// of every message submitted over SMTP.
+pub fn microsoft_hosted(host: &str) -> bool {
+    let host = host.trim().to_ascii_lowercase();
+    ["office365.com", "outlook.com"]
+        .iter()
+        .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
+}
+
 impl ProviderServers {
     pub fn connection(&self) -> MailConnectionSettings {
         MailConnectionSettings::new(self.incoming_security, self.smtp_security)

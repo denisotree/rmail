@@ -6906,6 +6906,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         }
         // Only the Gmail sign-in button starts a browser authorization.
         let Some(provider @ Provider::Gmail) = Provider::parse(provider.as_str()) else {
+            tracing::warn!(provider = %provider, "ignoring sign-in for a provider without browser authorization");
             return;
         };
         let Some(core) = state_for_oauth.borrow().core.clone() else {
