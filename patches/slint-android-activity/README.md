@@ -3,7 +3,7 @@
 Slint 1.19.0's Android backend stops with `todo!()` when Android reports a
 pointer scroll, which a mouse wheel or a touchpad sends
 ([Slint #14494](https://github.com/slint-ui/slint/issues/14494)). Any wheel or
-two-finger touchpad scroll then aborts Flectar Mail on Android, for example on a
+two-finger touchpad scroll then aborts rmail on Android, for example on a
 Chromebook, with Samsung DeX, or on a tablet with a trackpad keyboard.
 
 ## Sources and adaptation

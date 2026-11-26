@@ -1,4 +1,4 @@
--- Flectar Sync keeps this device's setup the same on the user's other
+-- Device sync keeps this device's setup the same on the user's other
 -- devices through an end-to-end encrypted server. Mail, contacts and
 -- calendars keep syncing with the mail provider, not through it.
 
