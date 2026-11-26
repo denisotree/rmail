@@ -1,19 +1,21 @@
-//! The tray icon: the envelope's silhouette, with the unread count on it, and
-//! the count in its tooltip.
+//! The tray icon: the envelope's silhouette, with a mark for unread mail on
+//! it, and the count in its tooltip.
 //!
 //! The tray exists only while Settings has it on: turning it off drops the
-//! item, which takes the icon out of the tray or the menu bar. The count
-//! follows the one on the app icon, so the same setting turns it off. KDE
-//! Plasma draws counts at the top right of icons, so the tray's goes there,
-//! in the desktop's accent colour, and the macOS menu bar's gets the same
-//! place in red. The Flatpak has no tray.
+//! item, which takes the icon out of the tray or the menu bar. The mark
+//! follows the count on the app icon, so the same setting turns it off. KDE
+//! Plasma draws counts at the top right of icons, so the Linux tray's badge
+//! goes there with the count, in the desktop's accent colour. The macOS menu
+//! bar has no number: a small red dot at the top right says there is unread
+//! mail, so the envelope stays whole, and the count is in the tooltip and on
+//! the Dock. The Flatpak has no tray.
 //!
 //! The silhouette is black with only alpha to tell, which macOS tints for the
-//! menu bar as a template image. Without a count that is the picture it gets;
-//! with one the picture has colour in it, cannot be tinted, and so its
+//! menu bar as a template image. Without unread mail that is the picture it
+//! gets; with some the picture has colour in it, cannot be tinted, and so its
 //! silhouette is drawn in the colour the menu bar's appearance asks for.
 //! Linux has no tinting, so there the silhouette is always drawn, light on a
-//! dark desktop and dark on a light one.
+//! dark panel and dark on a light one.
 //!
 //! It is drawn, and follows the desktop's colours, only once it is shown.
 
@@ -70,8 +72,7 @@ pub(crate) fn set_shown(app: &AppWindow, shown: bool, runtime: &tokio::runtime::
             eprintln!("could not make the tray icon: {error}");
             return;
         }
-    }
-    ;
+    };
     let app_for_show = app.as_weak();
     item.on_show_window(move || {
         if let Some(app) = app_for_show.upgrade() {
@@ -124,6 +125,8 @@ fn refresh() {
     let unread = UNREAD.get();
     item.set_unread(i32::try_from(unread).unwrap_or(i32::MAX));
     item.set_conversations(CONVERSATIONS.get());
+    #[cfg(target_os = "macos")]
+    macos::recheck_item();
     let picture = picture(&icon, unread);
     // The plain black silhouette is the one macOS can tint.
     #[cfg(target_os = "macos")]
@@ -131,24 +134,40 @@ fn refresh() {
     item.set_image(picture.unwrap_or(icon));
 }
 
-/// The red of the macOS dock badge, with white text.
+/// The red of the macOS dock badge.
 #[cfg(target_os = "macos")]
-const UNREAD_RED: badge_pixels::Palette = badge_pixels::Palette {
-    disc: [0xff, 0x3b, 0x30],
-    text: [0xff; 3],
-};
+const UNREAD_RED: [u8; 3] = [0xff, 0x3b, 0x30];
+
+/// What goes on the silhouette.
+#[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
+enum Mark {
+    /// Nothing. The macOS menu bar has the template picture instead, so only
+    /// its tests make this one.
+    #[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
+    Plain,
+    /// A dot with no number in the top right corner, of this colour.
+    #[cfg(target_os = "macos")]
+    Dot([u8; 3]),
+    /// A badge with the count at the top right, three quarters of the picture
+    /// high, saying what fits a badge `label_height` pixels high.
+    #[cfg(all(linux_desktop, not(feature = "flatpak")))]
+    Count {
+        unread: u32,
+        palette: badge_pixels::Palette,
+        label_height: usize,
+    },
+}
 
 /// `icon` with `unread` on it, or nothing to change: the tray's picture where
 /// it is not drawn here.
 fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> {
     #[cfg(target_os = "macos")]
     return {
-        // The picture without a count stays the template macOS tints. With
-        // one, the badge is as high as three quarters of the picture, and
-        // the label is the one that fits that height.
-        let height = usize::try_from(icon.size().height).ok()? * 3 / 4;
+        // The picture without unread mail stays the template macOS tints.
+        // With some it gets a dot and no number, which the tooltip and the
+        // Dock carry, so the envelope stays whole.
         (unread > 0)
-            .then(|| render(icon, unread, macos::dark_menu_bar(), UNREAD_RED, height))
+            .then(|| render(icon, macos::dark_menu_bar(), Mark::Dot(UNREAD_RED)))
             .flatten()
     };
     #[cfg(all(linux_desktop, not(feature = "flatpak")))]
@@ -160,35 +179,50 @@ fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> {
     }
 }
 
-/// `icon`'s silhouette in the ink for a `dark` or a light panel, with `unread`
-/// on it, in `palette`, if there is any. The badge is three quarters of the
-/// picture high, at its top right, and says what fits a badge `label_height`
-/// pixels high.
+/// `icon`'s silhouette in the ink for a `dark` or a light panel, with `mark`
+/// on it.
 #[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
-fn render(
-    icon: &slint::Image,
-    unread: u32,
-    dark: bool,
-    palette: badge_pixels::Palette,
-    label_height: usize,
-) -> Option<slint::Image> {
+fn render(icon: &slint::Image, dark: bool, mark: Mark) -> Option<slint::Image> {
     let source = icon.to_rgba8()?;
     if source.height() != source.width() {
         return None;
     }
     let size = usize::try_from(source.width()).ok()?;
     let mut pixels = badge_pixels::recolour(source.as_bytes(), badge_pixels::silhouette_ink(dark));
-    if unread > 0 {
-        let height = size * 3 / 4;
-        let label = badge_pixels::tray_label(unread, label_height);
-        let (width, text) = badge_pixels::text::text_mask(&label, height, size)?;
-        let badge = badge_pixels::Badge {
-            width,
-            height,
-            text,
+    let badge = match mark {
+        #[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
+        Mark::Plain => None,
+        // A disc a third of the picture high with nothing on it.
+        #[cfg(target_os = "macos")]
+        Mark::Dot(disc) => {
+            let height = size / 3;
+            Some(badge_pixels::Badge {
+                width: height,
+                height,
+                text: vec![0; height * height],
+                palette: badge_pixels::Palette { disc, text: disc },
+                gap: (size as f32 / 32.0).max(1.0),
+            })
+        }
+        #[cfg(all(linux_desktop, not(feature = "flatpak")))]
+        Mark::Count {
+            unread,
             palette,
-            gap: (size as f32 / 32.0).max(1.0),
-        };
+            label_height,
+        } => {
+            let height = size * 3 / 4;
+            let label = badge_pixels::tray_label(unread, label_height);
+            let (width, text) = badge_pixels::text::text_mask(&label, height, size)?;
+            Some(badge_pixels::Badge {
+                width,
+                height,
+                text,
+                palette,
+                gap: (size as f32 / 32.0).max(1.0),
+            })
+        }
+    };
+    if let Some(badge) = badge {
         pixels = badge_pixels::draw(&pixels, size, &badge);
     }
     let size = u32::try_from(size).ok()?;
@@ -315,33 +349,63 @@ mod tests {
                 }
                 let image = drawn.unwrap_or_else(|| panic!("{size} px, {unread} unread: a badge"));
                 let (width, found) = disc_pixels(&image);
-                assert_eq!(width, size, "{size} px, {unread} unread: nothing out of bounds");
+                assert_eq!(
+                    width, size,
+                    "{size} px, {unread} unread: nothing out of bounds"
+                );
                 assert!(!found.is_empty(), "{size} px, {unread} unread: a badge");
-                // At the top right: no lower than three quarters of the
-                // picture, as high as the top half's middle, and flush with
-                // the right edge. A longer count widens the badge into a pill
-                // that reaches across the picture to the left.
-                assert!(
-                    found.iter().all(|&(_, y)| y < size * 3 / 4),
-                    "{size} px, {unread} unread: below the top three quarters"
-                );
-                assert!(
-                    found.iter().any(|&(x, _)| x >= size - 3),
-                    "{size} px, {unread} unread: not at the right edge"
-                );
-                let count = found.len() as u64;
-                let down = found.iter().map(|&(_, y)| u64::from(y)).sum::<u64>() / count;
-                assert!(down < u64::from(size) / 2, "{size} px, {unread} unread");
-                // One digit stays a disc in the right half.
-                if unread < 10 {
-                    assert!(found.iter().all(|&(x, _)| x >= size / 4), "{size} px, {unread} unread");
+                #[cfg(target_os = "macos")]
+                {
+                    // Only a dot, in the top right quarter: the envelope
+                    // stays whole, and there is no number on it.
+                    assert!(
+                        found.iter().all(|&(x, y)| x >= size / 2 && y < size / 2),
+                        "{size} px, {unread} unread: outside the top right quarter"
+                    );
+                    let (top, bottom) = (
+                        found.iter().map(|&(_, y)| y).min().unwrap(),
+                        found.iter().map(|&(_, y)| y).max().unwrap(),
+                    );
+                    let height = bottom - top + 1;
+                    assert!(
+                        (size / 3 - 2..=size / 3 + 1).contains(&height),
+                        "{size} px, {unread} unread: a dot of about a third, not {height}"
+                    );
+                    // Whatever the count: it is in the tooltip.
+                    assert_eq!(
+                        image.to_rgba8().unwrap().as_bytes(),
+                        picture(&icon, 1).unwrap().to_rgba8().unwrap().as_bytes(),
+                        "{size} px, {unread} unread: no number on the dot"
+                    );
+                }
+                #[cfg(all(linux_desktop, not(feature = "flatpak")))]
+                {
+                    // At the top right: no lower than three quarters of the
+                    // picture, as high as the top half's middle, and flush
+                    // with the right edge. A longer count widens the badge
+                    // into a pill that reaches across to the left.
+                    assert!(
+                        found.iter().all(|&(_, y)| y < size * 3 / 4),
+                        "{size} px, {unread} unread: below the top three quarters"
+                    );
+                    assert!(
+                        found.iter().any(|&(x, _)| x >= size - 3),
+                        "{size} px, {unread} unread: not at the right edge"
+                    );
+                    let count = found.len() as u64;
+                    let down = found.iter().map(|&(_, y)| u64::from(y)).sum::<u64>() / count;
+                    assert!(down < u64::from(size) / 2, "{size} px, {unread} unread");
+                    // One digit stays a disc in the right half.
+                    if unread < 10 {
+                        assert!(
+                            found.iter().all(|&(x, _)| x >= size / 4),
+                            "{size} px, {unread} unread"
+                        );
+                    }
                 }
             }
         }
-        // Beyond 99 the label says 99+ where the badge is large enough for
-        // three characters, as the macOS menu bar's is, and 9+ at the 12
-        // pixels of the smallest Linux tray.
-        assert_eq!(badge_pixels::tray_label(100, 27), "99+");
+        // The smallest Linux tray, 16 pixels, says 9+ beyond nine.
         assert_eq!(badge_pixels::tray_label(100, 12), "9+");
     }
 
@@ -357,20 +421,35 @@ mod tests {
             .count()
     }
 
+    /// The mark for `unread`: none for none, else the one this platform draws.
+    #[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
+    fn mark_for_test(unread: u32) -> Mark {
+        if unread == 0 {
+            return Mark::Plain;
+        }
+        #[cfg(target_os = "macos")]
+        return Mark::Dot(DISC);
+        #[cfg(all(linux_desktop, not(feature = "flatpak")))]
+        return Mark::Count {
+            unread,
+            palette: badge_pixels::Palette {
+                disc: DISC,
+                text: [0xff; 3],
+            },
+            label_height: 12,
+        };
+    }
+
     #[test]
     #[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
     fn the_silhouette_is_drawn_for_the_panel_it_is_on() {
-        use badge_pixels::{Palette, contrast, silhouette_ink};
+        use badge_pixels::{contrast, silhouette_ink};
         let (app, _runtime) = headless();
         let icon = app.global::<crate::AppIcon>().get_tray_image();
-        let palette = Palette {
-            disc: DISC,
-            text: [0xff; 3],
-        };
         // Breeze Dark's panel and Breeze Light's.
         let panels = [(true, [0x31, 0x36, 0x3b]), (false, [0xef, 0xf0, 0xf1])];
         for unread in [0, 3] {
-            let drawn = |dark| render(&icon, unread, dark, palette, 12).unwrap();
+            let drawn = |dark| render(&icon, dark, mark_for_test(unread)).unwrap();
             for (dark, panel) in panels {
                 let ink = silhouette_ink(dark);
                 let image = drawn(dark);
@@ -411,20 +490,27 @@ mod tests {
         assert!(silhouette_pixels(&counted, badge_pixels::silhouette_ink(false)) > 20);
         show_unread(None, false);
         assert!(macos::TEMPLATE.get());
-        // Three characters fit the badge, so 100 and more say 99+.
-        let label = |unread| picture(&icon, unread).unwrap().to_rgba8().unwrap();
-        assert_eq!(label(100).as_bytes(), label(12345).as_bytes());
-        assert_ne!(label(99).as_bytes(), label(100).as_bytes());
-        assert_ne!(label(9).as_bytes(), label(10).as_bytes());
+        // The dot does not count: the tooltip and the Dock do.
+        let dot = |unread| picture(&icon, unread).unwrap().to_rgba8().unwrap();
+        assert_eq!(dot(1).as_bytes(), dot(12345).as_bytes());
     }
 
     #[test]
     #[cfg(all(linux_desktop, not(feature = "flatpak")))]
-    fn the_linux_tray_follows_the_colour_scheme_with_or_without_a_count() {
+    fn the_linux_tray_follows_the_panel_with_or_without_a_count() {
+        use badge_pixels::ColorScheme;
         let (app, _runtime) = headless();
         let icon = app.global::<crate::AppIcon>().get_tray_image();
-        for dark in [false, true] {
-            linux::DARK.set(dark);
+        // KDE's panel follows the colour scheme; GNOME's is dark in both.
+        let cases = [
+            ("KDE", ColorScheme::PreferLight, false),
+            ("KDE", ColorScheme::PreferDark, true),
+            ("GNOME", ColorScheme::NoPreference, true),
+            ("ubuntu:GNOME", ColorScheme::PreferLight, true),
+        ];
+        for (desktop, scheme, dark) in cases {
+            linux::DESKTOP.set(desktop.to_owned());
+            linux::SCHEME.set(scheme);
             for unread in [0, 3] {
                 let image = picture(&icon, unread).expect("the silhouette is always drawn");
                 let ink = badge_pixels::silhouette_ink(dark);

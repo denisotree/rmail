@@ -857,10 +857,7 @@ async fn stage_database_snapshot(
         tokio::fs::create_dir_all(&root)
             .await
             .map_err(|error| format!("creating {}: {error}", root.display()))?;
-        let name = format!(
-            "rmail-snapshot-{}",
-            Local::now().format("%Y-%m-%d-%H%M%S")
-        );
+        let name = format!("rmail-snapshot-{}", Local::now().format("%Y-%m-%d-%H%M%S"));
         let directory = root.join(&name);
         core.create_database_snapshot(directory.clone())
             .await
@@ -1464,10 +1461,7 @@ pub(super) fn register_data_management_callbacks(
                 return;
             }
         };
-        let name = format!(
-            "rmail-backup-{}.json",
-            Local::now().format("%Y-%m-%d")
-        );
+        let name = format!("rmail-backup-{}.json", Local::now().format("%Y-%m-%d"));
         let dialog = backup_dialog(&app, UiMessage::plain("Export rmail account backup"));
         let request = documents::export_bytes(
             documents_for_backup.clone(),
@@ -1598,8 +1592,8 @@ pub(super) fn register_data_management_callbacks(
                             clear_account_form: false,
                             finishes_account_setup: false,
                             finishes_oauth: false,
-                            close_to_tray: None,
-                            show_tray_icon: None,
+                            close_to_tray_failed: None,
+                            show_tray_icon_failed: None,
                         })
                         .await;
                 });
@@ -1783,9 +1777,7 @@ pub(super) fn register_data_management_callbacks(
                     app.set_storage_loaded(false);
                     app.set_storage_usage(ModelRc::default());
                     app.invoke_load_storage_usage();
-                    app.set_sync_status(UiMessage::plain(
-                        "All local rmail data was deleted.",
-                    ));
+                    app.set_sync_status(UiMessage::plain("All local rmail data was deleted."));
                 }
                 Err(error) => app.set_sync_status(UiMessage::detail(
                     "Could not delete all local data: {}",
@@ -1820,9 +1812,7 @@ pub(super) fn register_data_management_callbacks(
 
 /// When a backup says opened messages count as read. Backups made before
 /// the delay choices say only on or off.
-fn exported_mark_read(
-    preferences: &serde_json::Value,
-) -> Option<rmail_core::models::MarkRead> {
+fn exported_mark_read(preferences: &serde_json::Value) -> Option<rmail_core::models::MarkRead> {
     use rmail_core::models::MarkRead;
     match preferences.get("markRead") {
         Some(choice) => choice.as_str().and_then(MarkRead::parse),
@@ -2026,11 +2016,7 @@ mod tests {
                 STORAGE_DATABASES
             );
         }
-        for name in [
-            "rmail.db.backup",
-            "rmail-files.db-old",
-            "other/rmail.db",
-        ] {
+        for name in ["rmail.db.backup", "rmail-files.db-old", "other/rmail.db"] {
             assert_eq!(
                 storage_category(StorageRoot::Data, name.as_ref()),
                 STORAGE_OTHER

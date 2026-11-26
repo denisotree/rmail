@@ -4,17 +4,19 @@
 //! full tray picture, sized to read at 16 pixels. The disc takes the
 //! desktop's accent colour from the settings portal, and a gap keeps it apart
 //! from the icon, as KDE Plasma's task manager draws counts. The silhouette
-//! is light when the portal says the colour scheme is dark, and dark
-//! otherwise, since a black one would vanish on a dark panel. The portal is
-//! asked once the tray is shown.
+//! is light on a dark panel and dark on a light one, since a black one would
+//! vanish on a dark panel. The panel is dark when the portal says the colour
+//! scheme is dark, and on GNOME always, whose top bar is dark in both schemes
+//! (`badge_pixels::panel_is_dark`). The portal is asked once the tray is shown.
 
-use crate::badge_pixels;
+use super::Mark;
+use crate::badge_pixels::{self, ColorScheme};
 use ashpd::desktop::{
     Color,
-    settings::{ColorScheme, Settings},
+    settings::{ColorScheme as PortalScheme, Settings},
 };
 use futures_util::StreamExt;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 /// The accent of desktops without one: GNOME's default blue.
@@ -28,33 +30,46 @@ const SMALLEST_BADGE: usize = 12;
 thread_local! {
     /// The desktop's accent colour, once the portal told it.
     static ACCENT: Cell<Option<[u8; 3]>> = const { Cell::new(None) };
-    /// Whether the desktop's colour scheme is dark, once the portal told it.
-    pub(super) static DARK: Cell<bool> = const { Cell::new(false) };
+    /// The desktop's colour scheme, once the portal told it.
+    pub(super) static SCHEME: Cell<ColorScheme> = const { Cell::new(ColorScheme::NoPreference) };
+    /// The desktop, as `XDG_CURRENT_DESKTOP` names it.
+    pub(super) static DESKTOP: RefCell<String> =
+        RefCell::new(std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default());
 }
 
-/// `icon` in the ink of the desktop's colour scheme, with `unread` on it.
+/// Whether the tray's panel is dark.
+fn panel_is_dark() -> bool {
+    DESKTOP.with_borrow(|desktop| badge_pixels::panel_is_dark(desktop, SCHEME.get()))
+}
+
+/// `icon` in the ink for the panel, with `unread` on it.
 pub(super) fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> {
-    // What the badge says where it is smallest: 9+ beyond nine.
-    super::render(
-        icon,
-        unread,
-        DARK.get(),
-        badge_pixels::on_accent(ACCENT.get().unwrap_or(DEFAULT_ACCENT)),
-        SMALLEST_BADGE,
-    )
+    let mark = if unread == 0 {
+        Mark::Plain
+    } else {
+        Mark::Count {
+            unread,
+            palette: badge_pixels::on_accent(ACCENT.get().unwrap_or(DEFAULT_ACCENT)),
+            // What the badge says where it is smallest: 9+ beyond nine.
+            label_height: SMALLEST_BADGE,
+        }
+    };
+    super::render(icon, panel_is_dark(), mark)
 }
 
 /// Keep the count in the desktop's accent colour, and the silhouette in the
-/// ink of its colour scheme, now and as they change.
+/// ink of its colour scheme, now and as they change. One connection to the
+/// settings portal serves both.
 pub(super) fn follow_desktop(runtime: &tokio::runtime::Handle) {
-    runtime.spawn(follow_accent());
-    runtime.spawn(follow_colour_scheme());
+    runtime.spawn(async {
+        let Ok(Ok(settings)) = tokio::time::timeout(PORTAL_TIMEOUT, Settings::new()).await else {
+            return;
+        };
+        futures_util::future::join(follow_accent(&settings), follow_colour_scheme(&settings)).await;
+    });
 }
 
-async fn follow_accent() {
-    let Ok(Ok(settings)) = tokio::time::timeout(PORTAL_TIMEOUT, Settings::new()).await else {
-        return;
-    };
+async fn follow_accent(settings: &Settings) {
     if let Ok(Ok(accent)) = tokio::time::timeout(PORTAL_TIMEOUT, settings.accent_color()).await {
         accent_changed(&accent);
     }
@@ -68,10 +83,7 @@ async fn follow_accent() {
     }
 }
 
-async fn follow_colour_scheme() {
-    let Ok(Ok(settings)) = tokio::time::timeout(PORTAL_TIMEOUT, Settings::new()).await else {
-        return;
-    };
+async fn follow_colour_scheme(settings: &Settings) {
     if let Ok(Ok(scheme)) = tokio::time::timeout(PORTAL_TIMEOUT, settings.color_scheme()).await {
         scheme_changed(scheme);
     }
@@ -93,10 +105,14 @@ fn accent_changed(accent: &Color) {
     });
 }
 
-fn scheme_changed(scheme: ColorScheme) {
-    let dark = matches!(scheme, ColorScheme::PreferDark);
+fn scheme_changed(scheme: PortalScheme) {
+    let scheme = match scheme {
+        PortalScheme::PreferDark => ColorScheme::PreferDark,
+        PortalScheme::PreferLight => ColorScheme::PreferLight,
+        _ => ColorScheme::NoPreference,
+    };
     let _ = slint::invoke_from_event_loop(move || {
-        DARK.set(dark);
+        SCHEME.set(scheme);
         super::refresh();
     });
 }

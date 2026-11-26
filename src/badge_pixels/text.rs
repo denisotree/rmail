@@ -1,6 +1,6 @@
-//! The badge's digits where trays have no badge of their own to copy (Linux,
-//! and the macOS menu bar): the app's typeface, Google Sans Flex, bold, from
-//! the fonts Slint loaded for the window, drawn by swash.
+//! The badge's digits on Linux, where trays have no badge of their own to
+//! copy: the app's typeface, Google Sans Flex, bold, from the fonts Slint
+//! loaded for the window, drawn by swash.
 
 use slint::fontique_012::fontique::{
     Attributes, Blob, FontStyle, FontWeight, FontWidth, QueryFamily, QueryStatus, SourceCache,

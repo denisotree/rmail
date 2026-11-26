@@ -49,10 +49,9 @@ pub(super) fn create_and_register_window_lifecycle(
 ) -> Result<(), slint::PlatformError> {
     #[cfg(mobile)]
     app.set_close_to_tray(false);
-    // The Flatpak has no tray icon: closing keeps it running in the
-    // background, and Settings says so.
-    #[cfg(feature = "flatpak")]
-    app.set_tray_supported(false);
+    // Phones, tablets and the Flatpak have no tray icon: on the Flatpak
+    // closing keeps it running in the background, and Settings says so.
+    app.set_tray_supported(tray_available(cfg!(mobile), cfg!(feature = "flatpak")));
 
     // Opening the running app from the Dock or Finder shows its window.
     #[cfg(target_os = "macos")]
@@ -97,6 +96,36 @@ pub(super) fn create_and_register_window_lifecycle(
     Ok(())
 }
 
+/// Whether there is a tray icon to show: not on phones and tablets, and not
+/// in the Flatpak.
+fn tray_available(mobile: bool, flatpak: bool) -> bool {
+    !mobile && !flatpak
+}
+
+/// What to put back for a setting that was switched to `failed` and could not
+/// be saved: the other value, unless it was switched again meanwhile, which
+/// the later choice wins.
+fn restored(current: bool, failed: bool) -> Option<bool> {
+    (current == failed).then_some(!failed)
+}
+
+/// Put back the tray icon and the background setting whose saves failed
+/// (the value each had been switched to), unless they were changed since.
+pub(super) fn revert_failed_toggles(
+    app: &AppWindow,
+    runtime: &tokio::runtime::Handle,
+    tray_icon: Option<bool>,
+    close_to_tray: Option<bool>,
+) {
+    if let Some(back) = tray_icon.and_then(|failed| restored(app.get_show_tray_icon(), failed)) {
+        app.set_show_tray_icon(back);
+        crate::tray::set_shown(app, back, runtime);
+    }
+    if let Some(back) = close_to_tray.and_then(|failed| restored(app.get_close_to_tray(), failed)) {
+        app.set_close_to_tray(back);
+    }
+}
+
 /// End the app, as Quit in the tray menu or a desktop's background-apps list
 /// asks.
 pub(super) fn quit(app: &AppWindow) {
@@ -106,7 +135,11 @@ pub(super) fn quit(app: &AppWindow) {
 
 /// End the event loop, and remember that the app was asked to end.
 fn end_event_loop() {
-    LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.set(lifecycle.quits_requested.get() + 1));
+    LIFECYCLE.with(|lifecycle| {
+        lifecycle
+            .quits_requested
+            .set(lifecycle.quits_requested.get() + 1)
+    });
     let _ = slint::quit_event_loop();
 }
 
@@ -400,15 +433,13 @@ pub(super) fn register_window_preference_callbacks(
         let updates = ui_task_tx_for_tray_icon.clone();
         runtime_for_tray_icon.spawn(async move {
             if let Err(error) = core.set_show_tray_icon(enabled).await {
-                // Put the icon and its switch back as they were saved.
+                // Put the icon and its switch back as they were saved, unless
+                // they were switched again since.
                 let _ = updates
                     .send(UiTaskUpdate {
-                        show_tray_icon: Some(!enabled),
+                        show_tray_icon_failed: Some(enabled),
                         ..close_behavior_update(
-                            UiMessage::detail(
-                                "Could not save tray icon preference: {}",
-                                error,
-                            ),
+                            UiMessage::detail("Could not save tray icon preference: {}", error),
                             None,
                         )
                     })
@@ -443,7 +474,7 @@ pub(super) fn register_window_preference_callbacks(
             #[cfg(feature = "flatpak")]
             if enabled && let Some(message) = background_refusal().await {
                 let _ = updates
-                    .send(close_behavior_update(message, Some(false)))
+                    .send(close_behavior_update(message, Some(true)))
                     .await;
                 return;
             }
@@ -458,7 +489,7 @@ pub(super) fn register_window_preference_callbacks(
                     // persisted.
                     Err(error) => close_behavior_update(
                         UiMessage::detail("Could not save close behavior: {}", error),
-                        Some(!enabled),
+                        Some(enabled),
                     ),
                 },
             };
@@ -499,8 +530,8 @@ fn close_behavior_saved(enabled: bool) -> UiMessage {
 }
 
 /// A close-behavior result for the window: what to tell the user, and the
-/// switch to restore when the change did not take.
-fn close_behavior_update(message: UiMessage, close_to_tray: Option<bool>) -> UiTaskUpdate {
+/// value that did not save, whose switch goes back.
+fn close_behavior_update(message: UiMessage, close_to_tray_failed: Option<bool>) -> UiTaskUpdate {
     UiTaskUpdate {
         message,
         accounts: None,
@@ -511,8 +542,8 @@ fn close_behavior_update(message: UiMessage, close_to_tray: Option<bool>) -> UiT
         clear_account_form: false,
         finishes_oauth: false,
         finishes_account_setup: false,
-        close_to_tray,
-        show_tray_icon: None,
+        close_to_tray_failed,
+        show_tray_icon_failed: None,
     }
 }
 
@@ -634,6 +665,16 @@ mod tests {
         }
     }
 
+    /// An app window on that platform, with a runtime.
+    fn headless_app() -> (AppWindow, tokio::runtime::Runtime) {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Headless(window))).unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        (AppWindow::new().unwrap(), runtime)
+    }
+
     fn quits() -> u32 {
         LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.get())
     }
@@ -673,5 +714,47 @@ mod tests {
         app.window()
             .dispatch_event(slint::platform::WindowEvent::CloseRequested);
         assert_eq!(quits(), 1);
+    }
+
+    #[test]
+    fn mobile_and_the_flatpak_have_no_tray() {
+        assert!(tray_available(false, false));
+        assert!(!tray_available(true, false));
+        assert!(!tray_available(false, true));
+        let (app, runtime) = headless_app();
+        create_and_register_window_lifecycle(&app, runtime.handle()).unwrap();
+        assert_eq!(
+            app.get_tray_supported(),
+            tray_available(cfg!(mobile), cfg!(feature = "flatpak"))
+        );
+    }
+
+    #[test]
+    fn a_failed_save_puts_back_only_what_was_not_changed_since() {
+        // The save of "on" failed: put "off" back, unless it is no longer on.
+        assert_eq!(restored(true, true), Some(false));
+        assert_eq!(restored(false, true), None);
+        assert_eq!(restored(false, false), Some(true));
+        assert_eq!(restored(true, false), None);
+
+        let (app, runtime) = headless_app();
+        let runtime = runtime.handle();
+        // Two quick toggles, on and then off, and the first save fails.
+        app.set_show_tray_icon(true);
+        app.set_close_to_tray(true);
+        app.set_show_tray_icon(false);
+        app.set_close_to_tray(false);
+        revert_failed_toggles(&app, runtime, Some(true), Some(true));
+        assert!(!app.get_show_tray_icon(), "the later choice stands");
+        assert!(!app.get_close_to_tray(), "the later choice stands");
+        // With no toggle since, the failure puts the old value back.
+        app.set_show_tray_icon(true);
+        app.set_close_to_tray(true);
+        revert_failed_toggles(&app, runtime, Some(true), Some(true));
+        assert!(!app.get_show_tray_icon());
+        assert!(!app.get_close_to_tray());
+        // Nothing failed, nothing changes.
+        revert_failed_toggles(&app, runtime, None, None);
+        assert!(!app.get_show_tray_icon());
     }
 }

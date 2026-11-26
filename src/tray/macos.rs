@@ -6,21 +6,22 @@
 //!   empty and names the item's button here;
 //! - a template picture. A template image is one macOS tints for the menu bar,
 //!   light or dark, but Slint makes a plain one from each picture it is given.
-//!   The picture without a count is a black silhouette made for tinting, so
+//!   The picture without unread mail is a black silhouette made for tinting, so
 //!   this marks whatever picture the button gets as a template, whenever it
 //!   gets one;
-//! - the menu bar's appearance. A picture with a count has the colour of the
-//!   disc in it and cannot be tinted, so its silhouette is drawn in the
+//! - the menu bar's appearance. A picture with the unread dot has its red in
+//!   it and cannot be tinted, so its silhouette is drawn in the
 //!   colour the appearance asks for, and drawn again when it changes.
 //!
 //! The button is found among the application's windows, for a while, as the
-//! item may not be there yet.
+//! item may not be there yet, and again when the one watched belongs to an
+//! item that is gone.
 
 use objc2::Message;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{MainThreadMarker, MainThreadOnly, class, define_class, msg_send};
-use objc2_app_kit::{NSApplication, NSImage, NSView};
+use objc2_app_kit::{NSApplication, NSImage, NSView, NSWindow};
 use objc2_foundation::{NSObject, NSString};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -103,6 +104,31 @@ pub(super) fn forget_item() {
     }
 }
 
+/// Whether a watched button has to be looked for again, given whether its
+/// window is shown (`None`: it has none). The window of an item that was
+/// removed is hidden, or goes with it, and the item that took its place has a
+/// button of its own.
+fn needs_new_button(window_shown: Option<bool>) -> bool {
+    window_shown != Some(true)
+}
+
+/// Watch the item again if the button that is watched is no longer the
+/// item's: it is checked each time the tray is drawn.
+pub(super) fn recheck_item() {
+    let stale = WATCHED.with(|slot| {
+        let slot = slot.borrow();
+        let watched = slot.as_ref()?;
+        let object: &AnyObject = &watched.button;
+        // SAFETY: reading a view's window on the main thread.
+        let window: Option<Retained<NSWindow>> = unsafe { msg_send![object, window] };
+        Some(needs_new_button(window.map(|window| window.isVisible())))
+    });
+    if stale == Some(true) {
+        forget_item();
+        watch_item();
+    }
+}
+
 /// Whether the button's picture is a template from now on, which it is made
 /// at once and again whenever it is replaced.
 pub(super) fn set_template(template: bool) {
@@ -173,7 +199,8 @@ fn watch() -> bool {
     // SAFETY: setting a view's accessibility label on the main thread.
     let _: () = unsafe { msg_send![object, setAccessibilityLabel: &*name] };
     // SAFETY: `init` is NSObject's designated initializer.
-    let observer: Retained<ItemObserver> = unsafe { msg_send![ItemObserver::alloc(main_thread), init] };
+    let observer: Retained<ItemObserver> =
+        unsafe { msg_send![ItemObserver::alloc(main_thread), init] };
     WATCHED.with(|slot| {
         *slot.borrow_mut() = Some(Watched {
             button: button.clone(),
@@ -206,19 +233,27 @@ fn find_button(view: &NSView) -> Option<Retained<NSView>> {
     if button {
         return Some(view.retain());
     }
-    view.subviews()
-        .iter()
-        .find_map(|child| find_button(&child))
+    view.subviews().iter().find_map(|child| find_button(&child))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::appearance_is_dark;
+    use super::{appearance_is_dark, needs_new_button};
+
+    #[test]
+    fn a_button_whose_window_went_or_hid_is_looked_for_again() {
+        assert!(!needs_new_button(Some(true)));
+        // The item was removed: its window is hidden, or gone with it.
+        assert!(needs_new_button(Some(false)));
+        assert!(needs_new_button(None));
+    }
 
     #[test]
     fn the_dark_appearances_are_the_ones_named_dark() {
         assert!(appearance_is_dark("NSAppearanceNameDarkAqua"));
-        assert!(appearance_is_dark("NSAppearanceNameAccessibilityHighContrastDarkAqua"));
+        assert!(appearance_is_dark(
+            "NSAppearanceNameAccessibilityHighContrastDarkAqua"
+        ));
         assert!(appearance_is_dark("NSAppearanceNameVibrantDark"));
         assert!(!appearance_is_dark("NSAppearanceNameAqua"));
         assert!(!appearance_is_dark("NSAppearanceNameVibrantLight"));

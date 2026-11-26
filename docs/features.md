@@ -387,9 +387,9 @@ mail**. The number stays until the mail is read, here or on another device;
 turn it off with **Unread count on the app icon** in Settings → Notifications.
 macOS shows it on the Dock and iOS on the Home Screen icon when badges are
 allowed for rmail in its notification settings, and Linux on docks that show counts, such as KDE Plasma's, Ubuntu Dock
-and Dash to Dock, elementary OS's and Plank. The tray icon on Linux and the
-menu bar icon on macOS show the count too, so it stays in sight while the
-window is closed; turn the icon off with **Show icon in the system tray**
+and Dash to Dock, elementary OS's and Plank. The tray icon on Linux shows
+the count too, and the menu bar icon on macOS a small red dot while there is
+unread mail, so it stays in sight while the window is closed; turn the icon off with **Show icon in the system tray**
 (**Show icon in the menu bar** on macOS) in Settings → General. With it off,
 **Keep running in the background** still keeps rmail running when the window
 closes; open rmail again, from the Dock on macOS, to bring its window back.

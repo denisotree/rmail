@@ -1,13 +1,13 @@
 mod account_controller;
 mod account_discovery;
 mod account_mail_preferences;
+#[cfg(test)]
+mod account_removal_tests;
 mod account_status;
 #[cfg(desktop)]
 pub mod agents;
 mod ai_features;
 mod app_icon;
-#[cfg(test)]
-mod account_removal_tests;
 mod app_runtime;
 mod attachment_controller;
 mod attachment_reminder;
@@ -99,14 +99,6 @@ mod read_receipts;
 mod reader_clipboard;
 #[cfg(test)]
 mod reader_validation;
-#[cfg(test)]
-mod screenshot_email;
-#[cfg(test)]
-mod screenshot_frameless;
-#[cfg(test)]
-mod screenshot_fixture;
-#[cfg(test)]
-mod screenshot_traffic_lights;
 mod remote;
 mod renderer;
 mod renderer_input_controller;
@@ -115,6 +107,14 @@ mod rendering_report;
 mod retained_model;
 mod rich_compose;
 mod saved_searches;
+#[cfg(test)]
+mod screenshot_email;
+#[cfg(test)]
+mod screenshot_fixture;
+#[cfg(test)]
+mod screenshot_frameless;
+#[cfg(test)]
+mod screenshot_traffic_lights;
 mod sender_picker;
 mod server_search;
 mod settings_controller;
@@ -165,15 +165,6 @@ use favicon::{
     FaviconImage, FaviconImages, FaviconLoader, ProfileAvatarImages, ProfileAvatarLoader,
     physical_pixel_side,
 };
-use rmail_core::config::Paths;
-#[cfg(test)]
-use rmail_core::models::ThreadCursor;
-use rmail_core::models::{
-    Account, AccountConfig, AddPasswordAccountArgs, CalendarConnection, CardDavConnection,
-    CheckInterval, ConnectionSecurity, ContactRecord, ContactRecordCursor, ContactRecordPage,
-    CreateEventArgs, DraftAttachmentIn, Label, ListOrder, LoginMethod, MailConnectionSettings,
-    MailGrouping, MailProfile, MailProtocol, Provider, Settings, Snippet, UpdateEventArgs,
-};
 #[cfg(test)]
 use mail::fixture_messages;
 use mail::{
@@ -190,6 +181,15 @@ use mail_view_model::*;
 use renderer::{GpuEmailRenderer, RenderedEmail};
 use renderer_input_controller::register_renderer_input_callbacks;
 use rich_compose::{ComposeSelection, RichComposeDocument};
+use rmail_core::config::Paths;
+#[cfg(test)]
+use rmail_core::models::ThreadCursor;
+use rmail_core::models::{
+    Account, AccountConfig, AddPasswordAccountArgs, CalendarConnection, CardDavConnection,
+    CheckInterval, ConnectionSecurity, ContactRecord, ContactRecordCursor, ContactRecordPage,
+    CreateEventArgs, DraftAttachmentIn, Label, ListOrder, LoginMethod, MailConnectionSettings,
+    MailGrouping, MailProfile, MailProtocol, Provider, Settings, Snippet, UpdateEventArgs,
+};
 use settings_controller::register_settings_preference_callbacks;
 use sidebar_model::{SidebarAnimation, SidebarModel, refresh_sidebar, refresh_sidebar_with_motion};
 use slint::{DataTransfer, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, VecModel};
@@ -477,7 +477,10 @@ struct MailListUpdate {
 
 enum MailListUpdateKind {
     Refresh,
-    Pagination { cursor: MailCursor, generation: u64 },
+    Pagination {
+        cursor: MailCursor,
+        generation: u64,
+    },
     /// The rows before the first one, which `first` is the cursor of.
     Earlier {
         first: MailCursor,
@@ -572,8 +575,9 @@ struct UiTaskUpdate {
     clear_account_form: bool,
     finishes_account_setup: bool,
     finishes_oauth: bool,
-    close_to_tray: Option<bool>,
-    show_tray_icon: Option<bool>,
+    /// A new setting whose save failed, to put back unless changed since.
+    close_to_tray_failed: Option<bool>,
+    show_tray_icon_failed: Option<bool>,
 }
 
 #[derive(Clone, Default)]
@@ -983,7 +987,9 @@ fn resolve_single_mail_drop(
                 Some(StandardMailbox::Archive) => MailDropDestination::Folder(target.folder_id),
                 Some(StandardMailbox::Spam) => MailDropDestination::Action("spam"),
                 Some(StandardMailbox::Trash) => MailDropDestination::Action("trash"),
-                Some(StandardMailbox::Sent | StandardMailbox::Drafts | StandardMailbox::Starred) => {
+                Some(
+                    StandardMailbox::Sent | StandardMailbox::Drafts | StandardMailbox::Starred,
+                ) => {
                     return Err("this mailbox is not a drop destination".to_owned());
                 }
                 Some(StandardMailbox::Inbox) | None if target.folder_id >= 0 => {
@@ -1065,9 +1071,7 @@ fn perform_mail_drop(
 /// Shows the mail list's rows as dense as `settings` keep them, with as many
 /// lines of each message's text.
 pub(crate) fn apply_list_rows(app: &AppWindow, settings: &Settings) {
-    app.set_mail_compact_rows(
-        settings.list_density == rmail_core::models::ListDensity::Compact,
-    );
+    app.set_mail_compact_rows(settings.list_density == rmail_core::models::ListDensity::Compact);
     app.set_mail_preview_lines(i32::from(
         settings
             .preview_lines
@@ -1946,10 +1950,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
     // Match resources/io.github.denisotree.rmail.desktop so Wayland compositors and XDG
     // window managers can associate the native window with the installed icon.
-    #[cfg(all(
-        unix,
-        not(any(mobile, target_os = "macos"))
-    ))]
+    #[cfg(all(unix, not(any(mobile, target_os = "macos"))))]
     slint::set_xdg_app_id("io.github.denisotree.rmail")?;
 
     // Register the deterministic emoji face and the Han fallback before any
@@ -2088,9 +2089,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     app.set_compose_from_label(app.global::<I18n>().invoke_no_connected_account());
     app.set_remote_images_available(cfg!(feature = "remote-content"));
     app.set_remote_images_enabled(false);
-    app.set_google_oauth_bundled(
-        rmail_core::oauth::providers::has_bundled_credentials(Provider::Gmail),
-    );
+    app.set_google_oauth_bundled(rmail_core::oauth::providers::has_bundled_credentials(
+        Provider::Gmail,
+    ));
     // A start in the tray needs its icon now; a visible start registers it
     // once full settings are applied, after the first frame.
     if start_hidden {
@@ -2813,16 +2814,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let contact_load_generation_for_save = Rc::clone(&contact_load_generation);
     let contacts_loading_for_save = Rc::clone(&contacts_loading);
     app.on_save_contact(
-        move |id,
-              name,
-              company,
-              job_title,
-              website,
-              birthday,
-              address,
-              notes,
-              tags,
-              favorite| {
+        move |id, name, company, job_title, website, birthday, address, notes, tags, favorite| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -2832,9 +2824,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 .iter()
                 .find(|contact| contact.id == i64::from(id))
                 .cloned();
-            let promoting_suggestion = previous
-                .as_ref()
-                .is_some_and(|contact| !contact.is_managed);
+            let promoting_suggestion = previous.as_ref().is_some_and(|contact| !contact.is_managed);
             let new_contact_accounts = contacts_for_save
                 .borrow()
                 .scope
@@ -5130,13 +5120,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 app.set_oauth_authorization_url("".into());
                 app.set_oauth_browser_error(false);
             }
-            if let Some(enabled) = update.close_to_tray {
-                app.set_close_to_tray(enabled);
-            }
-            if let Some(enabled) = update.show_tray_icon {
-                app.set_show_tray_icon(enabled);
-                tray::set_shown(&app, enabled, &ui_task_runtime);
-            }
+            window_controller::revert_failed_toggles(
+                &app,
+                &ui_task_runtime,
+                update.show_tray_icon_failed,
+                update.close_to_tray_failed,
+            );
             let removed_account_id = update
                 .account_removal
                 .as_ref()
@@ -5182,9 +5171,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     calendar
                         .sources
                         .retain(|source| source.account_id != account_id);
-                    calendar
-                        .accounts
-                        .retain(|account| account.id != account_id);
+                    calendar.accounts.retain(|account| account.id != account_id);
                 }
             }
             if let Some(snapshot) = update.accounts.filter(|snapshot| {
@@ -5260,7 +5247,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 app.set_smtp_username("".into());
                 app.set_smtp_password("".into());
             }
-            if let Some(removal) = update.account_removal.as_mut().filter(|removal| removal.removed) {
+            if let Some(removal) = update
+                .account_removal
+                .as_mut()
+                .filter(|removal| removal.removed)
+            {
                 let current_page = {
                     let mut state = ui_task_state.borrow_mut();
                     if let Some(metadata) = removal.metadata.take().filter(|_| state.has_mail()) {
@@ -5392,8 +5383,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5496,8 +5487,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: true,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5540,8 +5531,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5583,8 +5574,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5626,8 +5617,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5671,8 +5662,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5711,8 +5702,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5751,8 +5742,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5795,8 +5786,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5836,8 +5827,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -5852,7 +5843,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             return;
         };
         let Some(core) = state_for_sent_copy_policy.borrow().core.clone() else {
-            app.set_sync_status(UiMessage::plain("Sent copy settings require local mail data."));
+            app.set_sync_status(UiMessage::plain(
+                "Sent copy settings require local mail data.",
+            ));
             return;
         };
         let account_id = i64::from(account_id);
@@ -5861,9 +5854,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let updates = ui_task_tx_for_sent_copy_policy.clone();
         runtime_for_sent_copy_policy.spawn(async move {
             let message = match core.set_account_sent_copy_policy(account_id, &value).await {
-                Ok(_) => {
-                    UiMessage::plain("Sent copy settings updated.")
-                }
+                Ok(_) => UiMessage::plain("Sent copy settings updated."),
                 Err(error) => UiMessage::detail("Could not update Sent copy settings: {}", error),
             };
             // Reload on both success and failure so the selector always shows
@@ -5880,8 +5871,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -6220,7 +6211,10 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 let Some(state) = state.upgrade() else {
                     return;
                 };
-                if state.borrow_mut().mail_groups.finish_transition(&key, generation)
+                if state
+                    .borrow_mut()
+                    .mail_groups
+                    .finish_transition(&key, generation)
                     && let Some(app) = app_weak.upgrade()
                 {
                     refresh_rows_only(&app, &state, &runtime);
@@ -6353,15 +6347,25 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let app_weak = app.as_weak();
     let state_for_empty_trash = Rc::clone(&state);
     app.on_empty_trash(move |requested_account_id| {
-        let Some(app) = app_weak.upgrade() else { return; };
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
         let request = {
             let state = state_for_empty_trash.borrow();
-            if !state.using_core { return; }
+            if !state.using_core {
+                return;
+            }
             // A negative id empties the trash currently shown.
             let account_id = match (requested_account_id, state.scope) {
                 (0, _) | (..0, Scope::Unified(StandardMailbox::Trash)) => None,
                 (1.., _) => Some(i64::from(requested_account_id)),
-                (_, Scope::Account { account_id, mailbox: StandardMailbox::Trash }) => Some(account_id),
+                (
+                    _,
+                    Scope::Account {
+                        account_id,
+                        mailbox: StandardMailbox::Trash,
+                    },
+                ) => Some(account_id),
                 _ => return,
             };
             // Every account's trash means every shown account's while a
@@ -6430,100 +6434,100 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let runtime_for_save_label = runtime.clone();
     app.on_save_mail_label(
         move |label_id, owner_account_id, name, color, global, parent_label_id| {
-        let Some(app) = app_weak.upgrade() else {
-            return;
-        };
-        let (core, target, selected_account_id, parent_path) = {
-            let state = state_for_save_label.borrow();
-            let selected = state
-                .selected_id
-                .and_then(|id| state.messages.iter().find(|message| message.id == id));
-            (
-                state.core.clone(),
-                selected.and_then(MailTarget::of),
-                selected.map(|message| message.account_id),
-                if parent_label_id >= 0 {
-                    state
-                        .labels
-                        .iter()
-                        .find(|label| {
-                            label.id == i64::from(parent_label_id)
-                                && !label.is_auto
-                                && label.owner_account_id == Some(i64::from(owner_account_id))
-                        })
-                        .map(|label| label.name.clone())
-                        .ok_or_else(|| "the parent label no longer exists".to_owned())
-                        .map(Some)
-                } else {
-                    Ok(None)
-                },
-            )
-        };
-        let existing_id = (label_id >= 0).then_some(i64::from(label_id));
-        let color = format!(
-            "#{:02x}{:02x}{:02x}",
-            color.red(),
-            color.green(),
-            color.blue()
-        );
-        let result: Result<bool, String> = (|| {
-            let core = core.ok_or_else(|| "mail core is unavailable".to_owned())?;
-            let parent_path = parent_path?;
-            let leaf = name.trim();
-            if existing_id.is_none() && owner_account_id >= 0 && leaf.contains('/') {
-                return Err(
-                    "label names cannot contain '/'; create each nesting level separately"
-                        .to_owned(),
-                );
-            }
-            let full_name = if existing_id.is_none()
-                && let Some(parent_path) = parent_path
-            {
-                format!("{}/{leaf}", parent_path.trim_end_matches('/'))
-            } else {
-                leaf.to_owned()
+            let Some(app) = app_weak.upgrade() else {
+                return;
             };
-            let label = runtime_for_save_label.block_on(core.save_label(
-                existing_id,
-                &full_name,
-                color.as_str(),
-                if existing_id.is_none() && !global {
-                    Some(if owner_account_id >= 0 {
-                        i64::from(owner_account_id)
+            let (core, target, selected_account_id, parent_path) = {
+                let state = state_for_save_label.borrow();
+                let selected = state
+                    .selected_id
+                    .and_then(|id| state.messages.iter().find(|message| message.id == id));
+                (
+                    state.core.clone(),
+                    selected.and_then(MailTarget::of),
+                    selected.map(|message| message.account_id),
+                    if parent_label_id >= 0 {
+                        state
+                            .labels
+                            .iter()
+                            .find(|label| {
+                                label.id == i64::from(parent_label_id)
+                                    && !label.is_auto
+                                    && label.owner_account_id == Some(i64::from(owner_account_id))
+                            })
+                            .map(|label| label.name.clone())
+                            .ok_or_else(|| "the parent label no longer exists".to_owned())
+                            .map(Some)
                     } else {
-                        selected_account_id.ok_or_else(|| {
-                            "select a message before creating an account label".to_owned()
-                        })?
-                    })
+                        Ok(None)
+                    },
+                )
+            };
+            let existing_id = (label_id >= 0).then_some(i64::from(label_id));
+            let color = format!(
+                "#{:02x}{:02x}{:02x}",
+                color.red(),
+                color.green(),
+                color.blue()
+            );
+            let result: Result<bool, String> = (|| {
+                let core = core.ok_or_else(|| "mail core is unavailable".to_owned())?;
+                let parent_path = parent_path?;
+                let leaf = name.trim();
+                if existing_id.is_none() && owner_account_id >= 0 && leaf.contains('/') {
+                    return Err(
+                        "label names cannot contain '/'; create each nesting level separately"
+                            .to_owned(),
+                    );
+                }
+                let full_name = if existing_id.is_none()
+                    && let Some(parent_path) = parent_path
+                {
+                    format!("{}/{leaf}", parent_path.trim_end_matches('/'))
                 } else {
-                    None
-                },
-            ))?;
-            if existing_id.is_none() && owner_account_id < 0 {
-                let target = target.ok_or_else(|| "no message is selected".to_owned())?;
-                runtime_for_save_label
-                    .block_on(core.perform_label_action(target, label.id, true))?;
+                    leaf.to_owned()
+                };
+                let label = runtime_for_save_label.block_on(core.save_label(
+                    existing_id,
+                    &full_name,
+                    color.as_str(),
+                    if existing_id.is_none() && !global {
+                        Some(if owner_account_id >= 0 {
+                            i64::from(owner_account_id)
+                        } else {
+                            selected_account_id.ok_or_else(|| {
+                                "select a message before creating an account label".to_owned()
+                            })?
+                        })
+                    } else {
+                        None
+                    },
+                ))?;
+                if existing_id.is_none() && owner_account_id < 0 {
+                    let target = target.ok_or_else(|| "no message is selected".to_owned())?;
+                    runtime_for_save_label
+                        .block_on(core.perform_label_action(target, label.id, true))?;
+                }
+                refresh_from_source(
+                    &app,
+                    &state_for_save_label,
+                    &runtime_for_save_label,
+                    true,
+                    &[],
+                )?;
+                Ok(existing_id.is_some())
+            })();
+            match result {
+                Ok(true) => app.set_render_status(UiMessage::plain("Label updated.")),
+                Ok(false) if owner_account_id >= 0 => {
+                    app.set_render_status(UiMessage::plain("Label created."))
+                }
+                Ok(false) => app.set_render_status(UiMessage::plain("Label created and added.")),
+                Err(error) => {
+                    app.set_render_status(UiMessage::detail("Could not save label: {}", error))
+                }
             }
-            refresh_from_source(
-                &app,
-                &state_for_save_label,
-                &runtime_for_save_label,
-                true,
-                &[],
-            )?;
-            Ok(existing_id.is_some())
-        })();
-        match result {
-            Ok(true) => app.set_render_status(UiMessage::plain("Label updated.")),
-            Ok(false) if owner_account_id >= 0 => {
-                app.set_render_status(UiMessage::plain("Label created."))
-            }
-            Ok(false) => app.set_render_status(UiMessage::plain("Label created and added.")),
-            Err(error) => {
-                app.set_render_status(UiMessage::detail("Could not save label: {}", error))
-            }
-        }
-    },
+        },
     );
 
     let app_weak = app.as_weak();
@@ -6648,7 +6652,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     });
 
     register_settings_preference_callbacks(&app, &state, &runtime);
-    settings_controller::register_update_callbacks(&app, &state, &runtime, &platform.paths.cache_dir);
+    settings_controller::register_update_callbacks(
+        &app,
+        &state,
+        &runtime,
+        &platform.paths.cache_dir,
+    );
     #[cfg(desktop)]
     agents::register_settings(&app, &state, &runtime);
 
@@ -6864,8 +6873,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                             clear_account_form: true,
                             finishes_account_setup: true,
                             finishes_oauth: false,
-                            close_to_tray: None,
-                            show_tray_icon: None,
+                            close_to_tray_failed: None,
+                            show_tray_icon_failed: None,
                         }
                     }
                     Err(error) => UiTaskUpdate {
@@ -6878,8 +6887,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         clear_account_form: false,
                         finishes_account_setup: true,
                         finishes_oauth: false,
-                        close_to_tray: None,
-                        show_tray_icon: None,
+                        close_to_tray_failed: None,
+                        show_tray_icon_failed: None,
                     },
                 };
                 let _ = updates.send(update).await;
@@ -6955,8 +6964,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         clear_account_form: false,
                         finishes_account_setup: false,
                         finishes_oauth: true,
-                        close_to_tray: None,
-                        show_tray_icon: None,
+                        close_to_tray_failed: None,
+                        show_tray_icon_failed: None,
                     }
                 }
                 Err(error) => UiTaskUpdate {
@@ -6969,8 +6978,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: true,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 },
             };
             let _ = updates.send(update).await;
@@ -7032,8 +7041,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         clear_account_form: false,
                         finishes_account_setup: false,
                         finishes_oauth: true,
-                        close_to_tray: None,
-                        show_tray_icon: None,
+                        close_to_tray_failed: None,
+                        show_tray_icon_failed: None,
                     }
                 }
                 Err(error) => UiTaskUpdate {
@@ -7046,8 +7055,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: true,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 },
             };
             let _ = updates.send(update).await;
@@ -7133,8 +7142,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: true,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7174,8 +7183,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7209,8 +7218,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7273,8 +7282,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7332,8 +7341,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7368,8 +7377,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -7400,8 +7409,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     clear_account_form: false,
                     finishes_account_setup: false,
                     finishes_oauth: false,
-                    close_to_tray: None,
-                    show_tray_icon: None,
+                    close_to_tray_failed: None,
+                    show_tray_icon_failed: None,
                 })
                 .await;
         });
@@ -8287,7 +8296,11 @@ mod tests {
         let filtered = filtered_messages(&messages, scope, "calendar", "All mail", None);
 
         assert_eq!(filtered.len(), 2);
-        assert!(filtered.iter().all(|email| email.sender == "Google Calendar"));
+        assert!(
+            filtered
+                .iter()
+                .all(|email| email.sender == "Google Calendar")
+        );
     }
 
     #[test]

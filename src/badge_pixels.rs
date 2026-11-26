@@ -1,9 +1,14 @@
-//! The pixels of the unread count where the app draws it itself: on the
-//! tray icon. A disc with the number on it, in the desktop's accent colour on
-//! Linux and red on macOS, widened into a pill for longer numbers. The digits come from a text renderer as a coverage mask;
-//! this sizes them, centres them and lays them on the badge.
+//! The pixels of the unread mark where the app draws it itself: on the
+//! tray icon. On Linux a disc with the number on it in the desktop's accent
+//! colour, widened into a pill for longer numbers; the macOS menu bar gets a
+//! plain dot, which is a disc with no text. The digits come from a text
+//! renderer as a coverage mask; this sizes them, centres them and lays them
+//! on the badge.
 
-#[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
+// The count's digits and sizes are the Linux badge's; the macOS dot has none.
+#![cfg_attr(not(linux_desktop), allow(dead_code))]
+
+#[cfg(all(linux_desktop, not(feature = "flatpak")))]
 pub(crate) mod text;
 
 /// The badge's colours, as red, green, blue.
@@ -132,6 +137,30 @@ pub(crate) fn silhouette_ink(dark: bool) -> [u8; 3] {
     if dark { [0xee; 3] } else { [0x22; 3] }
 }
 
+/// The desktop's colour scheme, as the settings portal reports it.
+#[cfg_attr(not(linux_desktop), allow(dead_code))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ColorScheme {
+    NoPreference,
+    PreferDark,
+    PreferLight,
+}
+
+/// Whether the tray's panel is dark on the desktop named in
+/// `XDG_CURRENT_DESKTOP` (a colon-separated list) with colour scheme `scheme`.
+/// GNOME's top bar is dark in both schemes, and stock GNOME reports light or
+/// no preference, so it is dark whatever the scheme says, unless KDE is named
+/// too. Other panels follow the scheme.
+#[cfg_attr(not(linux_desktop), allow(dead_code))]
+pub(crate) fn panel_is_dark(desktop: &str, scheme: ColorScheme) -> bool {
+    let named = |name: &str| {
+        desktop
+            .split(':')
+            .any(|part| part.to_ascii_lowercase().contains(name))
+    };
+    (named("gnome") && !named("kde")) || scheme == ColorScheme::PreferDark
+}
+
 /// `icon`, RGBA, in `ink`, with the alpha it had.
 pub(crate) fn recolour(icon: &[u8], ink: [u8; 3]) -> Vec<u8> {
     icon.as_chunks::<4>()
@@ -228,8 +257,8 @@ pub(crate) fn draw(icon: &[u8], size: usize, badge: &Badge) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Badge, Palette, badge_width, centre, contrast, draw, fits, fits_narrowed, font_height,
-        label, on_accent, recolour, silhouette_ink, tray_label,
+        Badge, ColorScheme, Palette, badge_width, centre, contrast, draw, fits, fits_narrowed,
+        font_height, label, on_accent, panel_is_dark, recolour, silhouette_ink, tray_label,
     };
 
     const DARK_ACCENT: Palette = Palette {
@@ -459,7 +488,13 @@ mod tests {
     fn silhouettes_contrast_with_their_panels() {
         // Dark panels (Breeze Dark, Adwaita's top bar, a dark menu bar) and
         // light ones (Breeze Light, a light menu bar).
-        for panel in [[0x00; 3], [0x1d; 3], [0x24; 3], [0x2d; 3], [0x31, 0x36, 0x3b]] {
+        for panel in [
+            [0x00; 3],
+            [0x1d; 3],
+            [0x24; 3],
+            [0x2d; 3],
+            [0x31, 0x36, 0x3b],
+        ] {
             assert!(contrast(silhouette_ink(true), panel) >= 3.0, "{panel:?}");
         }
         for panel in [[0xff; 3], [0xeb; 3], [0xef, 0xf0, 0xf1], [0xdc; 3]] {
@@ -478,5 +513,34 @@ mod tests {
             recolour(&icon, [10, 20, 30]),
             [10, 20, 30, 255, 10, 20, 30, 0, 10, 20, 30, 128]
         );
+    }
+
+    #[test]
+    fn gnomes_top_bar_is_dark_whatever_the_scheme() {
+        use ColorScheme::{NoPreference, PreferDark, PreferLight};
+        // Stock GNOME reports no preference or light, and still has a dark bar.
+        for desktop in [
+            "GNOME",
+            "gnome",
+            "ubuntu:GNOME",
+            "GNOME-Classic:GNOME",
+            "Unity:GNOME",
+        ] {
+            for scheme in [NoPreference, PreferLight, PreferDark] {
+                assert!(panel_is_dark(desktop, scheme), "{desktop} {scheme:?}");
+            }
+        }
+        // KDE's panel follows the scheme, even where GNOME is also named.
+        assert!(!panel_is_dark("KDE", PreferLight));
+        assert!(!panel_is_dark("KDE", NoPreference));
+        assert!(panel_is_dark("KDE", PreferDark));
+        assert!(!panel_is_dark("GNOME:KDE", PreferLight));
+        assert!(panel_is_dark("gnome:kde", PreferDark));
+        // So does that of a desktop that is not known.
+        for desktop in ["", "XFCE", "X-Cinnamon", "sway"] {
+            assert!(!panel_is_dark(desktop, PreferLight), "{desktop:?}");
+            assert!(!panel_is_dark(desktop, NoPreference), "{desktop:?}");
+            assert!(panel_is_dark(desktop, PreferDark), "{desktop:?}");
+        }
     }
 }

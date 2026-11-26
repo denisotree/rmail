@@ -1,5 +1,8 @@
 use crate::favicon::domain_from_address;
 use crate::mail_scope::{LabelKind, Scope, StandardMailbox};
+#[cfg(test)]
+use pulldown_cmark::{Event, Tag, TagEnd};
+use pulldown_cmark::{Options, Parser, html};
 use rmail_core::{
     Core,
     config::Paths,
@@ -18,9 +21,6 @@ use rmail_core::{
         UnsubscribeOutcome, View, normalized_workspace_list_pane_width, roles,
     },
 };
-#[cfg(test)]
-use pulldown_cmark::{Event, Tag, TagEnd};
-use pulldown_cmark::{Options, Parser, html};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -582,9 +582,7 @@ impl CoreMailSource {
             .clone()
     }
 
-    pub async fn load_local_mail(
-        &self,
-    ) -> Result<Option<rmail_core::models::LocalMail>, String> {
+    pub async fn load_local_mail(&self) -> Result<Option<rmail_core::models::LocalMail>, String> {
         self.core
             .local_mail()
             .await
@@ -1501,9 +1499,7 @@ impl CoreMailSource {
     }
 
     /// The storage services files go by link from.
-    pub async fn link_services(
-        &self,
-    ) -> Result<Vec<rmail_core::links::LinkService>, String> {
+    pub async fn link_services(&self) -> Result<Vec<rmail_core::links::LinkService>, String> {
         self.core
             .link_services()
             .await
@@ -1594,10 +1590,7 @@ impl CoreMailSource {
     }
 
     /// Takes back a link and the file it shares.
-    pub async fn unshare_link(
-        &self,
-        link: rmail_core::links::SharedLink,
-    ) -> Result<(), String> {
+    pub async fn unshare_link(&self, link: rmail_core::links::SharedLink) -> Result<(), String> {
         self.core
             .unshare_link(&link)
             .await
@@ -2064,10 +2057,7 @@ impl CoreMailSource {
             .map_err(|e| e.to_string())
     }
 
-    pub async fn set_mark_read(
-        &self,
-        choice: rmail_core::models::MarkRead,
-    ) -> Result<(), String> {
+    pub async fn set_mark_read(&self, choice: rmail_core::models::MarkRead) -> Result<(), String> {
         let mut settings = self.load_settings().await?;
         settings.mark_read = choice;
         self.core
@@ -4578,13 +4568,10 @@ fn detail_to_message(row: &MailMessage, message: &MessageDetail, body_loaded: bo
         can_block: !message.is_draft && !message.is_outgoing && message.from.email.contains('@'),
         sender_blocked: message.sender_blocked,
         invitation: None,
-        receipt: message
-            .receipt_request
-            .clone()
-            .map(|request| ReceiptAsk {
-                message_id: message.id,
-                request,
-            }),
+        receipt: message.receipt_request.clone().map(|request| ReceiptAsk {
+            message_id: message.id,
+            request,
+        }),
         returned_receipts: message.returned_receipts.clone(),
         verification_code: row.verification_code.clone(),
         account_uses_labels: row.account_uses_labels,
