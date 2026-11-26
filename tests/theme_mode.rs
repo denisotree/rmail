@@ -310,20 +310,36 @@ fn everforest_cards(source: &str) -> Vec<&str> {
     while let Some(at) = rest.find("ThemePresetCard") {
         let after = &rest[at..];
         let Some(open) = after.find('{') else { break };
+        // Match braces in code only: not those in a "string" (\" escapes
+        // honoured) or in a `//` line comment.
+        let bytes = after.as_bytes();
         let mut depth = 0usize;
         let mut end = None;
-        for (index, ch) in after[open..].char_indices() {
-            match ch {
-                '{' => depth += 1,
-                '}' => {
+        let mut i = open;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'"' => {
+                    i += 1;
+                    while i < bytes.len() && bytes[i] != b'"' {
+                        i += if bytes[i] == b'\\' { 2 } else { 1 };
+                    }
+                }
+                b'/' if bytes.get(i + 1) == Some(&b'/') => {
+                    while i < bytes.len() && bytes[i] != b'\n' {
+                        i += 1;
+                    }
+                }
+                b'{' => depth += 1,
+                b'}' => {
                     depth -= 1;
                     if depth == 0 {
-                        end = Some(open + index + 1);
+                        end = Some(i + 1);
                         break;
                     }
                 }
                 _ => {}
             }
+            i += 1;
         }
         let end = end.expect("a ThemePresetCard whose braces never close");
         if after[..end].contains("@tr(\"Everforest\")") {
@@ -343,9 +359,8 @@ fn swatch(card: &str, role: &str) -> (String, String) {
         .find(&marker)
         .unwrap_or_else(|| panic!("the Everforest card has no `{name}` property:\n{card}"))
         + marker.len();
-    let value = card[start..]
-        .split(';')
-        .next()
+    let (value, _) = card[start..]
+        .split_once(';')
         .unwrap_or_else(|| panic!("`{name}` is not ended by `;`"));
     let (condition, colors) = value
         .split_once('?')
@@ -418,4 +433,32 @@ fn everforest_swatches_match_the_palette() {
         assert!(!dark(&app));
         assert_eq!(light_page, hex(theme.get_page_bg()), "light page swatch");
     }
+}
+
+/// The swatch reader's failures name what is wrong. (Slint itself refuses a
+/// card missing a `;`, so these use text rather than the real source.)
+#[test]
+#[should_panic(expected = "`preview-text` is not ended by `;`")]
+fn a_swatch_without_its_terminator_is_reported() {
+    swatch("preview-text: AppTheme.dark ? #d3c6aa : #5c6a72 }", "text");
+}
+
+/// Braces in comments and strings do not end or extend a card.
+#[test]
+fn card_braces_inside_strings_and_comments_do_not_count() {
+    let source = r#"
+        ThemePresetCard { name: @tr("Everforest"); // }
+            note: "} { \" }"; selected: x == "{}";
+            chosen => { root.choose("everforest"); }
+        }
+        ThemePresetCard { name: @tr("Teal"); }
+    "#;
+    let cards = everforest_cards(source);
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    assert!(cards[0].starts_with("ThemePresetCard { name: @tr(\"Everforest\")"));
+    assert!(
+        cards[0].trim_end().ends_with("}\n        }"),
+        "{:?}",
+        cards[0]
+    );
 }
