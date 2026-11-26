@@ -933,6 +933,7 @@ pub(crate) fn apply_settings(app: &AppWindow, settings: &Settings) {
     );
     crate::spelling::apply_to_window(app);
     app.set_suggest_learned_contacts(settings.suggest_learned_contacts);
+    app.set_show_tray_icon(settings.show_tray_icon);
     app.set_close_to_tray(settings.close_to_tray && !cfg!(mobile));
     crate::window_chrome::apply_preference(
         app,

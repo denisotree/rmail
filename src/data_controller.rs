@@ -560,6 +560,12 @@ fn restore_preferences(
         settings.sync_interval_minutes = minutes;
     }
     if let Some(enabled) = preferences
+        .get("showTrayIcon")
+        .and_then(|value| value.as_bool())
+    {
+        settings.show_tray_icon = enabled;
+    }
+    if let Some(enabled) = preferences
         .get("closeToTray")
         .and_then(|value| value.as_bool())
     {
@@ -775,6 +781,8 @@ pub(super) fn restore_account_backup(
     app.set_suggest_learned_contacts(settings.suggest_learned_contacts);
     state.borrow_mut().mark_read = settings.mark_read;
     app.set_remote_images_enabled(settings.load_remote_images && cfg!(feature = "remote-content"));
+    app.set_show_tray_icon(settings.show_tray_icon);
+    crate::tray::set_shown(app, settings.show_tray_icon, runtime);
     app.set_close_to_tray(settings.close_to_tray && !cfg!(mobile));
     Ok(restore)
 }
@@ -1428,6 +1436,7 @@ pub(super) fn register_data_management_callbacks(
                     "notificationScope": settings.notification_scope,
                     "soundEnabled": settings.sound_enabled,
                     "syncIntervalMinutes": settings.sync_interval_minutes,
+                    "showTrayIcon": settings.show_tray_icon,
                     "closeToTray": settings.close_to_tray,
                     "windowFrame": settings.window_frame,
                     "showAccountMarkers": settings.show_account_badges,
@@ -1590,6 +1599,7 @@ pub(super) fn register_data_management_callbacks(
                             finishes_account_setup: false,
                             finishes_oauth: false,
                             close_to_tray: None,
+                            show_tray_icon: None,
                         })
                         .await;
                 });
@@ -1761,6 +1771,8 @@ pub(super) fn register_data_management_callbacks(
                     app.set_compose_text_size("normal".into());
                     app.set_mark_read("immediately".into());
                     app.set_remote_images_enabled(false);
+                    app.set_show_tray_icon(true);
+                    crate::tray::set_shown(&app, true, &data_reset_runtime);
                     app.set_close_to_tray(false);
                     crate::window_chrome::apply_preference(
                         &app,

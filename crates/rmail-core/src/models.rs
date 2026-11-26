@@ -3307,6 +3307,10 @@ pub struct Settings {
     /// Play a sound on new mail and when sending.
     #[serde(default = "default_true")]
     pub sound_enabled: bool,
+    /// Show rmail's icon in the system tray, or the macOS menu bar, with the
+    /// unread count. On by default.
+    #[serde(default = "default_true")]
+    pub show_tray_icon: bool,
     /// Keep the process running in the system tray when the main window is
     /// closed. Disabled by default so close retains normal desktop semantics.
     #[serde(default)]
@@ -3632,16 +3636,30 @@ pub fn normalized_window_frame(frame: &str) -> &'static str {
 }
 
 /// Presentation preferences read before the main window is first shown.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StartupPresentation {
     pub workspace_list_pane_width: Option<i64>,
     pub window_frame: Option<String>,
     /// Whether a background launch may stay in the system tray without
     /// first showing the window.
     pub close_to_tray: bool,
+    /// Whether the tray icon is shown; on unless turned off.
+    pub show_tray_icon: bool,
     /// Whether the first mail list, and the cached one shown before it,
     /// group conversations.
     pub grouping: MailGrouping,
+}
+
+impl Default for StartupPresentation {
+    fn default() -> Self {
+        Self {
+            workspace_list_pane_width: None,
+            window_frame: None,
+            close_to_tray: false,
+            show_tray_icon: true,
+            grouping: MailGrouping::default(),
+        }
+    }
 }
 fn default_theme_preset() -> String {
     "everforest".into()
@@ -3716,6 +3734,7 @@ impl Default for Settings {
             notifications_enabled: true,
             sync_interval_minutes: default_sync_interval_minutes(),
             sound_enabled: true,
+            show_tray_icon: true,
             close_to_tray: false,
             auto_advance: true,
             select_advance: true,
@@ -4181,6 +4200,21 @@ mod tests {
             Some(Duration::from_secs(5))
         );
         assert_eq!(MarkRead::Never.delay(), None);
+    }
+
+    #[test]
+    fn show_tray_icon_defaults_on() {
+        assert!(Settings::default().show_tray_icon);
+        let s: Settings = serde_json::from_str(
+            r#"{"theme":"snow","undoSendSeconds":5,"loadRemoteImages":false}"#,
+        )
+        .unwrap();
+        assert!(s.show_tray_icon);
+        let s: Settings = serde_json::from_str(
+            r#"{"theme":"snow","undoSendSeconds":5,"loadRemoteImages":false,"showTrayIcon":false}"#,
+        )
+        .unwrap();
+        assert!(!s.show_tray_icon);
     }
 
     #[test]

@@ -15,7 +15,11 @@ mod auto_replies;
 #[cfg(desktop)]
 mod autostart;
 /// The unread count where the app draws it itself.
-#[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
+#[cfg(any(
+    test,
+    target_os = "macos",
+    all(linux_desktop, not(feature = "flatpak"))
+))]
 mod badge_pixels;
 mod block_sender;
 mod browser;
@@ -569,6 +573,7 @@ struct UiTaskUpdate {
     finishes_account_setup: bool,
     finishes_oauth: bool,
     close_to_tray: Option<bool>,
+    show_tray_icon: Option<bool>,
 }
 
 #[derive(Clone, Default)]
@@ -1834,8 +1839,6 @@ pub fn run_desktop(platform: PlatformContext) -> Result<(), Box<dyn std::error::
 
 pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> {
     let startup_metrics = StartupMetrics::from_environment();
-    let benchmark_tray = startup_metrics.enabled()
-        && std::env::var_os("RMAIL_BENCHMARK_TRAY_INTERVAL_MS").is_some();
     let benchmark_disable_background =
         std::env::var("RMAIL_BENCHMARK_DISABLE_SYNC").as_deref() == Ok("1");
     normalize_appimage_environment();
@@ -2009,7 +2012,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     #[cfg(desktop)]
     let start_hidden = (background_launch || notifications::launched_for_click())
         && startup_presentation.close_to_tray
-        && window_controller::can_start_hidden(&runtime);
+        && window_controller::can_start_hidden(&runtime, startup_presentation.show_tray_icon);
     #[cfg(mobile)]
     let start_hidden = false;
     if start_hidden {
@@ -2093,7 +2096,10 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     if start_hidden {
         app.set_close_to_tray(true);
     }
-    let tray = create_and_register_window_lifecycle(&app, &runtime)?;
+    create_and_register_window_lifecycle(&app, &runtime)?;
+    if start_hidden {
+        tray::set_shown(&app, startup_presentation.show_tray_icon, &runtime);
+    }
     #[cfg(desktop)]
     if let Some(instance) = instance.as_mut() {
         let app = app.as_weak();
@@ -4640,7 +4646,6 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let startup_notification_host = platform.notifications.clone();
     let startup_app = app.as_weak();
     let startup_paths_for_ui = platform.paths.clone();
-    let startup_tray = tray.as_ref().map(|tray| tray.as_weak());
     let startup_metrics_for_ui = startup_metrics.clone();
     let startup_benchmark_disable_background = benchmark_disable_background;
     app.on_drain_startup_updates(move || {
@@ -4787,11 +4792,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
                     if let Some(settings) = settings.as_ref() {
                         apply_settings(&app, settings);
-                        if let Some(tray) =
-                            startup_tray.as_ref().and_then(|tray| tray.upgrade())
-                        {
-                            tray.set_enabled(app.get_close_to_tray());
-                        }
+                        tray::set_shown(&app, app.get_show_tray_icon(), &startup_runtime);
                         // A start in the background, now in the user's
                         // language.
                         #[cfg(feature = "flatpak")]
@@ -5102,7 +5103,6 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let ui_task_state = Rc::clone(&state);
     let ui_task_runtime = runtime.clone();
     let ui_task_app = app.as_weak();
-    let ui_task_tray = tray.as_ref().map(|tray| tray.as_weak());
     let removal_contacts = contact_state.clone();
     let removal_contact_generation = contact_load_generation.clone();
     let removal_contacts_loaded = contacts_loaded.clone();
@@ -5132,9 +5132,10 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             }
             if let Some(enabled) = update.close_to_tray {
                 app.set_close_to_tray(enabled);
-                if let Some(tray) = ui_task_tray.as_ref().and_then(|tray| tray.upgrade()) {
-                    tray.set_enabled(enabled);
-                }
+            }
+            if let Some(enabled) = update.show_tray_icon {
+                app.set_show_tray_icon(enabled);
+                tray::set_shown(&app, enabled, &ui_task_runtime);
             }
             let removed_account_id = update
                 .account_removal
@@ -5325,7 +5326,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         }
     });
 
-    register_window_preference_callbacks(&app, tray.as_ref(), &state, &runtime, &ui_task_tx);
+    register_window_preference_callbacks(&app, &state, &runtime, &ui_task_tx);
     tabs::register(
         &app,
         tabs::TabContext {
@@ -5392,6 +5393,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5495,6 +5497,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: true,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5538,6 +5541,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5580,6 +5584,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5622,6 +5627,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5666,6 +5672,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5705,6 +5712,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5744,6 +5752,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5787,6 +5796,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5827,6 +5837,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -5870,6 +5881,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -6853,6 +6865,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                             finishes_account_setup: true,
                             finishes_oauth: false,
                             close_to_tray: None,
+                            show_tray_icon: None,
                         }
                     }
                     Err(error) => UiTaskUpdate {
@@ -6866,6 +6879,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         finishes_account_setup: true,
                         finishes_oauth: false,
                         close_to_tray: None,
+                        show_tray_icon: None,
                     },
                 };
                 let _ = updates.send(update).await;
@@ -6942,6 +6956,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         finishes_account_setup: false,
                         finishes_oauth: true,
                         close_to_tray: None,
+                        show_tray_icon: None,
                     }
                 }
                 Err(error) => UiTaskUpdate {
@@ -6955,6 +6970,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: true,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 },
             };
             let _ = updates.send(update).await;
@@ -7017,6 +7033,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         finishes_account_setup: false,
                         finishes_oauth: true,
                         close_to_tray: None,
+                        show_tray_icon: None,
                     }
                 }
                 Err(error) => UiTaskUpdate {
@@ -7030,6 +7047,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: true,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 },
             };
             let _ = updates.send(update).await;
@@ -7116,6 +7134,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: true,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7156,6 +7175,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7190,6 +7210,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7253,6 +7274,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7311,6 +7333,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7346,6 +7369,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7377,6 +7401,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     finishes_account_setup: false,
                     finishes_oauth: false,
                     close_to_tray: None,
+                    show_tray_icon: None,
                 })
                 .await;
         });
@@ -7988,12 +8013,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     // The main window is already shown above and the independently compiled
     // tray participates in the same process-wide event loop. This is Slint's
     // documented multi-component pattern; calling AppWindow::run() here would
-    // redundantly show the main window a second time. A start in the tray has
-    // no visible window, so only an explicit quit may end the loop. Neither
-    // does the Flatpak's closed window, with no tray icon to keep the loop
-    // running in the background; every way out of the app quits explicitly.
+    // redundantly show the main window a second time. The window can be
+    // hidden with no tray icon to keep the loop running (a start in the
+    // background, the Flatpak, the icon turned off), so on desktops only an
+    // explicit quit ends the loop; every way out of the app quits explicitly.
     startup_metrics.emit("event_loop_entered", serde_json::Value::Null);
-    let event_loop_result = if benchmark_tray || start_hidden || cfg!(feature = "flatpak") {
+    let event_loop_result = if cfg!(desktop) {
         slint::run_event_loop_until_quit()
     } else {
         slint::run_event_loop()

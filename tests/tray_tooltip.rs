@@ -1,8 +1,7 @@
 //! The tray's tooltip says how many unread messages there are, or
 //! conversations where the mail list shows those, under the app's name, and
-//! only the name while there are none. The name beside the icon can be left
-//! out, as the macOS menu bar needs, and turning the tray on tells Rust,
-//! which draws it then and names the macOS item.
+//! only the name while there are none. The tray has no title, which macOS
+//! would show as text beside the menu bar icon.
 
 use slint::platform::{
     Platform, WindowAdapter,
@@ -17,20 +16,12 @@ slint::slint! {
     export component TrayHarness inherits RmailTray {
         in property <int> count;
         in property <bool> grouped;
-        in property <bool> name-shown: true;
-        in property <bool> on;
-        out property <int> times-shown;
         out property <string> shown-tooltip: self.tooltip;
         out property <string> shown-title: self.title;
         // No picture, so no platform tray icon is made.
         image: @image-url("");
         unread: root.count;
         conversations: root.grouped;
-        named: root.name-shown;
-        enabled: root.on;
-        shown => {
-            root.times-shown += 1;
-        }
     }
 }
 
@@ -62,30 +53,10 @@ fn the_tooltip_says_the_count_under_the_name() {
 }
 
 #[test]
-fn the_name_beside_the_icon_can_be_left_out() {
+fn title_is_empty() {
     slint::platform::set_platform(Box::new(Headless)).unwrap();
     let tray = TrayHarness::new().unwrap();
-    assert_eq!(tray.get_shown_title(), "rmail");
-    tray.set_name_shown(false);
     assert_eq!(tray.get_shown_title(), "");
     // The tooltip keeps the name.
     assert_eq!(tray.get_shown_tooltip(), "rmail");
-}
-
-#[test]
-fn turning_the_tray_on_tells_rust() {
-    slint::platform::set_platform(Box::new(Headless)).unwrap();
-    let tray = TrayHarness::new().unwrap();
-    slint::platform::update_timers_and_animations();
-    assert_eq!(tray.get_times_shown(), 0);
-    tray.set_on(true);
-    slint::platform::update_timers_and_animations();
-    assert_eq!(tray.get_times_shown(), 1);
-    // Turning it off says nothing; on again says so again.
-    tray.set_on(false);
-    slint::platform::update_timers_and_animations();
-    assert_eq!(tray.get_times_shown(), 1);
-    tray.set_on(true);
-    slint::platform::update_timers_and_animations();
-    assert_eq!(tray.get_times_shown(), 2);
 }

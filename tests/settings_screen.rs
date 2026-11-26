@@ -367,6 +367,58 @@ fn general_settings_offer_no_app_icon_choice() {
     app.hide().unwrap();
 }
 
+/// What General says to a screen reader.
+fn general_texts(app: &AppWindow) -> Vec<String> {
+    let inner = WindowInner::from_pub(app.window());
+    let mut texts = Vec::new();
+    ItemRc::new_root(inner.component()).visit_descendants(|item| {
+        if item.is_visible()
+            && let Some(text) = item.accessible_string_property(AccessibleStringProperty::Label)
+        {
+            texts.push(text.to_string());
+        }
+        ControlFlow::<()>::Continue(())
+    });
+    texts
+}
+
+/// The tray icon has a switch of its own in General, named for the menu bar
+/// on macOS and the system tray elsewhere, and absent where there is no tray.
+/// With the icon off, "Keep running" stops talking about the tray.
+#[test]
+fn general_settings_switch_the_tray_icon() {
+    let (app, window) = window(1320, 5000);
+    let draw = show(&window, &app);
+    app.set_settings_tab("General".into());
+    app.invoke_open_settings();
+    draw();
+    let title = if cfg!(target_os = "macos") {
+        "Show icon in the menu bar"
+    } else {
+        "Show icon in the system tray"
+    };
+    let has = |app: &AppWindow, text: &str| general_texts(app).iter().any(|shown| shown == text);
+
+    assert!(app.get_show_tray_icon(), "the icon is on by default");
+    assert!(has(&app, title), "{:?}", general_texts(&app));
+    assert!(has(&app, "Keep running in system tray"));
+
+    app.set_show_tray_icon(false);
+    draw();
+    assert!(has(&app, title), "the switch stays while the icon is off");
+    assert!(has(&app, "Keep running in the background"));
+    assert!(!has(&app, "Keep running in system tray"));
+
+    // The Flatpak has no tray to switch.
+    app.set_show_tray_icon(true);
+    app.set_tray_supported(false);
+    draw();
+    assert!(!has(&app, title));
+    assert!(!has(&app, "Show icon in the menu bar"));
+    assert!(has(&app, "Keep running in the background"));
+    app.hide().unwrap();
+}
+
 /// The calendar's event editor shows over the calendar only. A tab showing
 /// Settings meanwhile keeps the editor for when the calendar shows again.
 #[test]

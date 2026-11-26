@@ -1,10 +1,10 @@
 //! The pixels of the unread count where the app draws it itself: on the
-//! tray icon. A disc in the accent colour with the number on it, widened into
-//! a pill for longer numbers. The digits come from a text renderer as a coverage mask;
+//! tray icon. A disc with the number on it, in the desktop's accent colour on
+//! Linux and red on macOS, widened into a pill for longer numbers. The digits come from a text renderer as a coverage mask;
 //! this sizes them, centres them and lays them on the badge.
 
-#[cfg(all(linux_desktop, not(feature = "flatpak")))]
-pub(crate) mod linux;
+#[cfg(any(target_os = "macos", all(linux_desktop, not(feature = "flatpak"))))]
+pub(crate) mod text;
 
 /// The badge's colours, as red, green, blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,12 +89,9 @@ pub(crate) fn centre(width: usize, height: usize, text: &[u8]) -> Vec<u8> {
     centred
 }
 
-/// A badge in `accent`, with whichever of black and white text stands out
-/// more on it, by the contrast ratio of the Web Content Accessibility
-/// Guidelines.
-#[cfg_attr(not(linux_desktop), allow(dead_code))]
-pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
-    // Relative luminance, from sRGB.
+/// The relative luminance of the sRGB colour `colour`, as the Web Content
+/// Accessibility Guidelines define it.
+pub(crate) fn luminance(colour: [u8; 3]) -> f32 {
     let linear = |channel: u8| {
         let value = f32::from(channel) / 255.0;
         if value <= 0.04045 {
@@ -103,18 +100,45 @@ pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
             ((value + 0.055) / 1.055).powf(2.4)
         }
     };
-    let [red, green, blue] = accent.map(linear);
-    let luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    let on_white = 1.05 / (luminance + 0.05);
-    let on_black = (luminance + 0.05) / 0.05;
+    let [red, green, blue] = colour.map(linear);
+    0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/// The contrast ratio between two colours, from 1 to 21.
+pub(crate) fn contrast(one: [u8; 3], other: [u8; 3]) -> f32 {
+    let (one, other) = (luminance(one), luminance(other));
+    (one.max(other) + 0.05) / (one.min(other) + 0.05)
+}
+
+/// A badge in `accent`, with whichever of black and white text stands out
+/// more on it, by the contrast ratio of the Web Content Accessibility
+/// Guidelines.
+#[cfg_attr(not(linux_desktop), allow(dead_code))]
+pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
     Palette {
         disc: accent,
-        text: if on_white > on_black {
+        text: if contrast(accent, [0xff; 3]) > contrast(accent, [0; 3]) {
             [0xff; 3]
         } else {
             [0; 3]
         },
     }
+}
+
+/// The colour of the tray's silhouette on a dark panel, or a light one: near
+/// white, or near black, each at least 3 to 1 against the panels of the
+/// desktops, which is what the Guidelines ask of graphics.
+pub(crate) fn silhouette_ink(dark: bool) -> [u8; 3] {
+    if dark { [0xee; 3] } else { [0x22; 3] }
+}
+
+/// `icon`, RGBA, in `ink`, with the alpha it had.
+pub(crate) fn recolour(icon: &[u8], ink: [u8; 3]) -> Vec<u8> {
+    icon.as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[_, _, _, alpha]| [ink[0], ink[1], ink[2], alpha])
+        .collect()
 }
 
 /// What a tray icon's badge `height` pixels tall says for `count`. At 16
@@ -204,8 +228,8 @@ pub(crate) fn draw(icon: &[u8], size: usize, badge: &Badge) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Badge, Palette, badge_width, centre, draw, fits, fits_narrowed, font_height, label,
-        on_accent, tray_label,
+        Badge, Palette, badge_width, centre, contrast, draw, fits, fits_narrowed, font_height,
+        label, on_accent, recolour, silhouette_ink, tray_label,
     };
 
     const DARK_ACCENT: Palette = Palette {
@@ -429,5 +453,30 @@ mod tests {
         // Further out it stays.
         assert_eq!(&cut[(15 * size + 2) * 4..][..4], RED);
         assert_eq!(&cut[(12 * size + 10) * 4..][..4], RED);
+    }
+
+    #[test]
+    fn silhouettes_contrast_with_their_panels() {
+        // Dark panels (Breeze Dark, Adwaita's top bar, a dark menu bar) and
+        // light ones (Breeze Light, a light menu bar).
+        for panel in [[0x00; 3], [0x1d; 3], [0x24; 3], [0x2d; 3], [0x31, 0x36, 0x3b]] {
+            assert!(contrast(silhouette_ink(true), panel) >= 3.0, "{panel:?}");
+        }
+        for panel in [[0xff; 3], [0xeb; 3], [0xef, 0xf0, 0xf1], [0xdc; 3]] {
+            assert!(contrast(silhouette_ink(false), panel) >= 3.0, "{panel:?}");
+        }
+        // Each ink disappears on the other kind of panel.
+        assert!(contrast(silhouette_ink(false), [0x24; 3]) < 3.0);
+        assert!(contrast(silhouette_ink(true), [0xeb; 3]) < 3.0);
+        assert_eq!(contrast([0; 3], [0xff; 3]).round(), 21.0);
+    }
+
+    #[test]
+    fn recolouring_changes_the_ink_and_keeps_the_alpha() {
+        let icon = [0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 128];
+        assert_eq!(
+            recolour(&icon, [10, 20, 30]),
+            [10, 20, 30, 255, 10, 20, 30, 0, 10, 20, 30, 128]
+        );
     }
 }

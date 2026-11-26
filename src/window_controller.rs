@@ -6,7 +6,6 @@
 //! composition root independent of platform window policy.
 
 use super::*;
-use crate::tray_ui::RmailTray;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -40,42 +39,20 @@ struct Lifecycle {
     /// The main window was closed while messages were being written in
     /// their own windows; the application ends when the last one closes.
     quit_after_composers: Cell<bool>,
+    /// How many times the app asked to end.
+    quits_requested: Cell<u32>,
 }
 
 pub(super) fn create_and_register_window_lifecycle(
     app: &AppWindow,
     runtime: &tokio::runtime::Handle,
-) -> Result<Option<RmailTray>, slint::PlatformError> {
-    #[cfg(not(any(mobile, feature = "flatpak")))]
-    let tray = Some(RmailTray::new()?);
-    #[cfg(any(mobile, feature = "flatpak"))]
-    let tray: Option<RmailTray> = None;
-
+) -> Result<(), slint::PlatformError> {
     #[cfg(mobile)]
     app.set_close_to_tray(false);
     // The Flatpak has no tray icon: closing keeps it running in the
     // background, and Settings says so.
     #[cfg(feature = "flatpak")]
     app.set_tray_supported(false);
-
-    if let Some(tray) = tray.as_ref() {
-        tray.set_enabled(app.get_close_to_tray());
-        crate::tray::attach(app, tray, runtime);
-
-        let app_for_tray = app.as_weak();
-        tray.on_show_window(move || {
-            if let Some(app) = app_for_tray.upgrade() {
-                activate(&app, None);
-            }
-        });
-        let app_for_tray_quit = app.as_weak();
-        tray.on_quit_app(move || match app_for_tray_quit.upgrade() {
-            Some(app) => quit(&app),
-            None => {
-                let _ = slint::quit_event_loop();
-            }
-        });
-    }
 
     // Opening the running app from the Dock or Finder shows its window.
     #[cfg(target_os = "macos")]
@@ -110,18 +87,26 @@ pub(super) fn create_and_register_window_lifecycle(
             prepare_for_tray(&app);
             slint::CloseRequestResponse::HideWindow
         } else {
-            let _ = slint::quit_event_loop();
+            end_event_loop();
             slint::CloseRequestResponse::HideWindow
         }
     });
 
-    Ok(tray)
+    #[cfg(not(feature = "flatpak"))]
+    let _ = runtime;
+    Ok(())
 }
 
 /// End the app, as Quit in the tray menu or a desktop's background-apps list
 /// asks.
 pub(super) fn quit(app: &AppWindow) {
     let _ = app.hide();
+    end_event_loop();
+}
+
+/// End the event loop, and remember that the app was asked to end.
+fn end_event_loop() {
+    LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.set(lifecycle.quits_requested.get() + 1));
     let _ = slint::quit_event_loop();
 }
 
@@ -151,7 +136,7 @@ pub(super) fn composer_closed() {
     if LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.get())
         && composer::open_windows() == 0
     {
-        let _ = slint::quit_event_loop();
+        end_event_loop();
     }
 }
 
@@ -296,11 +281,12 @@ pub(crate) fn reported_minimized() -> bool {
 /// Whether a background start leaves the user a way back to the window. A
 /// tray icon is one: Linux needs a StatusNotifier host for it, which some
 /// desktops (GNOME without an extension) do not provide, while macOS
-/// always has one. The Flatpak has no tray icon; opening it again
-/// brings the window back, and GNOME lists it under Background Apps meanwhile.
+/// always has one. Without the icon, whether turned off or the Flatpak's,
+/// opening rmail again brings the window back, and GNOME lists the Flatpak
+/// under Background Apps meanwhile.
 #[cfg(desktop)]
-pub(super) fn can_start_hidden(runtime: &tokio::runtime::Handle) -> bool {
-    if cfg!(feature = "flatpak") {
+pub(super) fn can_start_hidden(runtime: &tokio::runtime::Handle, tray_icon: bool) -> bool {
+    if cfg!(feature = "flatpak") || !tray_icon {
         return true;
     }
     #[cfg(linux_desktop)]
@@ -343,7 +329,6 @@ fn release_free_memory() {
 
 pub(super) fn register_window_preference_callbacks(
     app: &AppWindow,
-    tray: Option<&RmailTray>,
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
     ui_task_tx: &UiSender<UiTaskUpdate>,
@@ -400,7 +385,39 @@ pub(super) fn register_window_preference_callbacks(
     });
 
     let app_weak = app.as_weak();
-    let tray_for_close_setting = tray.map(RmailTray::as_weak);
+    let state_for_tray_icon = Rc::clone(state);
+    let runtime_for_tray_icon = runtime.clone();
+    let ui_task_tx_for_tray_icon = ui_task_tx.clone();
+    app.on_set_show_tray_icon(move |enabled| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        app.set_show_tray_icon(enabled);
+        crate::tray::set_shown(&app, enabled, &runtime_for_tray_icon);
+        let Some(core) = state_for_tray_icon.borrow().core.clone() else {
+            return;
+        };
+        let updates = ui_task_tx_for_tray_icon.clone();
+        runtime_for_tray_icon.spawn(async move {
+            if let Err(error) = core.set_show_tray_icon(enabled).await {
+                // Put the icon and its switch back as they were saved.
+                let _ = updates
+                    .send(UiTaskUpdate {
+                        show_tray_icon: Some(!enabled),
+                        ..close_behavior_update(
+                            UiMessage::detail(
+                                "Could not save tray icon preference: {}",
+                                error,
+                            ),
+                            None,
+                        )
+                    })
+                    .await;
+            }
+        });
+    });
+
+    let app_weak = app.as_weak();
     let state_for_close_setting = Rc::clone(state);
     let runtime_for_close_setting = runtime.clone();
     let ui_task_tx_for_close_setting = ui_task_tx.clone();
@@ -416,12 +433,6 @@ pub(super) fn register_window_preference_callbacks(
             return;
         }
         app.set_close_to_tray(enabled);
-        if let Some(tray) = tray_for_close_setting
-            .as_ref()
-            .and_then(slint::Weak::upgrade)
-        {
-            tray.set_enabled(enabled);
-        }
 
         let core = state_for_close_setting.borrow().core.clone();
         app.set_sync_status(UiMessage::plain("Saving close behavior…"));
@@ -443,8 +454,8 @@ pub(super) fn register_window_preference_callbacks(
                 ),
                 Some(core) => match core.set_close_to_tray(enabled).await {
                     Ok(()) => close_behavior_update(close_behavior_saved(enabled), None),
-                    // Restore both the setting and tray visibility if the
-                    // preference could not be persisted.
+                    // Restore the setting if the preference could not be
+                    // persisted.
                     Err(error) => close_behavior_update(
                         UiMessage::detail("Could not save close behavior: {}", error),
                         Some(!enabled),
@@ -501,6 +512,7 @@ fn close_behavior_update(message: UiMessage, close_to_tray: Option<bool>) -> UiT
         finishes_oauth: false,
         finishes_account_setup: false,
         close_to_tray,
+        show_tray_icon: None,
     }
 }
 
@@ -602,5 +614,64 @@ impl LaunchAtLogin {
                 });
             });
         });
+    }
+}
+
+#[cfg(all(test, desktop))]
+mod tests {
+    use super::*;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+
+    /// A platform with no event loop. Slint keeps only one event loop proxy
+    /// for the whole test process, so it has none, and the app's own
+    /// requests to quit are counted instead.
+    struct Headless(Rc<MinimalSoftwareWindow>);
+
+    impl Platform for Headless {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    fn quits() -> u32 {
+        LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.get())
+    }
+
+    #[test]
+    fn closing_hides_without_tray_when_background_is_on() {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
+        // What `run_event_loop_until_quit`, which the app always runs,
+        // does: a hidden last window does not end the loop.
+        #[allow(deprecated)]
+        Headless(window).set_event_loop_quit_on_last_window_closed(false);
+        let app = AppWindow::new().unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        create_and_register_window_lifecycle(&app, runtime.handle()).unwrap();
+        // Running in the background with no icon to bring the window back.
+        app.set_close_to_tray(true);
+        app.set_show_tray_icon(false);
+        assert!(!crate::tray::is_shown());
+        app.show().unwrap();
+        assert!(app.window().is_visible());
+
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        assert!(!app.window().is_visible());
+        assert_eq!(quits(), 0, "closing must not quit");
+
+        // Opening rmail again, which is all there is to do now, shows it.
+        activate(&app, None);
+        assert!(app.window().is_visible());
+        assert_eq!(quits(), 0);
+
+        // With background off, the same close quits.
+        app.set_close_to_tray(false);
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        assert_eq!(quits(), 1);
     }
 }

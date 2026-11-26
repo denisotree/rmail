@@ -232,6 +232,10 @@ pub(crate) fn startup_presentation(path: &Path) -> StartupPresentation {
             .get("closeToTray")
             .and_then(serde_json::Value::as_bool)
             .unwrap_or_default(),
+        show_tray_icon: value
+            .get("showTrayIcon")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(true),
         grouping: match value
             .get("conversationView")
             .and_then(serde_json::Value::as_bool)
@@ -984,5 +988,30 @@ mod startup_preference_tests {
                 .unwrap();
             assert!(!startup_presentation(&path).close_to_tray, "{value}");
         }
+    }
+
+    #[test]
+    fn startup_show_tray_icon_is_on_unless_turned_off() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("mail.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             INSERT INTO app_settings (key, value)
+             VALUES ('settings', '{\"showTrayIcon\": false}');",
+        )
+        .unwrap();
+        assert!(!startup_presentation(&path).show_tray_icon);
+
+        for value in [
+            "{}",
+            "{\"showTrayIcon\": \"false\"}",
+            "{\"showTrayIcon\": true}",
+        ] {
+            conn.execute("UPDATE app_settings SET value = ?1", [value])
+                .unwrap();
+            assert!(startup_presentation(&path).show_tray_icon, "{value}");
+        }
+        assert!(crate::models::StartupPresentation::default().show_tray_icon);
     }
 }

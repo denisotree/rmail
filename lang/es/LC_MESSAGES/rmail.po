@@ -796,6 +796,10 @@ msgid "Could not save close behavior: {}"
 msgstr "No se pudo guardar el comportamiento de cierre: {}"
 
 #: ui/app.slint:318
+msgid "Could not save tray icon preference: {}"
+msgstr "No se pudo guardar la preferencia del icono de la bandeja: {}"
+
+#: ui/app.slint:318
 msgid "rmail will start when you sign in."
 msgstr "rmail se iniciará al iniciar sesión."
 
@@ -4613,6 +4617,18 @@ msgid "Off by default to block tracking pixels and minimize memory use."
 msgstr ""
 "Desactivadas de forma predeterminada para bloquear píxeles de seguimiento y "
 "reducir el uso de memoria."
+
+#: ui/dialogs/settings-dialog.slint:1783
+msgid "Show icon in the menu bar"
+msgstr "Mostrar el icono en la barra de menús"
+
+#: ui/dialogs/settings-dialog.slint:1783
+msgid "Show icon in the system tray"
+msgstr "Mostrar el icono en la bandeja del sistema"
+
+#: ui/dialogs/settings-dialog.slint:1784
+msgid "The icon shows unread mail. Turning it off keeps rmail running in the background if that is on; open rmail again to bring its window back."
+msgstr "El icono muestra el correo sin leer. Si lo desactivas, rmail sigue ejecutándose en segundo plano cuando esa opción está activada; abre rmail de nuevo para recuperar su ventana."
 
 #: ui/dialogs/settings-dialog.slint:1344
 msgid "Keep running in system tray"

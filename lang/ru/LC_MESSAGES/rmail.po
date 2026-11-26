@@ -790,6 +790,10 @@ msgid "Could not save close behavior: {}"
 msgstr "Не удалось сохранить поведение при закрытии: {}"
 
 #: ui/app.slint:318
+msgid "Could not save tray icon preference: {}"
+msgstr "Не удалось сохранить настройку значка в трее: {}"
+
+#: ui/app.slint:318
 msgid "rmail will start when you sign in."
 msgstr "rmail будет запускаться при входе в систему."
 
@@ -4603,6 +4607,18 @@ msgstr "Недоступно в этой минимальной сборке."
 msgid "Off by default to block tracking pixels and minimize memory use."
 msgstr ""
 "Отключено по умолчанию для блокировки следящих пикселей и экономии памяти."
+
+#: ui/dialogs/settings-dialog.slint:1783
+msgid "Show icon in the menu bar"
+msgstr "Показывать значок в строке меню"
+
+#: ui/dialogs/settings-dialog.slint:1783
+msgid "Show icon in the system tray"
+msgstr "Показывать значок в системном трее"
+
+#: ui/dialogs/settings-dialog.slint:1784
+msgid "The icon shows unread mail. Turning it off keeps rmail running in the background if that is on; open rmail again to bring its window back."
+msgstr "Значок показывает непрочитанную почту. Если его отключить, rmail продолжит работать в фоне, когда эта настройка включена; чтобы вернуть окно, откройте rmail ещё раз."
 
 #: ui/dialogs/settings-dialog.slint:1344
 msgid "Keep running in system tray"

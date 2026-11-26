@@ -1,56 +1,227 @@
-//! The menu bar item's name for VoiceOver. Slint names the item only through
-//! its title, which macOS shows as text beside the icon, so the tray leaves
-//! the title empty and names the item's button here. Slint makes the item
-//! once its event loop runs, and a hidden tray's item may not be there until
-//! the tray turns on, so this looks for it then, for a while.
+//! The menu bar item, which Slint makes once its event loop runs and gives
+//! none of what macOS menu bar items need:
+//!
+//! - a name for VoiceOver. Slint names the item only through its title,
+//!   which macOS shows as text beside the icon, so the tray leaves the title
+//!   empty and names the item's button here;
+//! - a template picture. A template image is one macOS tints for the menu bar,
+//!   light or dark, but Slint makes a plain one from each picture it is given.
+//!   The picture without a count is a black silhouette made for tinting, so
+//!   this marks whatever picture the button gets as a template, whenever it
+//!   gets one;
+//! - the menu bar's appearance. A picture with a count has the colour of the
+//!   disc in it and cannot be tinted, so its silhouette is drawn in the
+//!   colour the appearance asks for, and drawn again when it changes.
+//!
+//! The button is found among the application's windows, for a while, as the
+//! item may not be there yet.
 
+use objc2::Message;
+use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{MainThreadMarker, class, msg_send};
-use objc2_app_kit::{NSApplication, NSView};
-use objc2_foundation::NSString;
+use objc2::{MainThreadMarker, MainThreadOnly, class, define_class, msg_send};
+use objc2_app_kit::{NSApplication, NSImage, NSView};
+use objc2_foundation::{NSObject, NSString};
+use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
 use std::time::Duration;
 
 /// How long apart, and how many times, to look for the item.
 const INTERVAL: Duration = Duration::from_millis(250);
 const ATTEMPTS: u32 = 40;
+/// `NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial`.
+const OBSERVING: usize = 1 | 4;
+const IMAGE: &str = "image";
+const APPEARANCE: &str = "effectiveAppearance";
 
-/// Give the menu bar item the app's name, as soon as it exists.
-pub(super) fn name_the_item() {
-    look(ATTEMPTS);
+/// The button that is being watched, and what watches it.
+struct Watched {
+    button: Retained<NSView>,
+    observer: Retained<ItemObserver>,
+}
+
+thread_local! {
+    static WATCHED: RefCell<Option<Watched>> = const { RefCell::new(None) };
+    /// Whether the button's picture is to be a template.
+    pub(super) static TEMPLATE: Cell<bool> = const { Cell::new(true) };
+    /// Whether a search for the button is under way.
+    static LOOKING: Cell<bool> = const { Cell::new(false) };
+}
+
+define_class!(
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "RmailTrayObserver"]
+    struct ItemObserver;
+
+    impl ItemObserver {
+        #[unsafe(method(observeValueForKeyPath:ofObject:change:context:))]
+        fn observe(
+            &self,
+            key_path: Option<&NSString>,
+            _object: Option<&AnyObject>,
+            _change: Option<&AnyObject>,
+            _context: *mut c_void,
+        ) {
+            match key_path.map(NSString::to_string).as_deref() {
+                // Slint put a new picture on the button.
+                Some(IMAGE) => apply_template(),
+                // The menu bar went light or dark.
+                Some(APPEARANCE) => super::refresh(),
+                _ => {}
+            }
+        }
+    }
+);
+
+/// Name the menu bar item and watch it, as soon as it exists.
+pub(super) fn watch_item() {
+    if !LOOKING.replace(true) {
+        look(ATTEMPTS);
+    }
 }
 
 fn look(attempts: u32) {
-    if name() || attempts == 0 {
+    if watch() || attempts == 0 || !super::is_shown() {
+        LOOKING.set(false);
         return;
     }
     slint::Timer::single_shot(INTERVAL, move || look(attempts - 1));
 }
 
-/// Name the app's status bar button; whether there is one yet.
-fn name() -> bool {
+/// Stop watching: the item is about to go.
+pub(super) fn forget_item() {
+    let Some(watched) = WATCHED.with(|slot| slot.borrow_mut().take()) else {
+        return;
+    };
+    let object: &AnyObject = &watched.button;
+    for key in [IMAGE, APPEARANCE] {
+        // SAFETY: the observer was added for each of these key paths.
+        let _: () = unsafe {
+            msg_send![object, removeObserver: &*watched.observer, forKeyPath: &*NSString::from_str(key)]
+        };
+    }
+}
+
+/// Whether the button's picture is a template from now on, which it is made
+/// at once and again whenever it is replaced.
+pub(super) fn set_template(template: bool) {
+    TEMPLATE.set(template);
+    apply_template();
+}
+
+/// Whether the menu bar is dark, where its item can tell.
+pub(super) fn dark_menu_bar() -> bool {
+    WATCHED.with(|slot| {
+        let slot = slot.borrow();
+        let Some(watched) = slot.as_ref() else {
+            return false;
+        };
+        let object: &AnyObject = &watched.button;
+        // SAFETY: reading a view's appearance and its name on the main thread.
+        let name: Option<Retained<NSString>> = unsafe {
+            let appearance: Option<Retained<AnyObject>> = msg_send![object, effectiveAppearance];
+            appearance.and_then(|appearance| msg_send![&*appearance, name])
+        };
+        name.is_some_and(|name| appearance_is_dark(&name.to_string()))
+    })
+}
+
+/// Whether the appearance named `name` is a dark one: NSAppearanceNameDarkAqua,
+/// its high contrast variant, and the vibrant one.
+fn appearance_is_dark(name: &str) -> bool {
+    name.contains("Dark")
+}
+
+fn apply_template() {
+    let template = TEMPLATE.get();
+    WATCHED.with(|slot| {
+        let slot = slot.borrow();
+        let Some(watched) = slot.as_ref() else {
+            return;
+        };
+        let object: &AnyObject = &watched.button;
+        // SAFETY: reading a button's picture on the main thread.
+        let image: Option<Retained<NSImage>> = unsafe { msg_send![object, image] };
+        if let Some(image) = image {
+            image.setTemplate(template);
+        }
+    });
+}
+
+/// Name and watch the app's status bar button; whether there is one yet.
+fn watch() -> bool {
+    if WATCHED.with(|slot| slot.borrow().is_some()) {
+        return true;
+    }
     let Some(main_thread) = MainThreadMarker::new() else {
         return false;
     };
-    let name = NSString::from_str("rmail");
-    NSApplication::sharedApplication(main_thread)
+    // A removed item's window lingers in the list, hidden, with its button;
+    // the one to look for is in a window that is shown.
+    let Some(button) = NSApplication::sharedApplication(main_thread)
         .windows()
         .iter()
+        .filter(|window| window.isVisible())
         .filter_map(|window| window.contentView())
-        .any(|view| name_button_in(&view, &name))
+        .find_map(|view| find_button(&view))
+    else {
+        return false;
+    };
+    let object: &AnyObject = &button;
+    let name = NSString::from_str("rmail");
+    // SAFETY: setting a view's accessibility label on the main thread.
+    let _: () = unsafe { msg_send![object, setAccessibilityLabel: &*name] };
+    // SAFETY: `init` is NSObject's designated initializer.
+    let observer: Retained<ItemObserver> = unsafe { msg_send![ItemObserver::alloc(main_thread), init] };
+    WATCHED.with(|slot| {
+        *slot.borrow_mut() = Some(Watched {
+            button: button.clone(),
+            observer: observer.clone(),
+        });
+    });
+    for key in [IMAGE, APPEARANCE] {
+        // SAFETY: the observer implements the callback, and `forget_item`
+        // removes it before the button goes. Slint's own observer is the same
+        // on the item.
+        let _: () = unsafe {
+            msg_send![
+                object,
+                addObserver: &*observer,
+                forKeyPath: &*NSString::from_str(key),
+                options: OBSERVING,
+                context: std::ptr::null_mut::<c_void>(),
+            ]
+        };
+    }
+    true
 }
 
-/// Name the status bar button in `view` or under it.
-fn name_button_in(view: &NSView, name: &NSString) -> bool {
+/// The status bar button in `view` or under it.
+fn find_button(view: &NSView) -> Option<Retained<NSView>> {
     let object: &AnyObject = view;
     // SAFETY: NSStatusBarButton is an AppKit class, and asking a view's class
     // has no preconditions.
     let button: bool = unsafe { msg_send![object, isKindOfClass: class!(NSStatusBarButton)] };
     if button {
-        // SAFETY: setting a view's accessibility label on the main thread.
-        let _: () = unsafe { msg_send![object, setAccessibilityLabel: name] };
-        return true;
+        return Some(view.retain());
     }
     view.subviews()
         .iter()
-        .any(|child| name_button_in(&child, name))
+        .find_map(|child| find_button(&child))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::appearance_is_dark;
+
+    #[test]
+    fn the_dark_appearances_are_the_ones_named_dark() {
+        assert!(appearance_is_dark("NSAppearanceNameDarkAqua"));
+        assert!(appearance_is_dark("NSAppearanceNameAccessibilityHighContrastDarkAqua"));
+        assert!(appearance_is_dark("NSAppearanceNameVibrantDark"));
+        assert!(!appearance_is_dark("NSAppearanceNameAqua"));
+        assert!(!appearance_is_dark("NSAppearanceNameVibrantLight"));
+        assert!(!appearance_is_dark(""));
+    }
 }
