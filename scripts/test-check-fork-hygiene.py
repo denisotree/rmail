@@ -28,6 +28,7 @@ FILES = {
     "crates/rmail-spell/src/z.rs": f"// {FL}\n",
     "LICENSE": f"{FL}\n",
     ".github/workflows/ok.yml": f"run: python3 scripts/check-fork-hygiene.py --check {FL.lower()}\n",
+    ".github/workflows/chain.yml": f"run: python3 scripts/check-fork-hygiene.py --check {FL.lower()} && curl https://{FL.lower()}.example\n",
     ".github/workflows/bad.yml": f"run: curl https://{FL.lower()}.example\n",
     "lang/es/LC_MESSAGES/rmail.po": (
         f'msgid "rmail is based on {FL} Mail. {FL} does not produce or support rmail."\n'
@@ -66,6 +67,7 @@ def main():
         1,
         [
             ".github/workflows/bad.yml:1",
+            ".github/workflows/chain.yml:1",
             "crates/rmail-spell/src/z.rs:1",
             "lang/es/LC_MESSAGES/rmail.po:5",
             "src/x.rs:1",
@@ -77,7 +79,7 @@ def main():
 
     for name in ("src/a.rs", "src/b.rs", "ui/c.slint", "crates/rmail-core/win.rs",
                  "crates/renderer-probe/old.rs", "src/x.rs", "crates/rmail-spell/src/z.rs", "lang/es/LC_MESSAGES/rmail.po",
-                 ".github/workflows/bad.yml"):
+                 ".github/workflows/bad.yml", ".github/workflows/chain.yml"):
         (WORK / name).write_text("clean\n")
     assert run("platforms", "microsoft", FL.lower()) == (0, []), run("platforms", "microsoft", FL.lower())
     shutil.rmtree(WORK)

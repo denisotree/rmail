@@ -9599,7 +9599,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:3906
 msgid ""
-"You agreed to this policy when you started rmail. Withdrawing consent closes "
+"You gave your privacy consent when you started rmail. Withdrawing it closes "
 "the app until you agree again."
 msgstr ""
 

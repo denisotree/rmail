@@ -41,8 +41,8 @@ ORIGIN_PATHS = {
     "LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSING.md", "README.md",
     "docs/readme/README.ru.md", "CLAUDE.md",
 }
-# CI names the check it runs; that is the one line of a workflow that may say so.
-INVOCATION = "check-fork-hygiene.py --check " + BRAND.lower()
+# CI names the check it runs; a workflow line that is exactly that command may say so.
+INVOCATION = re.compile(r"\s*(- )?run: python3 scripts/check-fork-hygiene\.py --check " + BRAND.lower() + r"\s*")
 ATTRIBUTION = (f"based on {BRAND} Mail", f"основан на {BRAND} Mail")
 
 
@@ -110,7 +110,7 @@ def main():
                 if name == BRAND.lower() and (
                     i in po_ok
                     or is_ui_text and any(a in line for a in ATTRIBUTION)
-                    or path.endswith(".yml") and INVOCATION in line
+                    or path.endswith(".yml") and INVOCATION.fullmatch(line)
                 ):
                     continue
                 print(f"{path}:{i + 1}: {line.strip()[:120]}")

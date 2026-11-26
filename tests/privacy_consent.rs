@@ -77,8 +77,8 @@ fn only_hosts_with_a_consent_offer_withdrawal_and_it_needs_confirmation() {
     app.set_settings_tab("About".into());
     draw();
     assert!(
-        shown(&app, "Privacy policy").is_none(),
-        "no policy is hosted for rmail to link"
+        shown(&app, "Privacy").is_none(),
+        "a host without a stored consent has no Privacy card"
     );
     assert!(
         shown(&app, "Withdraw consent…").is_none(),
@@ -87,6 +87,15 @@ fn only_hosts_with_a_consent_offer_withdrawal_and_it_needs_confirmation() {
 
     app.set_privacy_consent_withdrawable(true);
     draw();
+    assert!(shown(&app, "Privacy").is_some(), "the Privacy card appears");
+    assert!(
+        shown(
+            &app,
+            "You gave your privacy consent when you started rmail. Withdrawing it closes the app until you agree again."
+        )
+        .is_some(),
+        "the note names the consent, not a policy"
+    );
     press(&app, "Withdraw consent…");
     draw();
     assert!(shown(&app, "Withdraw privacy consent?").is_some());

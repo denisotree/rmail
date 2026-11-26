@@ -6882,3 +6882,11 @@ msgstr "Creado con la ayuda de la comunidad de código abierto."
 #: ui/dialogs/settings-dialog.slint:3879
 msgid "Source code and releases on GitHub"
 msgstr "Código fuente y versiones en GitHub"
+
+#: ui/dialogs/settings-dialog.slint:3906
+msgid ""
+"You gave your privacy consent when you started rmail. Withdrawing it closes "
+"the app until you agree again."
+msgstr ""
+"Diste tu consentimiento de privacidad al iniciar rmail. Retirarlo "
+"cierra la aplicación hasta que vuelvas a aceptar."
