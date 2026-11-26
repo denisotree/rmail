@@ -17,8 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate  # noqa: E402
 
 SOURCE = Path(__file__).resolve().parent / "source" / "envelope.svg"
-TILE = (0xF2, 0x6A, 0x1B)
-INK = (0, 0, 0)
+# Everforest: the tile is dark bg0, the envelope's ink its green.
+TILE = (0x2D, 0x35, 0x3B)
+INK = (0xA7, 0xC0, 0x80)
 
 
 def decode_png(data):
@@ -117,8 +118,8 @@ class GridTests(unittest.TestCase):
                 self.assertEqual(char, "#" if inside else ".", f"cell {column},{row}")
 
     def test_one_tile_color_and_the_ink_of_the_source(self):
-        self.assertEqual((generate.TILE_COLOR, generate.INK_COLOR), ("#F26A1B", "#000000"))
-        self.assertNotIn("fill=", SOURCE.read_text(encoding="utf-8"), "the source path has no fill: black")
+        self.assertEqual((generate.TILE_COLOR, generate.INK_COLOR), ("#2D353B", "#A7C080"))
+        self.assertNotIn("fill=", SOURCE.read_text(encoding="utf-8"), "the source path has no fill, so the ink is ours to set")
 
 
 class OutputTests(unittest.TestCase):
@@ -158,6 +159,19 @@ class OutputTests(unittest.TestCase):
                     block = {rows[top + y * cell + j][left + x * cell + i][:3]
                              for i in range(cell) for j in range(cell)}
                     self.assertEqual(block, {expected}, f"{size}: cell {x},{y}")
+
+    def test_no_size_samples_fewer_pixels_than_cells(self):
+        """Every tile that carries the envelope draws a cell in one pixel or
+        more, whole; the smallest macOS canvas has no margin to make room."""
+        sizes = {1024, 512, 256, *generate.IOS_MASTER_FILES.values(), *(body for body, _ in generate.MACOS_GRID.values())}
+        for size in sorted(sizes):
+            left, top, width, height = generate.envelope_box(size)
+            self.assertGreaterEqual(width, 16, size)
+            self.assertEqual((width % 16, height % 12, width // 16 == height // 12), (0, 0, True), size)
+            self.assertLessEqual(left + width, size, size)
+        self.assertEqual(generate.MACOS_GRID[16][0], 16)
+        with self.assertRaises(ValueError):
+            generate.envelope_box(15)
 
     def test_envelope_is_centered(self):
         for size in (64, 256, 1024):
@@ -209,7 +223,7 @@ class OutputTests(unittest.TestCase):
         source = re.search(r' d="([^"]+)"', SOURCE.read_text(encoding="utf-8")).group(1)
         masked = generate.svg()
         self.assertIn(f'd="{source}"', masked)
-        self.assertEqual(set(re.findall(r'fill="([^"]+)"', masked)), {"#F26A1B", "#000000"})
+        self.assertEqual(set(re.findall(r'fill="([^"]+)"', masked)), {"#2D353B", "#A7C080"})
         self.assertRegex(masked, r'<rect[^>]* rx="[\d.]+"')
         self.assertLess(masked.count("<"), 12, "a tile and a path, not a rect for each pixel")
         bleed = generate.svg(bleed=True)
@@ -255,9 +269,22 @@ class OneIconTests(unittest.TestCase):
         for module in ("PALETTES", "VARIANTS"):
             self.assertFalse(hasattr(generate, module), module)
 
+    def test_the_icon_picker_is_gone(self):
+        """A source scan, since a compiled UI cannot show what it lacks: no
+        picker component, variant enum, choose callback or availability flag
+        in the UI, and no General search keyword for the app icon."""
+        ui = generate.PROJECT / "ui"
+        self.assertFalse((ui / "components/app-icon-picker.slint").exists())
+        text = "\n".join(path.read_text(encoding="utf-8") for path in ui.rglob("*.slint"))
+        for name in ("AppIconPicker", "AppIconVariant", "AppIconOption", "app-icon-picker",
+                     "AppIcon.available", "AppIcon.choose", "AppIcon.options", "AppIcon.variant"):
+            self.assertNotIn(name, text, name)
+        self.assertNotIn("palette app icon dock taskbar launcher", text)
+        self.assertNotIn("callback choose", (ui / "app-icon.slint").read_text(encoding="utf-8"))
+
     def test_android_icon_is_a_colour_background_and_the_source_vector(self):
         files = generate.android_files()
-        self.assertEqual(files["values/ic_launcher_background.xml"].count("#F26A1B"), 1)
+        self.assertEqual(files["values/ic_launcher_background.xml"].count("#2D353B"), 1)
         self.assertIn('<color name="ic_launcher_background">', files["values/ic_launcher_background.xml"])
         for directory in ("mipmap-anydpi-v26", "mipmap-anydpi-v33"):
             for shape in ("ic_launcher", "ic_launcher_round"):
@@ -268,7 +295,8 @@ class OneIconTests(unittest.TestCase):
         source = re.search(r' d="([^"]+)"', SOURCE.read_text(encoding="utf-8")).group(1)
         foreground = files["drawable/ic_launcher_foreground.xml"]
         self.assertIn(f'android:pathData="{source}"', foreground)
-        self.assertIn('android:fillColor="#FF000000"', foreground)
+        self.assertIn('android:fillColor="#FFA7C080"', foreground)
+        self.assertIn('android:fillColor="#FF000000"', files["drawable/ic_launcher_monochrome.xml"])
         self.assertIn(f'android:pathData="{source}"', files["drawable/ic_launcher_monochrome.xml"])
         # The drawing stays inside the 66 dp that every launcher mask shows.
         number = lambda name: float(re.search(rf'android:{name}="([-\d.]+)"', foreground).group(1))

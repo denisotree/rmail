@@ -317,7 +317,10 @@ fn about_credits_icon_author() {
 }
 
 /// There is one app icon: General offers no choice of icon, whatever the
-/// platform, and the Dock, launcher and home screen icons stay as installed.
+/// platform. What would have failed with the picker is the source scan in
+/// resources/app-icon/test_generate.py (`test_the_icon_picker_is_gone`); the
+/// picker only showed where the platform set `AppIcon.available`, which this
+/// window never does, so this checks the screen itself.
 #[test]
 fn general_settings_offer_no_app_icon_choice() {
     let (app, window) = window(1320, 1100);

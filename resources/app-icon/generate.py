@@ -47,8 +47,10 @@ ANDROID_RES = ANDROID_MAIN / "res"
 HAND_MADE_DRAWABLES = {"ic_stat_mail.xml"}
 ANDROID_STORE_ICON = ANDROID / "store-assets/icon-512.png"
 
-TILE_COLOR = "#F26A1B"
-INK_COLOR = "#000000"
+# Everforest: the tile is dark bg0, the envelope's ink its green. The source
+# path has no fill of its own.
+TILE_COLOR = "#2D353B"
+INK_COLOR = "#A7C080"
 
 # Where the drawing starts in the source's units, and the size of the cells
 # the drawing lies on. test_generate.py checks both against the path.
@@ -74,17 +76,17 @@ CELLS = (len(GRID[0]), len(GRID))
 
 # The tile's corner radius, as a share of its size.
 CORNER = 0.225
-# The envelope is 5/8 of the tile's width, in whole pixels per cell where the
-# tile is at least 26 px wide.
+# The envelope is 5/8 of the tile's width, in whole pixels per cell.
 FILL = (5, 8)
 
 # Apple's macOS app icon template leaves a margin around the tile at every
-# size of the .icns, with a black drop shadow at 30% opacity in it. Each
+# size of the .icns but the smallest, where a 14 px tile could not hold the
+# envelope's 16 cells at a pixel each, so the 16 px canvas is all tile; with a black drop shadow at 30% opacity in it. Each
 # canvas size maps to the tile's size and the shadow's offset and blur. The
 # Dock and the app switcher show the whole canvas, so an icon without the
 # margin looks larger than other apps' icons.
 MACOS_GRID = {
-    16: (14, None),
+    16: (16, None),
     32: (28, (1, 1)),
     64: (52, (1.5, 1)),
     128: (104, (2, 1.5)),
@@ -155,37 +157,19 @@ def number(value):
 
 def envelope_box(size):
     """(left, top, width, height) of the envelope on a `size` px tile: whole
-    pixels per cell, as large as 5/8 of the width allows. Tiles under 26 px
-    cannot show a cell in one pixel, so their pixels cover several cells."""
-    cell = size * FILL[0] // (FILL[1] * CELLS[0])
-    width = CELLS[0] * cell if cell else size * FILL[0] // FILL[1]
-    height = CELLS[1] * cell if cell else width * CELLS[1] // CELLS[0]
+    pixels per cell, as large as 5/8 of the width allows and at least one."""
+    if size < CELLS[0]:
+        raise ValueError(f"a {size} px tile cannot show {CELLS[0]} cells")
+    cell = max(1, size * FILL[0] // (FILL[1] * CELLS[0]))
+    width, height = CELLS[0] * cell, CELLS[1] * cell
     return (size - width) // 2, (size - height) // 2, width, height
 
 
-def spans(cells, size):
-    """The cells each of `size` pixels covers: one cell where `size` is a
-    multiple of `cells`, and a few pixels cover two where it is not."""
-    return [range(pixel * cells // size, -(-(pixel + 1) * cells // size)) for pixel in range(size)]
-
-
-def envelope_rows(size, ink, tile):
-    """The envelope's pixel rows, each pixel `ink` or `tile` (bytes). A pixel
-    that covers several cells is ink if half of them are, which keeps the thin
-    lines of the drawing on the smallest tiles."""
-    _, _, width, height = envelope_box(size)
-    columns = spans(CELLS[0], width)
-    rows = {}
-    result = []
-    for source in spans(CELLS[1], height):
-        key = (source.start, source.stop)
-        if key not in rows:
-            rows[key] = b"".join(
-                ink if 2 * sum(GRID[row][column] == "#" for row in source for column in columns_)
-                >= len(source) * len(columns_) else tile
-                for columns_ in columns)
-        result.append(rows[key])
-    return result
+def envelope_rows(cell, ink, tile):
+    """The envelope's pixel rows with `cell` x `cell` pixels to each cell, each
+    pixel `ink` or `tile` (bytes)."""
+    return [b"".join((ink if char == "#" else tile) * cell for char in line)
+            for line in GRID for _ in range(cell)]
 
 
 # SVG ------------------------------------------------------------------------
@@ -259,12 +243,13 @@ def tile_rows(size, opaque=False):
     square when `opaque`)."""
     tile, ink = hex_rgb(TILE_COLOR), hex_rgb(INK_COLOR)
     left, top, width, height = envelope_box(size)
+    cell = width // CELLS[0]
     if opaque:
         background = tile * size
-        pixels = envelope_rows(size, ink, tile)
+        pixels = envelope_rows(cell, ink, tile)
         channels = 3
     else:
-        pixels = envelope_rows(size, ink + b"\xff", tile + b"\xff")
+        pixels = envelope_rows(cell, ink + b"\xff", tile + b"\xff")
         channels = 4
     rows = []
     for y in range(size):
@@ -294,7 +279,7 @@ def tray_png(size):
     cell = size // 18
     left, top = (size - CELLS[0] * cell) // 2, (size - CELLS[1] * cell) // 2
     clear = bytes(4)
-    inked = envelope_rows_cells(cell, b"\x00\x00\x00\xff", clear)
+    inked = envelope_rows(cell, b"\x00\x00\x00\xff", clear)
     rows = []
     for y in range(size):
         row = clear * size
@@ -302,12 +287,6 @@ def tray_png(size):
             row = clear * left + inked[y - top] + clear * (size - left - CELLS[0] * cell)
         rows.append(row)
     return write_png(rows, size, 6)
-
-
-def envelope_rows_cells(cell, ink, clear):
-    """The envelope's rows with `cell` x `cell` pixels to each cell."""
-    return [b"".join((ink if char == "#" else clear) * cell for char in line)
-            for line in GRID for _ in range(cell)]
 
 
 @cache
@@ -405,7 +384,7 @@ def android_files():
         "values/ic_launcher_background.xml": (
             '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
             f'    <color name="ic_launcher_background">{TILE_COLOR}</color>\n</resources>\n'),
-        "drawable/ic_launcher_foreground.xml": android_envelope("#FF000000"),
+        "drawable/ic_launcher_foreground.xml": android_envelope("#FF" + INK_COLOR[1:]),
         "drawable/ic_launcher_monochrome.xml": android_envelope("#FF000000"),
     }
     for directory in ("mipmap-anydpi-v26", "mipmap-anydpi-v33"):
