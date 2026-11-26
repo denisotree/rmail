@@ -301,17 +301,74 @@ fn other_presets_keep_their_tokens() {
     assert_eq!(hex(theme.get_light_primary()), "#006b7a");
 }
 
-/// The dark and light hex values a preset card gives for one of its previews.
+/// The body of every `ThemePresetCard { ... }` in the source that is the
+/// Everforest card, found by matching braces, so the card may span any number
+/// of lines.
+fn everforest_cards(source: &str) -> Vec<&str> {
+    let mut cards = Vec::new();
+    let mut rest = source;
+    while let Some(at) = rest.find("ThemePresetCard") {
+        let after = &rest[at..];
+        let Some(open) = after.find('{') else { break };
+        let mut depth = 0usize;
+        let mut end = None;
+        for (index, ch) in after[open..].char_indices() {
+            match ch {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(open + index + 1);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let end = end.expect("a ThemePresetCard whose braces never close");
+        if after[..end].contains("@tr(\"Everforest\")") {
+            cards.push(&after[..end]);
+        }
+        rest = &after[end..];
+    }
+    cards
+}
+
+/// The dark and light hex values a preset card gives for one of its previews,
+/// written `preview-<role>: AppTheme.dark ? #dddddd : #llllll;`.
 fn swatch(card: &str, role: &str) -> (String, String) {
-    let marker = format!("preview-{role}: AppTheme.dark ? ");
+    let name = format!("preview-{role}");
+    let marker = format!("{name}:");
     let start = card
         .find(&marker)
-        .unwrap_or_else(|| panic!("{marker} in {card}"))
+        .unwrap_or_else(|| panic!("the Everforest card has no `{name}` property:\n{card}"))
         + marker.len();
-    (
-        card[start..start + 7].to_owned(),
-        card[start + 10..start + 17].to_owned(),
-    )
+    let value = card[start..]
+        .split(';')
+        .next()
+        .unwrap_or_else(|| panic!("`{name}` is not ended by `;`"));
+    let (condition, colors) = value
+        .split_once('?')
+        .unwrap_or_else(|| panic!("`{name}` is not `AppTheme.dark ? dark : light`: {value:?}"));
+    assert_eq!(
+        condition.trim(),
+        "AppTheme.dark",
+        "`{name}` must switch on AppTheme.dark"
+    );
+    let (dark, light) = colors
+        .split_once(':')
+        .unwrap_or_else(|| panic!("`{name}` has no `: light` branch: {value:?}"));
+    let color = |branch: &str, which: &str| {
+        let branch = branch.trim();
+        assert!(
+            branch.len() == 7
+                && branch.starts_with('#')
+                && branch[1..].chars().all(|c| c.is_ascii_hexdigit()),
+            "`{name}` {which} is not a #rrggbb color: {branch:?}"
+        );
+        branch.to_ascii_lowercase()
+    };
+    (color(dark, "dark value"), color(light, "light value"))
 }
 
 /// The Everforest cards in the palette chooser show the palette's own colors.
@@ -327,10 +384,7 @@ fn everforest_swatches_match_the_palette() {
         "/ui/components/theme-editor.slint"
     ))
     .unwrap();
-    let cards: Vec<_> = source
-        .lines()
-        .filter(|line| line.contains("ThemePresetCard") && line.contains("@tr(\"Everforest\")"))
-        .collect();
+    let cards = everforest_cards(&source);
     assert_eq!(
         cards.len(),
         2,
