@@ -1,12 +1,11 @@
 """Generate and check the app icon: Donchu's envelope on a plain tile.
 
-The drawing is "Envelope Pixel" by Donchu from the Noun Project, as it is: its
-own path (resources/app-icon/source/envelope.svg), one ink colour, black as in
-the source, on a tile of one color. GRID is the drawing's ink, one character
-per cell of the path's own 6.1484-unit grid, read from the path cell by cell.
-The vector files carry the path itself. The rasters are drawn from GRID with
-no blending, using only the standard library;
-each cell is a whole number of pixels wherever the size allows, and only the
+The drawing is "Envelope Pixel" by Donchu from the Noun Project, used as it is:
+its own path (resources/app-icon/source/envelope.svg), in one ink color, on a
+tile of one color. GRID is the drawing's ink, one character per cell of the
+path's own 6.1484-unit grid, read from the path cell by cell. The vector files
+carry the path itself. The rasters are drawn from GRID using only the standard
+library, with no blending: each cell is a whole number of pixels, and only the
 tile's smooth edge is anti-aliased. Outputs:
 
 - resources/app-icon: the icon as SVG and PNG, masked (the tile) and not
@@ -30,6 +29,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import xml.etree.ElementTree as ET
 import zlib
 
 
@@ -45,6 +45,7 @@ ANDROID_MAIN = ANDROID / "gradle/app/src/main"
 ANDROID_RES = ANDROID_MAIN / "res"
 # The only files in res/drawable that are not made here.
 HAND_MADE_DRAWABLES = {"ic_stat_mail.xml"}
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 ANDROID_STORE_ICON = ANDROID / "store-assets/icon-512.png"
 
 # Everforest: the tile is dark bg0, the envelope's ink its green. The source
@@ -79,12 +80,12 @@ CORNER = 0.225
 # The envelope is 5/8 of the tile's width, in whole pixels per cell.
 FILL = (5, 8)
 
-# Apple's macOS app icon template leaves a margin around the tile at every
-# size of the .icns but the smallest, where a 14 px tile could not hold the
-# envelope's 16 cells at a pixel each, so the 16 px canvas is all tile; with a black drop shadow at 30% opacity in it. Each
-# canvas size maps to the tile's size and the shadow's offset and blur. The
-# Dock and the app switcher show the whole canvas, so an icon without the
-# margin looks larger than other apps' icons.
+# Apple's macOS app icon template leaves a margin around the tile, with a drop
+# shadow of black at 30% opacity in it. Each canvas size maps to the tile's
+# size and the shadow's offset and blur. The Dock and the app switcher show the
+# whole canvas, so an icon without the margin looks larger than other apps'
+# icons. The 16 px canvas is the exception: a 14 px tile could not hold the
+# envelope's 16 cells at a pixel each, so there the tile is the whole canvas.
 MACOS_GRID = {
     16: (16, None),
     32: (28, (1, 1)),
@@ -158,6 +159,8 @@ def number(value):
 def envelope_box(size):
     """(left, top, width, height) of the envelope on a `size` px tile: whole
     pixels per cell, as large as 5/8 of the width allows and at least one."""
+    # Whole cells mean the share of the tile varies with its size: 20 px puts
+    # 16 px of envelope on a 20 px tile (80%) where 1024 px gives 62.5%.
     if size < CELLS[0]:
         raise ValueError(f"a {size} px tile cannot show {CELLS[0]} cells")
     cell = max(1, size * FILL[0] // (FILL[1] * CELLS[0]))
@@ -259,9 +262,12 @@ def tile_rows(size, opaque=False):
             row = bytearray(size * 4)
             row[0::4], row[1::4], row[2::4] = (bytes([tile[0]]) * size, bytes([tile[1]]) * size,
                                                bytes([tile[2]]) * size)
-            row[3::4] = tile_alpha(size)[y]
         if top <= y < top + height:
             row[left * channels:(left + width) * channels] = pixels[y - top]
+        if not opaque:
+            # The envelope is only as opaque as the tile under it, as at the
+            # 16 px tile's rounded corners.
+            row[3::4] = tile_alpha(size)[y]
         rows.append(bytes(row))
     return tuple(rows)
 
@@ -425,12 +431,22 @@ def expected_rasters():
 
 
 def check_declarations():
-    manifest = (ANDROID_MAIN / "AndroidManifest.xml").read_text(encoding="utf-8")
-    if "<activity-alias" in manifest:
+    manifest = ET.fromstring((ANDROID_MAIN / "AndroidManifest.xml").read_text(encoding="utf-8"))
+    if next(manifest.iter("activity-alias"), None) is not None:
         raise ValueError("AndroidManifest.xml has launcher aliases, but there is one icon")
-    if manifest.count("android.intent.category.LAUNCHER") != 1 or 'android:icon="@mipmap/ic_launcher"' not in manifest \
-            or 'android:roundIcon="@mipmap/ic_launcher_round"' not in manifest:
-        raise ValueError("AndroidManifest.xml must launch RmailActivity once, with @mipmap/ic_launcher and its round icon")
+    activities = [element for element in manifest.iter("activity")
+                  if element.get(ANDROID_NS + "name") == ".RmailActivity"]
+    launchers = [element for activity in activities for element in activity.iter("intent-filter")
+                 if any(category.get(ANDROID_NS + "name") == "android.intent.category.LAUNCHER"
+                        for category in element.iter("category"))]
+    every_launcher = [category for category in manifest.iter("category")
+                      if category.get(ANDROID_NS + "name") == "android.intent.category.LAUNCHER"]
+    if len(launchers) != 1 or len(every_launcher) != 1:
+        raise ValueError("AndroidManifest.xml must have one launcher entry, in RmailActivity")
+    application = manifest.find("application")
+    if application.get(ANDROID_NS + "icon") != "@mipmap/ic_launcher" \
+            or application.get(ANDROID_NS + "roundIcon") != "@mipmap/ic_launcher_round":
+        raise ValueError("AndroidManifest.xml must use @mipmap/ic_launcher and its round icon")
     project = IOS_PROJECT.read_text(encoding="utf-8")
     if "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES" in project:
         raise ValueError("project.yml lists alternate icons, but there is one icon")

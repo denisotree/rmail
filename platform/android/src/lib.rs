@@ -189,4 +189,3 @@ mod pdf;
 mod proxy;
 #[cfg(target_os = "android")]
 mod spelling;
-#[cfg(target_os = "android")]

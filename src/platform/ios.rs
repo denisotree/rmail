@@ -7,11 +7,7 @@ mod spelling;
 
 pub(crate) use spelling::spell_checker;
 
-use std::{
-    ffi::c_void,
-    path::PathBuf,
-    sync::Arc,
-};
+use std::{ffi::c_void, path::PathBuf, sync::Arc};
 
 unsafe extern "C" {
     fn install_pdf_lifecycle_observers();
@@ -189,9 +185,7 @@ pub(crate) fn open_app_settings() {
 /// Build the platform context for the process launcher in src/desktop.rs.
 pub fn launch_context() -> Result<crate::PlatformContext, rmail_core::error::CoreError> {
     let root = std::env::var_os("HOME").map(PathBuf::from).ok_or_else(|| {
-        rmail_core::error::CoreError::Other(
-            "iOS did not supply the application sandbox.".into(),
-        )
+        rmail_core::error::CoreError::Other("iOS did not supply the application sandbox.".into())
     })?;
     let sign_in = oauth::broker();
     let authorize = sign_in.clone();
@@ -251,4 +245,3 @@ pub(crate) fn install_preview_lifecycle() {
     // rmail_suspend_pdf_preview; registration has no other preconditions.
     unsafe { install_pdf_lifecycle_observers() }
 }
-

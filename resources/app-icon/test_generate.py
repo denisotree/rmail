@@ -3,6 +3,7 @@
 
 import contextlib
 import io
+import math
 import re
 import struct
 import subprocess
@@ -125,24 +126,48 @@ class GridTests(unittest.TestCase):
 class OutputTests(unittest.TestCase):
     def test_envelope_area_has_only_ink_and_tile_colors(self):
         """No blending inside the envelope's box, at any size of any output
-        that carries the tile (the tile's edge may be anti-aliased)."""
-        for size in (29, 40, 64, 120, 167, 256, 512, 1024):
+        that carries the tile: each pixel is the ink or the tile's color, and
+        as opaque as the tile is there (the tile's own edge may be
+        anti-aliased, and nothing is drawn outside it)."""
+        for size in (16, 20, 29, 32, 40, 64, 120, 167, 256, 512, 1024):
             for opaque in (False, True):
                 width, height, color, rows = decode_png(generate.png(size, opaque=opaque))
                 self.assertEqual((width, height, color), (size, size, 2 if opaque else 6))
-                box = generate.envelope_box(size)
-                for line in envelope_pixels(rows, box):
-                    for pixel in line:
+                left, top, box_width, box_height = generate.envelope_box(size)
+                coverage = generate.tile_alpha(size)
+                for y in range(top, top + box_height):
+                    for x in range(left, left + box_width):
+                        pixel = rows[y][x]
                         self.assertIn(pixel[:3], (TILE, INK), f"{size}: {pixel}")
-                        self.assertTrue(len(pixel) == 3 or pixel[3] == 255, f"{size}: {pixel}")
+                        if not opaque:
+                            self.assertEqual(pixel[3], coverage[y][x], f"{size}: {x},{y}")
         for canvas in generate.MACOS_GRID:
             _, _, _, rows = decode_png(generate.macos_png(canvas))
             body = generate.MACOS_GRID[canvas][0]
             margin = (canvas - body) // 2
             left, top, width, height = generate.envelope_box(body)
-            for line in envelope_pixels(rows, (margin + left, margin + top, width, height)):
-                for pixel in line:
-                    self.assertEqual((pixel[:3] in (TILE, INK), pixel[3]), (True, 255), f"{canvas}: {pixel}")
+            coverage = generate.tile_alpha(body)
+            for y in range(top, top + height):
+                for x in range(left, left + width):
+                    pixel = rows[margin + y][margin + x]
+                    self.assertIn(pixel[:3], (TILE, INK), f"{canvas}: {pixel}")
+                    self.assertEqual(pixel[3], coverage[y][x], f"{canvas}: {x},{y}")
+
+    def test_the_envelope_never_pokes_out_of_the_tile(self):
+        """On the 16 px tile the envelope reaches the rounded corners; the
+        pixels of its box there are as transparent as the tile, not drawn over
+        the clear corner."""
+        _, _, _, rows = decode_png(generate.png(16))
+        left, top, width, height = generate.envelope_box(16)
+        clipped = [(x, y) for y in range(top, top + height) for x in range(left, left + width)
+                   if generate.tile_alpha(16)[y][x] < 255]
+        self.assertTrue(clipped, "the envelope's box meets the rounded corner at 16 px")
+        for x, y in clipped:
+            self.assertLess(rows[y][x][3], 255, (x, y))
+        for y in range(16):
+            for x in range(16):
+                self.assertLessEqual(rows[y][x][3], generate.tile_alpha(16)[y][x])
+        self.assertEqual(rows[0][0][3], 0)
 
     def test_cells_are_whole_pixels_where_the_size_allows(self):
         """Every source cell is a block of c x c pixels, the same c across the
@@ -242,7 +267,6 @@ class OutputTests(unittest.TestCase):
         self.assertIn("rmail-masked.svg", errors.getvalue())
 
     def test_check_fails_on_a_stale_raster(self):
-        other = generate.png(256)
         real = generate.tray_png
 
         def stale(size):
@@ -252,7 +276,6 @@ class OutputTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(generate.main(["--check"]), 1)
         self.assertIn("rmail-tray@2x.png", errors.getvalue())
-        self.assertNotEqual(other, generate.tray_png(36))
 
 
 class OneIconTests(unittest.TestCase):
@@ -282,6 +305,20 @@ class OneIconTests(unittest.TestCase):
         self.assertNotIn("palette app icon dock taskbar launcher", text)
         self.assertNotIn("callback choose", (ui / "app-icon.slint").read_text(encoding="utf-8"))
 
+    def test_no_icon_setting_is_left_in_the_rust_sources(self):
+        """A source scan: no app icon setter, Settings field, enum, or
+        import/export key. It would catch the picker's plumbing coming back:
+        `Mail::set_app_icon`, `Settings.app_icon`, `models::AppIcon` and the
+        data export or import reading `settings.app_icon`. The old `appIcon`
+        key in stored settings is still read by nothing, and tested in core."""
+        sources = [*(generate.PROJECT / "src").rglob("*.rs"),
+                   *(generate.PROJECT / "crates/rmail-core/src").rglob("*.rs")]
+        pattern = re.compile(r'\bset_app_icon\b|\bpub app_icon\b|\.app_icon\b|models::AppIcon\b'
+                             r'|\benum AppIcon\b|\bshow_app_icon\b')
+        found = [f"{path.relative_to(generate.PROJECT)}: {match.group(0)}" for path in sources
+                 for match in pattern.finditer(path.read_text(encoding="utf-8"))]
+        self.assertEqual(found, [])
+
     def test_android_icon_is_a_colour_background_and_the_source_vector(self):
         files = generate.android_files()
         self.assertEqual(files["values/ic_launcher_background.xml"].count("#2D353B"), 1)
@@ -305,10 +342,45 @@ class OneIconTests(unittest.TestCase):
         left = number("translateX") + generate.SOURCE_ORIGIN[0] * scale
         top = number("translateY") + generate.SOURCE_ORIGIN[1] * scale
         right, bottom = left + 16 * generate.SOURCE_CELL * scale, top + 12 * generate.SOURCE_CELL * scale
-        self.assertGreaterEqual((left, top), (21, 21))
-        self.assertLessEqual((right, bottom), (87, 87))
+        for edge, low, high in ((left, 21, 87), (right, 21, 87), (top, 21, 87), (bottom, 21, 87)):
+            self.assertGreaterEqual(edge, low)
+            self.assertLessEqual(edge, high)
+        # Every corner is inside the circle that the roundest launcher mask
+        # shows: 33 dp around the middle.
+        for corner_x in (left, right):
+            for corner_y in (top, bottom):
+                self.assertLessEqual(math.hypot(corner_x - 54, corner_y - 54), 33, (corner_x, corner_y))
         self.assertAlmostEqual(left + right, 108, places=1)
         self.assertAlmostEqual(top + bottom, 108, places=1)
+
+
+class ManifestTests(unittest.TestCase):
+    def check_with_manifest(self, manifest):
+        project = Path(generate.PROJECT)
+        (project / ".tmp").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=project / ".tmp") as root:
+            (Path(root) / "AndroidManifest.xml").write_text(manifest, encoding="utf-8")
+            with mock.patch.object(generate, "ANDROID_MAIN", Path(root)):
+                generate.check_declarations()
+
+    def test_the_launcher_filter_is_on_rmail_activity(self):
+        real = (generate.ANDROID_MAIN / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.check_with_manifest(real)
+        # The same filter on another component launches nothing of ours.
+        filter_ = re.search(r"\n *<intent-filter>.*?</intent-filter>", real, re.S).group(0)
+        moved = real.replace(filter_, "", 1).replace('android:name=".NotificationActionReceiver"\n',
+                                                     'android:name=".NotificationActionReceiver"\n', 1)
+        moved = re.sub(r"(<receiver\b[^>]*?)\s*/>", lambda match: match.group(1) + ">" + filter_ + "</receiver>", moved, 1)
+        self.assertEqual(moved.count("android.intent.category.LAUNCHER"), 1)
+        with self.assertRaisesRegex(ValueError, "RmailActivity"):
+            self.check_with_manifest(moved)
+        project = Path(generate.PROJECT)
+        with tempfile.TemporaryDirectory(dir=project / ".tmp") as root, \
+                mock.patch.object(generate, "ANDROID_MAIN", Path(root)), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            (Path(root) / "AndroidManifest.xml").write_text(moved, encoding="utf-8")
+            self.assertEqual(generate.main(["--check"]), 1)
+        self.assertIn("RmailActivity", errors.getvalue())
 
 
 class ScreenshotScriptTests(unittest.TestCase):

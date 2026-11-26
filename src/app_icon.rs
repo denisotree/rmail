@@ -1,7 +1,8 @@
-//! The application icon. There is one: Donchu's envelope on an orange tile,
-//! installed with the app. The window icon and the in-app logos bind to the
-//! `AppIcon` Slint global, which is all X11 window managers need. The other
-//! places that show it come from outside Slint's reach and need no code:
+//! The application icon. There is one: Donchu's envelope in green on a dark
+//! #2D353B tile, installed with the app. The window icon and the in-app logos
+//! bind to the `AppIcon` Slint global, which is all X11 window managers need.
+//! The other places that show it come from outside Slint's reach and need no
+//! code:
 //!
 //! - the tray is a separate Slint compilation unit, whose picture
 //!   src/tray.rs takes from the global's tray image;

@@ -329,25 +329,40 @@ fn general_settings_offer_no_app_icon_choice() {
     app.set_settings_tab("General".into());
     app.invoke_open_settings();
     draw();
-    // General is shown: its message appearance row is there.
-    assert!(find(&app, "Message appearance").is_some());
-    for text in [
-        "App icon",
-        "Used for the Dock and the menu bar while rmail is running.",
-        "Used for the app launcher, the window, and the system tray.",
-        "Used for the app icon on your home screen.",
-        "Graphite",
-        "Orange",
-    ] {
-        let found = find(&app, text);
-        assert!(
-            found.is_none_or(|item| item
-                .accessible_string_property(AccessibleStringProperty::Label)
-                .as_deref()
-                != Some(text)),
-            "General offers {text:?}"
-        );
-    }
+
+    // Everything General says to a screen reader, which is how a card with a
+    // title, a description and radio choices would show up.
+    let inner = WindowInner::from_pub(app.window());
+    let mut texts = Vec::new();
+    ItemRc::new_root(inner.component()).visit_descendants(|item| {
+        if item.is_visible() {
+            for property in [
+                AccessibleStringProperty::Label,
+                AccessibleStringProperty::Description,
+            ] {
+                if let Some(text) = item.accessible_string_property(property) {
+                    texts.push(text.to_string());
+                }
+            }
+        }
+        ControlFlow::<()>::Continue(())
+    });
+
+    // The search found General: its message appearance row and its theme
+    // choices are in it.
+    assert!(
+        texts.iter().any(|text| text == "Message appearance"),
+        "General is shown: {texts:?}"
+    );
+    assert!(texts.len() > 30, "General is read in full: {}", texts.len());
+    let icon: Vec<_> = texts
+        .iter()
+        .filter(|text| {
+            let text = text.to_lowercase();
+            text.contains("app icon") || text.contains("launcher") || text.contains("dock")
+        })
+        .collect();
+    assert!(icon.is_empty(), "General offers an icon choice: {icon:?}");
     app.hide().unwrap();
 }
 
