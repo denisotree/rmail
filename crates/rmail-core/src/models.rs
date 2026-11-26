@@ -3080,54 +3080,6 @@ impl TimeFormat {
     }
 }
 
-/// The application icon shown by the window, tray, Dock, and launcher.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum AppIcon {
-    #[default]
-    Orange,
-    Graphite,
-    Light,
-    Blue,
-    Green,
-    Purple,
-}
-
-impl AppIcon {
-    pub const ALL: [Self; 6] = [
-        Self::Orange,
-        Self::Graphite,
-        Self::Light,
-        Self::Blue,
-        Self::Green,
-        Self::Purple,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Orange => "orange",
-            Self::Graphite => "graphite",
-            Self::Light => "light",
-            Self::Blue => "blue",
-            Self::Green => "green",
-            Self::Purple => "purple",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|icon| icon.as_str() == value)
-    }
-}
-
-/// Unknown values, including those written by newer versions, fall back to
-/// the default icon instead of failing the whole settings blob.
-impl<'de> Deserialize<'de> for AppIcon {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        Ok(Self::parse(&value).unwrap_or_default())
-    }
-}
-
 /// How tightly the mail list packs its rows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -3278,8 +3230,6 @@ pub struct Settings {
     /// the default semantic palette.
     #[serde(default)]
     pub monochrome_sidebar_icons: bool,
-    #[serde(default)]
-    pub app_icon: AppIcon,
     /// UI language: "system" follows the OS locale, otherwise a code like "en".
     #[serde(default = "default_language")]
     pub language: String,
@@ -3688,7 +3638,6 @@ pub struct StartupPresentation {
     /// Whether a background launch may stay in the system tray without
     /// first showing the window.
     pub close_to_tray: bool,
-    pub app_icon: AppIcon,
     /// Whether the first mail list, and the cached one shown before it,
     /// group conversations.
     pub grouping: MailGrouping,
@@ -3724,7 +3673,6 @@ impl Default for Settings {
             workspace_list_pane_width: default_workspace_list_pane_width(),
             window_frame: default_window_frame(),
             monochrome_sidebar_icons: false,
-            app_icon: AppIcon::default(),
             language: "system".into(),
             time_format: TimeFormat::default(),
             calendar_week_start: default_calendar_week_start(),
@@ -4254,7 +4202,6 @@ mod tests {
         ] {
             assert_eq!(AddInvitations::parse(adding.as_str()), Some(adding));
         }
-        assert_eq!(s.app_icon, AppIcon::Orange);
         assert!(s.group_mail_by_date);
         // Rows stay as they were before the list could be made denser.
         assert_eq!(s.list_density, ListDensity::Comfortable);
@@ -4306,19 +4253,22 @@ mod tests {
     }
 
     #[test]
-    fn app_icon_round_trips_and_tolerates_unknown_values() {
-        for icon in AppIcon::ALL {
-            assert_eq!(AppIcon::parse(icon.as_str()), Some(icon));
-            let json = serde_json::to_string(&icon).unwrap();
-            assert_eq!(json, format!("\"{}\"", icon.as_str()));
-            assert_eq!(serde_json::from_str::<AppIcon>(&json).unwrap(), icon);
+    fn an_app_icon_stored_by_an_older_version_is_ignored() {
+        // Versions that offered several icons saved the choice; the one icon
+        // that is left has nothing to read from it, nor to fail on.
+        for icon in [r#""graphite""#, r#""from-a-newer-version""#, "2"] {
+            let settings: Settings = serde_json::from_str(&format!(
+                r#"{{"theme":"system","undoSendSeconds":10,"appIcon":{icon}}}"#
+            ))
+            .unwrap();
+            assert_eq!(settings.theme, "system", "{icon}");
+            assert!(
+                serde_json::to_value(&settings)
+                    .unwrap()
+                    .get("appIcon")
+                    .is_none()
+            );
         }
-        assert_eq!(AppIcon::parse("Graphite"), None);
-        let settings: Settings = serde_json::from_str(
-            r#"{"theme":"system","undoSendSeconds":10,"appIcon":"from-a-newer-version"}"#,
-        )
-        .unwrap();
-        assert_eq!(settings.app_icon, AppIcon::Orange);
     }
 
     #[test]

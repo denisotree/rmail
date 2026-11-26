@@ -1,5 +1,5 @@
-//! The tray icon: the chosen app icon, with the unread count on it where the
-//! tray shows the app's own picture, and the count in its tooltip.
+//! The tray icon: the envelope, with the unread count on it where the tray
+//! shows the app's own picture, and the count in its tooltip.
 //!
 //! The count follows the one on the app icon, so the same setting turns it
 //! off. KDE Plasma draws counts at the top right of icons, so the tray's goes
@@ -20,7 +20,7 @@ mod macos;
 
 struct Tray {
     handle: slint::Weak<RmailTray>,
-    /// The chosen icon's tray picture, under the count.
+    /// The tray's picture, under the count.
     icon: slint::Image,
     /// Where the Linux tray follows the desktop's accent colour from.
     #[cfg(all(linux_desktop, not(feature = "flatpak")))]
@@ -40,13 +40,13 @@ thread_local! {
     static FOLLOWING: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Show the chosen icon and the count in `tray` from now on.
+/// Show the icon and the count in `tray` from now on.
 pub(crate) fn attach(app: &AppWindow, tray: &RmailTray, runtime: &tokio::runtime::Handle) {
     let icon = app.global::<crate::AppIcon>();
     TRAY.with(|slot| {
         *slot.borrow_mut() = Some(Tray {
             handle: tray.as_weak(),
-            icon: icon.invoke_tray_image(icon.get_variant()),
+            icon: icon.get_tray_image(),
             #[cfg(all(linux_desktop, not(feature = "flatpak")))]
             runtime: runtime.clone(),
         });
@@ -62,16 +62,6 @@ pub(crate) fn attach(app: &AppWindow, tray: &RmailTray, runtime: &tokio::runtime
     } else {
         refresh();
     }
-}
-
-/// Show `icon`, the tray picture of a newly chosen app icon.
-pub(crate) fn set_icon(icon: slint::Image) {
-    TRAY.with(|tray| {
-        if let Some(tray) = tray.borrow_mut().as_mut() {
-            tray.icon = icon;
-        }
-    });
-    refresh();
 }
 
 /// Show `count` unread conversations, or messages, or none.
@@ -155,6 +145,18 @@ mod tests {
             .unwrap();
         tray.set_enabled(true);
         attach(&app, &tray, runtime.handle());
+        // The count is drawn on whatever picture the tray has; a plain grey
+        // square of the size it was first drawn at keeps the checks below
+        // about the count, not about the envelope.
+        TRAY.with(|slot| {
+            let grey = slint::SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
+                &[Rgba8Pixel::new(200, 200, 200, 255); 64 * 64],
+                64,
+                64,
+            );
+            slot.borrow_mut().as_mut().unwrap().icon = slint::Image::from_rgba8(grey);
+        });
+        refresh();
         let plain = tray.get_image().to_rgba8().unwrap();
 
         show_unread(Some(3), true);

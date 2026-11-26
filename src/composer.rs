@@ -700,9 +700,6 @@ fn copy_appearance(app: &AppWindow, window: &ComposerWindow) {
     to.set_custom_dark_surface(from.get_custom_dark_surface());
     to.set_custom_dark_text(from.get_custom_dark_text());
     to.set_custom_dark_border(from.get_custom_dark_border());
-    window
-        .global::<AppIcon>()
-        .set_variant(app.global::<AppIcon>().get_variant());
     window.set_theme(app.get_theme_mode());
 }
 

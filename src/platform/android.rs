@@ -1,7 +1,6 @@
 //! Android integration used by platform/android. The Kotlin/Java activity and
 //! JNI services live in that shell; this module only holds what the shared
 //! application needs at runtime.
-use rmail_core::models::AppIcon;
 use std::{
     path::PathBuf,
     sync::{
@@ -11,9 +10,6 @@ use std::{
 };
 
 static PDFIUM_LIBRARY: OnceLock<PathBuf> = OnceLock::new();
-/// Hands the chosen icon's name to the activity.
-type LauncherIconSwitch = Box<dyn Fn(&str) + Send + Sync>;
-static LAUNCHER_ICON: OnceLock<LauncherIconSwitch> = OnceLock::new();
 
 /// Names this platform to the settings that describe it.
 pub(crate) const NAME: &str = "android";
@@ -104,22 +100,6 @@ pub(crate) fn lower_current_thread_priority() {
 
 /// Lifecycle callbacks arrive through RmailActivity's JNI bridge.
 pub(crate) fn install_preview_lifecycle() {}
-
-/// Supply the bridge to RmailActivity.setLauncherIcon, which receives the
-/// icon's name and switches the launcher entry once the app leaves the
-/// foreground.
-pub fn configure_launcher_icon(switch: impl Fn(&str) + Send + Sync + 'static) {
-    let _ = LAUNCHER_ICON.set(Box::new(switch));
-}
-
-/// Android apps may switch their launcher icon, so Settings offers the choice.
-pub(crate) const SWITCHES_APP_ICON: bool = true;
-
-pub(crate) fn show_app_icon(icon: AppIcon) {
-    if let Some(switch) = LAUNCHER_ICON.get() {
-        switch(icon.as_str());
-    }
-}
 
 /// Whether the activity is in front of the user, as its host reports it.
 static ACTIVE: AtomicBool = AtomicBool::new(false);

@@ -24,7 +24,6 @@ fn main() {
         cc::Build::new()
             .file("platform/ios/Documents.m")
             .file("platform/ios/PdfPreview.m")
-            .file("platform/ios/AppIcon.m")
             .file("platform/ios/WebAuthentication.m")
             .file("platform/ios/MemoryPressure.m")
             .file("platform/ios/BackgroundChecks.m")
@@ -42,7 +41,6 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=-Wl,-stack_size,0x800000");
         println!("cargo:rerun-if-changed=platform/ios/Documents.m");
         println!("cargo:rerun-if-changed=platform/ios/PdfPreview.m");
-        println!("cargo:rerun-if-changed=platform/ios/AppIcon.m");
         println!("cargo:rerun-if-changed=platform/ios/WebAuthentication.m");
         println!("cargo:rerun-if-changed=platform/ios/MemoryPressure.m");
         println!("cargo:rerun-if-changed=platform/ios/BackgroundChecks.m");

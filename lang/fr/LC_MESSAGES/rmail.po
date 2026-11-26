@@ -12,32 +12,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 
-#: ui/app-icon.slint:19
 msgid "Orange"
 msgstr ""
 
-#: ui/app-icon.slint:20
-msgid "Graphite"
-msgstr ""
-
-#: ui/app-icon.slint:21 ui/components/theme-editor.slint:612
+#: ui/components/theme-editor.slint:612
 #: ui/dialogs/settings-dialog.slint:1069
 #, fuzzy
 msgid "Light"
 msgstr "Clair"
 
-#: ui/app-icon.slint:22 ui/views/mail-reading-pane.slint:2001
+#: ui/views/mail-reading-pane.slint:2001
 #, fuzzy
 msgid "Blue"
 msgstr "Bleu"
 
-#: ui/app-icon.slint:23 ui/components/theme-editor.slint:623
+#: ui/components/theme-editor.slint:623
 #: ui/views/mail-reading-pane.slint:2006
 #, fuzzy
 msgid "Green"
 msgstr "Vert"
 
-#: ui/app-icon.slint:24 ui/components/theme-editor.slint:624
+#: ui/components/theme-editor.slint:624
 #: ui/views/mail-reading-pane.slint:2002
 #, fuzzy
 msgid "Purple"
@@ -604,18 +599,6 @@ msgstr "Préférence des icônes de la barre latérale enregistrée."
 msgid "Could not save sidebar icon preference: {}"
 msgstr ""
 "Impossible d’enregistrer la préférence des icônes de la barre latérale : {}"
-
-#: ui/app.slint:262
-msgid "App icon updated for this session."
-msgstr ""
-
-#: ui/app.slint:263
-msgid "App icon saved."
-msgstr ""
-
-#: ui/app.slint:264
-msgid "Could not save app icon: {}"
-msgstr ""
 
 #: ui/app.slint:265
 #, fuzzy
@@ -2573,26 +2556,6 @@ msgstr "Exporter le message déchiffré"
 #, fuzzy
 msgid "Close"
 msgstr "Fermer"
-
-#: ui/components/app-icon-picker.slint:97
-msgid "App icon"
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:105
-msgid "Used for the Dock and the menu bar while rmail is running."
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:107
-msgid "Used for the app launcher, the window, and the system tray."
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:108
-msgid "Used for the app icon on your home screen."
-msgstr ""
-
-#: ui/components/app-icon-picker.slint:117
-msgid "Some desktops update the launcher icon after you sign in again."
-msgstr ""
 
 #: ui/components/calendar-agenda.slint:39
 #, fuzzy

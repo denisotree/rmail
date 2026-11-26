@@ -7,9 +7,7 @@ import android.content.IntentSender;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Log;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
@@ -88,47 +86,7 @@ public final class RmailActivity extends NativeActivity {
     }
 
     @Override
-    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
-        LauncherIconChoice.openingOwnScreen();
-        try {
-            super.startActivityForResult(intent, requestCode, options);
-        } catch (RuntimeException error) {
-            LauncherIconChoice.inFront();
-            throw error;
-        }
-    }
-
-    @Override
-    public void startIntentSenderForResult(IntentSender intent, int requestCode,
-            Intent fillInIntent, int flagsMask, int flagsValues, int extraFlags, Bundle options)
-            throws IntentSender.SendIntentException {
-        LauncherIconChoice.openingOwnScreen();
-        try {
-            super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask,
-                    flagsValues, extraFlags, options);
-        } catch (IntentSender.SendIntentException | RuntimeException error) {
-            LauncherIconChoice.inFront();
-            throw error;
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LauncherIconChoice.inFront();
-    }
-
-    @Override
     protected void onStop() {
-        String icon = LauncherIconChoice.takeOnStop(
-                getSystemService(PowerManager.class).isInteractive());
-        if (icon != null) {
-            try {
-                LauncherIcons.choose(this, icon);
-            } catch (RuntimeException error) {
-                Log.e("rmail", "could not change the launcher icon", error);
-            }
-        }
         nativeSuspendPdfPreview();
         super.onStop();
     }
@@ -143,11 +101,6 @@ public final class RmailActivity extends NativeActivity {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         nativeTrimMemory(level, Build.VERSION.SDK_INT);
-    }
-
-    /** Called from Rust with the icon chosen in Settings (LauncherIconChoice). */
-    public void setLauncherIcon(String icon) {
-        LauncherIconChoice.choose(icon);
     }
 
     /**

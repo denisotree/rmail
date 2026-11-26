@@ -14,7 +14,7 @@ export { Network, AccountProxyRow } from "network.slint";
 export { LinkServices, LinkServiceRow } from "link-services.slint";
 export { RendererSettings } from "renderer-settings.slint";
 export { WindowChrome } from "window-chrome.slint";
-export { AppIcon, AppIconVariant } from "app-icon.slint";
+export { AppIcon } from "app-icon.slint";
 export { DefaultEmailApp } from "default-email-app.slint";
 export { SystemNotifications } from "system-notifications.slint";
 export { Updates } from "updates.slint";
@@ -28,7 +28,7 @@ export { MailRules, RuleActionRow, RuleConditionRow, RuleRow } from "rules.slint
 import { MailRules } from "rules.slint";
 export { Invitation } from "invitation.slint";
 export { InvitationSettings } from "invitation-settings.slint";
-import { AppIcon, AppIconVariant } from "app-icon.slint";
+import { AppIcon } from "app-icon.slint";
 import { AgentAccess } from "agent-access.slint";
 import { WindowChrome, WindowControls, WindowDragArea } from "window-chrome.slint";
 // Bundled once at compile time and used throughout the application chrome.
@@ -449,9 +449,6 @@ export global I18n {
         if (key == "Sidebar icon style updated for this session.") { return @tr("Sidebar icon style updated for this session."); }
         if (key == "Sidebar icon preference saved.") { return @tr("Sidebar icon preference saved."); }
         if (key == "Could not save sidebar icon preference: {}") { return @tr("Could not save sidebar icon preference: {}", argument); }
-        if (key == "App icon updated for this session.") { return @tr("App icon updated for this session."); }
-        if (key == "App icon saved.") { return @tr("App icon saved."); }
-        if (key == "Could not save app icon: {}") { return @tr("Could not save app icon: {}", argument); }
         if (key == "Avatar preference updated for this session.") { return @tr("Avatar preference updated for this session."); }
         if (key == "Avatar preference saved.") { return @tr("Avatar preference saved."); }
         if (key == "Could not save avatar preference: {}") { return @tr("Could not save avatar preference: {}", argument); }
@@ -977,7 +974,6 @@ export global I18n {
 struct Appearance {
     mode: string,
     preset: string,
-    icon: AppIconVariant,
     light_primary: color,
     light_page: color,
     light_surface: color,
@@ -1004,7 +1000,7 @@ export component ComposerWindow inherits Window {
     in-out property <bool> render-suspended: false;
 
     title: ComposerUi.subject != "" ? ComposerUi.subject : ComposerText.mode-title(ComposerUi.mode);
-    icon: AppIcon.window-image(AppIcon.variant);
+    icon: AppIcon.window-image;
     default-font-family: "Google Sans Flex";
     preferred-width: 760px;
     preferred-height: 720px;
@@ -1047,7 +1043,7 @@ export component ComposerWindow inherits Window {
 
 export component AppWindow inherits Window {
     title: @tr("rmail");
-    icon: AppIcon.window-image(AppIcon.variant);
+    icon: AppIcon.window-image;
     // macOS keeps its traffic lights in the integrated frame; only Linux removes the window manager's decorations.
     no-frame: WindowChrome.integrated && WindowChrome.platform == "linux";
     resize-border-width: root.client-frame ? 6px : 0px;
@@ -1871,7 +1867,7 @@ export component AppWindow inherits Window {
     // appearance through Rust.
     callback appearance-changed();
     private property <Appearance> appearance: {
-        mode: root.theme-mode, preset: AppTheme.preset, icon: AppIcon.variant,
+        mode: root.theme-mode, preset: AppTheme.preset,
         light_primary: AppTheme.custom-light-primary, light_page: AppTheme.custom-light-page-bg,
         light_surface: AppTheme.custom-light-surface, light_text: AppTheme.custom-light-text,
         light_border: AppTheme.custom-light-border, dark_primary: AppTheme.custom-dark-primary,

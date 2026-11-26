@@ -12,29 +12,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
-#: ui/app-icon.slint:19
 msgid "Orange"
 msgstr "Naranja"
 
-#: ui/app-icon.slint:20
-msgid "Graphite"
-msgstr "Grafito"
+#: ui/components/theme-editor.slint:612
+#: ui/dialogs/settings-dialog.slint:830
+msgid ""
+"general theme appearance palette language time clock 12-hour 24-hour "
+"workspace layout window frameless title bar renderer privacy remote images "
+"sync group messages date inbox tray background startup sign in login "
+"download location folder attachments save tabs conversations threads reduce "
+"motion animation accessibility text size font"
+msgstr ""
+"general tema apariencia paleta idioma hora reloj 12 horas 24 horas "
+"espacio de trabajo diseño ventana sin marco barra de título renderizador "
+"privacidad imágenes remotas sincronización agrupar mensajes fecha bandeja "
+"de entrada bandeja del sistema segundo plano inicio iniciar sesión acceso "
+"descarga ubicación carpeta adjuntos guardar pestañas conversaciones hilos "
+"reducir movimiento animación accesibilidad tamaño del texto fuente"
 
-#: ui/app-icon.slint:21 ui/components/theme-editor.slint:612
 #: ui/dialogs/settings-dialog.slint:1069
 msgid "Light"
 msgstr "Claro"
 
-#: ui/app-icon.slint:22 ui/views/mail-reading-pane.slint:2001
+#: ui/views/mail-reading-pane.slint:2001
 msgid "Blue"
 msgstr "Azul"
 
-#: ui/app-icon.slint:23 ui/components/theme-editor.slint:623
+#: ui/components/theme-editor.slint:623
 #: ui/views/mail-reading-pane.slint:2006
 msgid "Green"
 msgstr "Verde"
 
-#: ui/app-icon.slint:24 ui/components/theme-editor.slint:624
+#: ui/components/theme-editor.slint:624
 #: ui/views/mail-reading-pane.slint:2002
 msgid "Purple"
 msgstr "Morado"
@@ -585,18 +595,6 @@ msgstr "Preferencia de iconos de la barra lateral guardada."
 #: ui/app.slint:261
 msgid "Could not save sidebar icon preference: {}"
 msgstr "No se pudo guardar la preferencia de iconos de la barra lateral: {}"
-
-#: ui/app.slint:262
-msgid "App icon updated for this session."
-msgstr "El icono de la aplicación se actualizó durante esta sesión."
-
-#: ui/app.slint:263
-msgid "App icon saved."
-msgstr "Icono de la aplicación guardado."
-
-#: ui/app.slint:264
-msgid "Could not save app icon: {}"
-msgstr "No se pudo guardar el icono de la aplicación: {}"
 
 #: ui/app.slint:265
 msgid "Avatar preference updated for this session."
@@ -2250,29 +2248,6 @@ msgstr "Exportar mensaje descifrado"
 #: ui/views/files-view.slint:695 ui/window-chrome.slint:201
 msgid "Close"
 msgstr "Cerrar"
-
-#: ui/components/app-icon-picker.slint:97
-msgid "App icon"
-msgstr "Icono de la aplicación"
-
-#: ui/components/app-icon-picker.slint:105
-msgid "Used for the Dock and the menu bar while rmail is running."
-msgstr "Se usa en el Dock y en la barra de menús mientras rmail está abierto."
-
-#: ui/components/app-icon-picker.slint:107
-msgid "Used for the app launcher, the window, and the system tray."
-msgstr ""
-"Se usa en el lanzador de aplicaciones, la ventana y la bandeja del sistema."
-
-#: ui/components/app-icon-picker.slint:108
-msgid "Used for the app icon on your home screen."
-msgstr "Se usa como icono de la aplicación en tu pantalla de inicio."
-
-#: ui/components/app-icon-picker.slint:117
-msgid "Some desktops update the launcher icon after you sign in again."
-msgstr ""
-"Algunos escritorios actualizan el icono del lanzador cuando vuelves a "
-"iniciar sesión."
 
 #: ui/components/calendar-agenda.slint:39
 msgid "Filter calendars · {} hidden"

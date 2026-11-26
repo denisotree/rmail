@@ -7,9 +7,8 @@ mod spelling;
 
 pub(crate) use spelling::spell_checker;
 
-use rmail_core::models::AppIcon;
 use std::{
-    ffi::{CStr, c_void},
+    ffi::c_void,
     path::PathBuf,
     sync::Arc,
 };
@@ -19,7 +18,6 @@ unsafe extern "C" {
     fn install_memory_pressure_observers();
     fn rmail_reduce_motion() -> bool;
     fn rmail_watch_reduce_motion();
-    fn rmail_set_app_icon(name: *const std::ffi::c_char);
     fn rmail_register_background_checks();
     fn rmail_check_finished(context: *mut c_void, checked: bool);
     fn rmail_app_is_active() -> bool;
@@ -252,23 +250,5 @@ pub(crate) fn install_preview_lifecycle() {
     // SAFETY: PdfPreview.m registers NotificationCenter observers that call
     // rmail_suspend_pdf_preview; registration has no other preconditions.
     unsafe { install_pdf_lifecycle_observers() }
-}
-
-/// iOS apps may switch to alternate icons, so Settings offers the choice.
-pub(crate) const SWITCHES_APP_ICON: bool = true;
-
-/// Show the alternate icon set declared in project.yml, or the primary icon.
-pub(crate) fn show_app_icon(icon: AppIcon) {
-    let name: Option<&CStr> = match icon {
-        AppIcon::Orange => None,
-        AppIcon::Graphite => Some(c"AppIconGraphite"),
-        AppIcon::Light => Some(c"AppIconLight"),
-        AppIcon::Blue => Some(c"AppIconBlue"),
-        AppIcon::Green => Some(c"AppIconGreen"),
-        AppIcon::Purple => Some(c"AppIconPurple"),
-    };
-    // SAFETY: AppIcon.m copies the NUL-terminated name, or takes NULL for the
-    // primary icon, before returning.
-    unsafe { rmail_set_app_icon(name.map_or(std::ptr::null(), CStr::as_ptr)) }
 }
 

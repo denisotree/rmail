@@ -16,29 +16,39 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 
-#: ui/app-icon.slint:19
 msgid "Orange"
 msgstr "Оранжевая"
 
-#: ui/app-icon.slint:20
-msgid "Graphite"
-msgstr "Графитовая"
+#: ui/components/theme-editor.slint:612
+#: ui/dialogs/settings-dialog.slint:830
+msgid ""
+"general theme appearance palette language time clock 12-hour 24-hour "
+"workspace layout window frameless title bar renderer privacy remote images "
+"sync group messages date inbox tray background startup sign in login "
+"download location folder attachments save tabs conversations threads reduce "
+"motion animation accessibility text size font"
+msgstr ""
+"общие тема оформление палитра язык время часы 12-часовой 24-часовой "
+"рабочая область макет окно без рамки заголовок окна рендерер "
+"конфиденциальность внешние изображения синхронизация группировка "
+"сообщения дата входящие трей фон запуск вход авторизация загрузка папка "
+"расположение вложения сохранить вкладки беседы цепочки уменьшение "
+"движения анимация специальные возможности размер текста шрифт"
 
-#: ui/app-icon.slint:21 ui/components/theme-editor.slint:612
 #: ui/dialogs/settings-dialog.slint:1069
 msgid "Light"
 msgstr "Светлая"
 
-#: ui/app-icon.slint:22 ui/views/mail-reading-pane.slint:2001
+#: ui/views/mail-reading-pane.slint:2001
 msgid "Blue"
 msgstr "Синий"
 
-#: ui/app-icon.slint:23 ui/components/theme-editor.slint:623
+#: ui/components/theme-editor.slint:623
 #: ui/views/mail-reading-pane.slint:2006
 msgid "Green"
 msgstr "Зелёная"
 
-#: ui/app-icon.slint:24 ui/components/theme-editor.slint:624
+#: ui/components/theme-editor.slint:624
 #: ui/views/mail-reading-pane.slint:2002
 msgid "Purple"
 msgstr "Фиолетовая"
@@ -583,18 +593,6 @@ msgstr "Настройка значков боковой панели сохра
 #: ui/app.slint:261
 msgid "Could not save sidebar icon preference: {}"
 msgstr "Не удалось сохранить настройку значков боковой панели: {}"
-
-#: ui/app.slint:262
-msgid "App icon updated for this session."
-msgstr "Значок приложения обновлён для этого сеанса."
-
-#: ui/app.slint:263
-msgid "App icon saved."
-msgstr "Значок приложения сохранён."
-
-#: ui/app.slint:264
-msgid "Could not save app icon: {}"
-msgstr "Не удалось сохранить значок приложения: {}"
 
 #: ui/app.slint:265
 msgid "Avatar preference updated for this session."
@@ -2228,28 +2226,6 @@ msgstr "Экспортировать расшифрованное сообщен
 #: ui/views/files-view.slint:695 ui/window-chrome.slint:201
 msgid "Close"
 msgstr "Закрыть"
-
-#: ui/components/app-icon-picker.slint:97
-msgid "App icon"
-msgstr "Значок приложения"
-
-#: ui/components/app-icon-picker.slint:105
-msgid "Used for the Dock and the menu bar while rmail is running."
-msgstr "Используется в Dock и в строке меню, пока rmail запущен."
-
-#: ui/components/app-icon-picker.slint:107
-msgid "Used for the app launcher, the window, and the system tray."
-msgstr "Используется в меню приложений, в окне и в системном трее."
-
-#: ui/components/app-icon-picker.slint:108
-msgid "Used for the app icon on your home screen."
-msgstr "Используется как значок приложения на главном экране."
-
-#: ui/components/app-icon-picker.slint:117
-msgid "Some desktops update the launcher icon after you sign in again."
-msgstr ""
-"Некоторые окружения обновляют значок в меню приложений после повторного "
-"входа в систему."
 
 #: ui/components/calendar-agenda.slint:39
 msgid "Filter calendars · {} hidden"

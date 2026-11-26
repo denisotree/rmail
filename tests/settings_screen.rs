@@ -7,8 +7,8 @@ use i_slint_core::item_tree::ItemRc;
 use i_slint_core::items::AccessibleRole;
 use i_slint_core::window::WindowInner;
 use rmail::{
-    AccountRow, AppWindow, EmailRow, MailListEntry, MailListNavigation, MailNavigationTarget,
-    MotionSettings, TabRow, TabsUi,
+    AccountRow, AppIcon, AppWindow, EmailRow, MailListEntry, MailListNavigation,
+    MailNavigationTarget, MotionSettings, TabRow, TabsUi,
 };
 use slint::platform::{
     Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
@@ -313,6 +313,38 @@ fn about_credits_icon_author() {
         *opened.borrow(),
         ["https://creativecommons.org/licenses/by/3.0/"]
     );
+    app.hide().unwrap();
+}
+
+/// There is one app icon: General offers no choice of icon, whatever the
+/// platform, and the Dock, launcher and home screen icons stay as installed.
+#[test]
+fn general_settings_offer_no_app_icon_choice() {
+    let (app, window) = window(1320, 1100);
+    app.global::<AppIcon>().set_platform("macos".into());
+    let draw = show(&window, &app);
+    app.set_settings_tab("General".into());
+    app.invoke_open_settings();
+    draw();
+    // General is shown: its message appearance row is there.
+    assert!(find(&app, "Message appearance").is_some());
+    for text in [
+        "App icon",
+        "Used for the Dock and the menu bar while rmail is running.",
+        "Used for the app launcher, the window, and the system tray.",
+        "Used for the app icon on your home screen.",
+        "Graphite",
+        "Orange",
+    ] {
+        let found = find(&app, text);
+        assert!(
+            found.is_none_or(|item| item
+                .accessible_string_property(AccessibleStringProperty::Label)
+                .as_deref()
+                != Some(text)),
+            "General offers {text:?}"
+        );
+    }
     app.hide().unwrap();
 }
 

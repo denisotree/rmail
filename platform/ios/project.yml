@@ -9,10 +9,8 @@ settings:
     # apply to builds started from Xcode.
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # resources/app-icon/generate.py writes the icon set and checks this name.
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    # Alternate icons chosen in Settings; resources/app-icon/generate.py
-    # writes their icon sets and checks this list.
-    ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconGraphite AppIconLight AppIconBlue AppIconGreen AppIconPurple"
 targets:
   Rmail:
     type: application

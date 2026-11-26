@@ -15,10 +15,9 @@ export component RmailTray inherits SystemTrayIcon {
     // item for VoiceOver itself.
     in property <bool> named: true;
     visible: root.enabled;
-    // Rust sets the chosen icon's tray image from AppIcon.tray-image, which
-    // explains the small size; this compilation unit cannot share globals
-    // with app.slint.
-    in property <image> image: @image-url("../resources/app-icon/rmail-tray.png");
+    // Rust sets the tray image from AppIcon.tray-image, which explains the
+    // small size; this compilation unit cannot share globals with app.slint.
+    in property <image> image: @image-url("../resources/app-icon/rmail-tray@2x.png");
     icon: root.image;
     title: root.named ? @tr("rmail") : "";
     tooltip: root.unread == 0 ? @tr("rmail")

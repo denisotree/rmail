@@ -1,23 +1,24 @@
-#!/usr/bin/env python3
-"""Generate and check the app icons: the pixel envelope on a pixel tile.
+"""Generate and check the app icon: Donchu's envelope on a plain tile.
 
-GRID is the whole icon, one character per pixel of the tile: the envelope is
-the "Envelope Pixel" drawing by Donchu (resources/app-icon/source/envelope.svg),
-copied cell by cell from its path onto a tile with stepped corners. Every
-other file is drawn from GRID and PALETTES with nearest-neighbor scaling and
-no blending, using only the standard library. Outputs:
+The drawing is "Envelope Pixel" by Donchu from the Noun Project, as it is: its
+own path (resources/app-icon/source/envelope.svg), one ink colour, black as in
+the source, on a tile of one color. GRID is the drawing's ink, one character
+per cell of the path's own 6.1484-unit grid, read from the path cell by cell.
+The vector files carry the path itself. The rasters are drawn from GRID with
+no blending, using only the standard library;
+each cell is a whole number of pixels wherever the size allows, and only the
+tile's smooth edge is anti-aliased. Outputs:
 
-- resources/app-icon: the orange master as SVG and PNG, masked (the tile) and
-  not masked (full bleed), the window and tray PNGs, and the macOS .iconset;
-- resources/app-icon/variants: the same for the alternate icons offered in
-  Settings, and their Dock renderings for macOS;
+- resources/app-icon: the icon as SVG and PNG, masked (the tile) and not
+  masked (full bleed), the window PNG, the macOS .iconset, and the tray's
+  black silhouette at 18 and 36 px, which only has alpha to tell;
 - ui/icons/brand/rmail.svg: the logo;
-- platform/ios/Assets.xcassets: the opaque app icon sets;
-- platform/android/.../res and platform/android/store-assets: adaptive
-  launcher icons for the launcher aliases, and the store icon.
+- platform/ios/Assets.xcassets: the opaque app icon set;
+- platform/android/.../res and platform/android/store-assets: the adaptive
+  launcher icon (a color, and the path as a VectorDrawable) and the store icon.
 
 --check regenerates everything in memory and compares it with the files, and
-also checks that the Android manifest and the iOS project declare every icon.
+also checks that the Android manifest and the iOS project declare the icon.
 """
 
 import argparse
@@ -34,7 +35,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parents[1]
-VARIANTS_DIR = ROOT / "variants"
+SOURCE = ROOT / "source/envelope.svg"
 MACOS_ICONSET = ROOT / "rmail.iconset"
 BRAND_SVG = PROJECT / "ui/icons/brand/rmail.svg"
 IOS_ASSETS = PROJECT / "platform/ios/Assets.xcassets"
@@ -46,52 +47,36 @@ ANDROID_RES = ANDROID_MAIN / "res"
 HAND_MADE_DRAWABLES = {"ic_stat_mail.xml"}
 ANDROID_STORE_ICON = ANDROID / "store-assets/icon-512.png"
 
-# ' ' transparent, 'B' the tile, '#' the envelope's outline, '+' its flap and
-# folds, '.' its body. The envelope is 16 x 12 pixels at the middle of the tile.
+TILE_COLOR = "#F26A1B"
+INK_COLOR = "#000000"
+
+# Where the drawing starts in the source's units, and the size of the cells
+# the drawing lies on. test_generate.py checks both against the path.
+SOURCE_ORIGIN = (0.8164, 12.3944)
+SOURCE_CELL = 6.1484
+
+# '#' where the path covers a cell, '.' where it does not: 16 x 12 cells.
 GRID = [
-    "    BBBBBBBBBBBBBBBB    ",
-    "  BBBBBBBBBBBBBBBBBBBB  ",
-    " BBBBBBBBBBBBBBBBBBBBBB ",
-    " BBBBBBBBBBBBBBBBBBBBBB ",
-    "BBBBBBBBBBBBBBBBBBBBBBBB",
-    "BBBBBBBBBBBBBBBBBBBBBBBB",
-    "BBBBB##############BBBBB",
-    "BBBB##............##BBBB",
-    "BBBB#.+..........+.#BBBB",
-    "BBBB#..+........+..#BBBB",
-    "BBBB#...+......+...#BBBB",
-    "BBBB#....+....+....#BBBB",
-    "BBBB#...+.+..+.+...#BBBB",
-    "BBBB#.++...++...++.#BBBB",
-    "BBBB##............##BBBB",
-    "BBBB#..............#BBBB",
-    "BBBB#..............#BBBB",
-    "BBBBB##############BBBBB",
-    "BBBBBBBBBBBBBBBBBBBBBBBB",
-    "BBBBBBBBBBBBBBBBBBBBBBBB",
-    " BBBBBBBBBBBBBBBBBBBBBB ",
-    " BBBBBBBBBBBBBBBBBBBBBB ",
-    "  BBBBBBBBBBBBBBBBBBBB  ",
-    "    BBBBBBBBBBBBBBBB    ",
+    ".##############.",
+    "##............##",
+    "#.#..........#.#",
+    "#..#........#..#",
+    "#...#......#...#",
+    "#....#....#....#",
+    "#...#.#..#.#...#",
+    "#.##...##...##.#",
+    "##............##",
+    "#..............#",
+    "#..............#",
+    ".##############.",
 ]
-ENVELOPE_SIZE = (16, 12)
+CELLS = (len(GRID[0]), len(GRID))
 
-# Colors of B, #, + and . The first is the default icon; the others are the
-# alternates offered in Settings.
-PALETTES = {
-    "orange": {"B": "#F26A1B", "#": "#5A1F0A", "+": "#B8470F", ".": "#FFF1DC"},
-    "blue": {"B": "#1F6FEB", "#": "#0B2A6B", "+": "#2B58B8", ".": "#EAF3FF"},
-    "graphite": {"B": "#3A3D44", "#": "#121214", "+": "#6C6F76", ".": "#E8E9EC"},
-    "green": {"B": "#1FA85F", "#": "#0A4A2A", "+": "#1E7F49", ".": "#E9FBEF"},
-    "light": {"B": "#F3F3F7", "#": "#C2410C", "+": "#FF7A1A", ".": "#FFFFFF"},
-    "purple": {"B": "#7C3AED", "#": "#2E1065", "+": "#5B2BB5", ".": "#F3EAFF"},
-}
-VARIANTS = [name for name in PALETTES if name != "orange"]
-ICONS = list(PALETTES)
-
-# Logical name, pixel size. 512 px feeds the Linux icon theme, the window and
-# tray sizes are what the app shows.
-RASTERS = (("512", 512), ("window", 256), ("tray", 64))
+# The tile's corner radius, as a share of its size.
+CORNER = 0.225
+# The envelope is 5/8 of the tile's width, in whole pixels per cell where the
+# tile is at least 26 px wide.
+FILL = (5, 8)
 
 # Apple's macOS app icon template leaves a margin around the tile at every
 # size of the .icns, with a black drop shadow at 30% opacity in it. Each
@@ -121,11 +106,6 @@ ICONSET_FILES = {
     "icon_512x512.png": 512,
     "icon_512x512@2x.png": 1024,
 }
-# The size of the icons the app shows in the Dock at run time. macOS 26 shows
-# an icon set at run time as it is, so its rendering has the tile without a
-# shadow.
-MACOS_DOCK = 512
-
 # The pixel sizes of the master iOS icon set's files, which Contents.json lists.
 IOS_MASTER_FILES = {
     "AppIcon-20@1x-ipad.png": 20,
@@ -147,60 +127,83 @@ IOS_MASTER_FILES = {
     "AppIcon-83.5@2x-ipad.png": 167,
     "AppIcon-1024.png": 1024,
 }
-IOS_CONTENTS = """{
-  "images" : [
-    { "filename" : "AppIcon-1024.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
-  ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
-  }
-}
-"""
+# The menu bar's template image: 18 points high, at 1x and 2x. Only alpha
+# counts for a template image, so it is black.
+TRAY_SIZES = {"rmail-tray.png": 18, "rmail-tray@2x.png": 36}
 
-# Android's adaptive icons are 108 dp with the middle 66 dp always visible;
-# the envelope is 3 dp per pixel, 48 x 36 dp, and fits a round mask.
-ANDROID_PIXEL = 3
+# Android's adaptive icons are 108 dp with the middle 66 dp always visible; a
+# cell is 3.25 dp, so the envelope is 52 x 39 dp.
+ANDROID_CELL = 3.25
 ANDROID_SIZE = 108
-
-
-def title(name):
-    return name[0].upper() + name[1:]
-
-
-def envelope():
-    """The envelope's rows, cut from GRID."""
-    width, height = ENVELOPE_SIZE
-    top = (len(GRID) - height) // 2
-    left = (len(GRID[0]) - width) // 2
-    return [row[left:left + width] for row in GRID[top:top + height]]
 
 
 def hex_rgb(color):
     return bytes(int(color[index:index + 2], 16) for index in (1, 3, 5))
 
 
-def runs(row):
-    """(start, length, char) of each run of one character in `row`."""
-    return [(match.start(), match.end() - match.start(), match.group(1))
-            for match in re.finditer(r"(.)\1*", row)]
+def source_path():
+    """The d attribute of the source drawing's one path, as it is."""
+    return re.search(r' d="([^"]+)"', SOURCE.read_text(encoding="utf-8")).group(1)
+
+
+def number(value):
+    return f"{value:.4f}".rstrip("0").rstrip(".")
+
+
+# The envelope ------------------------------------------------------------------
+
+
+def envelope_box(size):
+    """(left, top, width, height) of the envelope on a `size` px tile: whole
+    pixels per cell, as large as 5/8 of the width allows. Tiles under 26 px
+    cannot show a cell in one pixel, so their pixels cover several cells."""
+    cell = size * FILL[0] // (FILL[1] * CELLS[0])
+    width = CELLS[0] * cell if cell else size * FILL[0] // FILL[1]
+    height = CELLS[1] * cell if cell else width * CELLS[1] // CELLS[0]
+    return (size - width) // 2, (size - height) // 2, width, height
+
+
+def spans(cells, size):
+    """The cells each of `size` pixels covers: one cell where `size` is a
+    multiple of `cells`, and a few pixels cover two where it is not."""
+    return [range(pixel * cells // size, -(-(pixel + 1) * cells // size)) for pixel in range(size)]
+
+
+def envelope_rows(size, ink, tile):
+    """The envelope's pixel rows, each pixel `ink` or `tile` (bytes). A pixel
+    that covers several cells is ink if half of them are, which keeps the thin
+    lines of the drawing on the smallest tiles."""
+    _, _, width, height = envelope_box(size)
+    columns = spans(CELLS[0], width)
+    rows = {}
+    result = []
+    for source in spans(CELLS[1], height):
+        key = (source.start, source.stop)
+        if key not in rows:
+            rows[key] = b"".join(
+                ink if 2 * sum(GRID[row][column] == "#" for row in source for column in columns_)
+                >= len(source) * len(columns_) else tile
+                for columns_ in columns)
+        result.append(rows[key])
+    return result
 
 
 # SVG ------------------------------------------------------------------------
 
 
-def svg(palette, bleed=False):
-    """The icon as SVG, a <rect> for each pixel; `bleed` fills the corners with
-    the tile for a full-bleed icon."""
-    size = len(GRID)
-    rects = []
-    for y, row in enumerate(GRID):
-        for x, char in enumerate(row.replace(" ", "B") if bleed else row):
-            if char != " ":
-                rects.append(f'  <rect x="{x}" y="{y}" width="1" height="1" fill="{palette[char]}"/>')
-    return (f'<svg width="1024" height="1024" viewBox="0 0 {size} {size}" fill="none" '
-            'shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">\n'
-            + "\n".join(rects) + "\n</svg>\n")
+def svg(bleed=False):
+    """The source path on the tile, as vectors; `bleed` has no rounded corners,
+    for a full-bleed icon."""
+    size = 1024
+    left, top, width, _ = envelope_box(size)
+    scale = width / CELLS[0] / SOURCE_CELL
+    corners = "" if bleed else f' rx="{number(CORNER * size)}"'
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}" xmlns="http://www.w3.org/2000/svg">\n'
+            f'  <rect width="{size}" height="{size}"{corners} fill="{TILE_COLOR}"/>\n'
+            f'  <path transform="translate({number(left - SOURCE_ORIGIN[0] * scale)} '
+            f'{number(top - SOURCE_ORIGIN[1] * scale)}) scale({number(scale)})" '
+            f'fill="{INK_COLOR}" d="{source_path()}"/>\n'
+            '</svg>\n')
 
 
 # PNG ------------------------------------------------------------------------
@@ -232,34 +235,79 @@ def png_pixels(data):
     return width, height, (depth, color), zlib.decompress(b"".join(idat))
 
 
-def nearest(cells, size):
-    """The cell each of `size` pixels takes its color from, by its center."""
-    return [(2 * pixel + 1) * cells // (2 * size) for pixel in range(size)]
+@cache
+def tile_alpha(size):
+    """The coverage, 0 to 255, of each pixel of a rounded square tile, by its
+    distance from the corner's circle: the one anti-aliased edge of the icon."""
+    radius = CORNER * size
+    reach = math.ceil(radius)
+    rows = []
+    for y in range(size):
+        if reach <= y < size - reach:
+            rows.append(bytes([255]) * size)
+            continue
+        dy = max(0.0, radius - (min(y, size - 1 - y) + 0.5))
+        left = bytes(round(255 * min(1.0, max(0.0, radius - math.hypot(max(0.0, radius - (x + 0.5)), dy) + 0.5)))
+                     for x in range(reach))
+        rows.append(left + bytes([255]) * (size - 2 * reach) + left[::-1])
+    return tuple(rows)
 
 
 @cache
-def tile_rows(palette_key, size, opaque=False):
-    """The icon's pixel rows at `size`, as RGBA bytes (RGB when `opaque`, with
-    the corners in the tile's color)."""
-    palette = dict(palette_key)
-    channels = 3 if opaque else 4
-    colors = {char: hex_rgb(color) + (b"" if opaque else b"\xff") for char, color in palette.items()}
-    colors[" "] = colors["B"] if opaque else bytes(4)
-    columns = nearest(len(GRID[0]), size)
-    rows = {}
-    result = []
-    for source in nearest(len(GRID), size):
-        if source not in rows:
-            rows[source] = b"".join(colors[GRID[source][column]] for column in columns)
-        result.append(rows[source])
-    assert all(len(row) == size * channels for row in result)
-    return tuple(result)
+def tile_rows(size, opaque=False):
+    """The icon's pixel rows at `size`, as RGBA bytes (RGB for a full-bleed
+    square when `opaque`)."""
+    tile, ink = hex_rgb(TILE_COLOR), hex_rgb(INK_COLOR)
+    left, top, width, height = envelope_box(size)
+    if opaque:
+        background = tile * size
+        pixels = envelope_rows(size, ink, tile)
+        channels = 3
+    else:
+        pixels = envelope_rows(size, ink + b"\xff", tile + b"\xff")
+        channels = 4
+    rows = []
+    for y in range(size):
+        if opaque:
+            row = bytearray(background)
+        else:
+            row = bytearray(size * 4)
+            row[0::4], row[1::4], row[2::4] = (bytes([tile[0]]) * size, bytes([tile[1]]) * size,
+                                               bytes([tile[2]]) * size)
+            row[3::4] = tile_alpha(size)[y]
+        if top <= y < top + height:
+            row[left * channels:(left + width) * channels] = pixels[y - top]
+        rows.append(bytes(row))
+    return tuple(rows)
 
 
-def png(palette, size, opaque=False):
-    """The icon at `size` px: each pixel is exactly one of the palette's colors
-    (or transparent), whole cells where `size` is a multiple of the grid's."""
-    return write_png(tile_rows(tuple(palette.items()), size, opaque), size, 2 if opaque else 6)
+def png(size, opaque=False):
+    """The icon at `size` px: the envelope's pixels are exactly the ink or the
+    tile's color, in whole cells where `size` allows. Rounded and RGBA, or a
+    full-bleed RGB square when `opaque`."""
+    return write_png(tile_rows(size, opaque), size, 2 if opaque else 6)
+
+
+def tray_png(size):
+    """The envelope alone, black where it has ink and transparent elsewhere,
+    centered in a `size` px square with a whole number of pixels per cell."""
+    cell = size // 18
+    left, top = (size - CELLS[0] * cell) // 2, (size - CELLS[1] * cell) // 2
+    clear = bytes(4)
+    inked = envelope_rows_cells(cell, b"\x00\x00\x00\xff", clear)
+    rows = []
+    for y in range(size):
+        row = clear * size
+        if top <= y < top + len(inked):
+            row = clear * left + inked[y - top] + clear * (size - left - CELLS[0] * cell)
+        rows.append(row)
+    return write_png(rows, size, 6)
+
+
+def envelope_rows_cells(cell, ink, clear):
+    """The envelope's rows with `cell` x `cell` pixels to each cell."""
+    return [b"".join((ink if char == "#" else clear) * cell for char in line)
+            for line in GRID for _ in range(cell)]
 
 
 @cache
@@ -271,11 +319,10 @@ def shadow_rows(canvas):
     offset, deviation = spec
     margin = (canvas - body) // 2
     alpha = [[0.0] * canvas for _ in range(canvas)]
-    for y, row in enumerate(tile_rows(tuple(PALETTES["orange"].items()), body)):
+    for y, covered in enumerate(tile_alpha(body)):
         line = alpha[margin + y + round(offset)]
-        for x, covered in enumerate(row[3::4]):
-            if covered:
-                line[margin + x] = 1.0
+        for x, value in enumerate(covered):
+            line[margin + x] = value / 255
     # Three box blurs of this radius approximate a Gaussian of `deviation`.
     radius = max(1, round((math.sqrt(4 * deviation ** 2 + 1) - 1) / 2))
 
@@ -295,19 +342,24 @@ def shadow_rows(canvas):
                  for line in alpha)
 
 
-def macos_png(palette, canvas, shadow=True):
+def macos_png(canvas):
     """The icon on Apple's macOS icon grid at `canvas` px: the tile with its
-    margin and, unless `shadow` is off, its drop shadow."""
+    margin and drop shadow."""
     body = MACOS_GRID[canvas][0]
     margin = (canvas - body) // 2
-    tile = tile_rows(tuple(palette.items()), body)
-    clear = bytes(canvas * 4)
-    rows = list(shadow_rows(canvas)) if shadow else [clear] * canvas
-    for y, row in enumerate(tile):
-        covered = row[3::4]
-        first, last = covered.find(255), covered.rfind(255)
+    rows = list(shadow_rows(canvas))
+    for y, row in enumerate(tile_rows(body)):
         line = bytearray(rows[margin + y])
-        line[(margin + first) * 4:(margin + last + 1) * 4] = row[first * 4:(last + 1) * 4]
+        for x in range(body):
+            alpha = row[x * 4 + 3]
+            if alpha == 255:
+                line[(margin + x) * 4:(margin + x + 1) * 4] = row[x * 4:x * 4 + 4]
+            elif alpha:
+                # The tile's edge over the shadow, which is black.
+                under = line[(margin + x) * 4 + 3]
+                out = alpha + under * (255 - alpha) / 255
+                line[(margin + x) * 4:(margin + x + 1) * 4] = bytes(
+                    [round(row[x * 4 + channel] * alpha / out) for channel in range(3)] + [round(out)])
         rows[margin + y] = bytes(line)
     return write_png(rows, canvas, 6)
 
@@ -315,13 +367,7 @@ def macos_png(palette, canvas, shadow=True):
 # Android --------------------------------------------------------------------
 
 
-def android_color(color):
-    return "#FF" + color[1:]
-
-
-def android_vector(paths):
-    body = "".join(f'    <path\n        android:fillColor="{color}"\n        android:pathData="{data}" />\n'
-                   for color, data in paths)
+def android_vector(body):
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             f'    android:width="{ANDROID_SIZE}dp"\n    android:height="{ANDROID_SIZE}dp"\n'
@@ -329,27 +375,22 @@ def android_vector(paths):
             f'{body}</vector>\n')
 
 
-def android_envelope(colors):
-    """Path data per envelope character in `colors`: a rect for each run, on
-    the adaptive icon's 108-unit canvas."""
-    width, height = ENVELOPE_SIZE
-    left = (ANDROID_SIZE - width * ANDROID_PIXEL) / 2
-    top = (ANDROID_SIZE - height * ANDROID_PIXEL) / 2
-    paths = []
-    for char, color in colors.items():
-        data = []
-        for y, row in enumerate(envelope()):
-            for x, length, found in runs(row):
-                if found == char:
-                    data.append(f"M{left + x * ANDROID_PIXEL:g},{top + y * ANDROID_PIXEL:g}"
-                                f"h{length * ANDROID_PIXEL:g}v{ANDROID_PIXEL:g}h-{length * ANDROID_PIXEL:g}z")
-        paths.append((color, "".join(data)))
-    return paths
+def android_envelope(color):
+    """The source path itself, scaled and moved to the middle of the adaptive
+    icon's 108-unit canvas."""
+    scale = ANDROID_CELL / SOURCE_CELL
+    shift_x = (ANDROID_SIZE - CELLS[0] * ANDROID_CELL) / 2 - SOURCE_ORIGIN[0] * scale
+    shift_y = (ANDROID_SIZE - CELLS[1] * ANDROID_CELL) / 2 - SOURCE_ORIGIN[1] * scale
+    return android_vector(
+        f'    <group\n        android:scaleX="{number(scale)}"\n        android:scaleY="{number(scale)}"\n'
+        f'        android:translateX="{number(shift_x)}"\n        android:translateY="{number(shift_y)}">\n'
+        f'        <path\n            android:fillColor="{color}"\n            android:pathData="{source_path()}" />\n'
+        '    </group>\n')
 
 
-def adaptive_icon(background, foreground, monochrome):
-    layers = (f'    <background android:drawable="@drawable/{background}" />\n'
-              f'    <foreground android:drawable="@drawable/{foreground}" />\n')
+def adaptive_icon(monochrome):
+    layers = ('    <background android:drawable="@color/ic_launcher_background" />\n'
+              '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n')
     if monochrome:
         layers += '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
@@ -358,22 +399,18 @@ def adaptive_icon(background, foreground, monochrome):
 
 
 def android_files():
-    """Resource files by their path in res/. The orange icon's files have no
-    suffix; Android 13's themed icons draw the monochrome layer, the outline and
-    folds without the body."""
-    files = {"drawable/ic_launcher_monochrome.xml": android_vector(
-        android_envelope({"#": "#FF000000", "+": "#FF000000"}))}
-    for name, palette in PALETTES.items():
-        suffix = "" if name == "orange" else f"_{name}"
-        files[f"drawable/ic_launcher_background{suffix}.xml"] = android_vector(
-            [(android_color(palette["B"]), f"M0,0h{ANDROID_SIZE}v{ANDROID_SIZE}h-{ANDROID_SIZE}z")])
-        files[f"drawable/ic_launcher_foreground{suffix}.xml"] = android_vector(android_envelope(
-            {char: android_color(palette[char]) for char in "#+."}))
-        for directory in ("mipmap-anydpi-v26", "mipmap-anydpi-v33"):
-            for shape in ("ic_launcher", "ic_launcher_round"):
-                files[f"{directory}/{shape}{suffix}.xml"] = adaptive_icon(
-                    f"ic_launcher_background{suffix}", f"ic_launcher_foreground{suffix}",
-                    directory.endswith("v33"))
+    """Resource files by their path in res/. Android 13's themed icons draw
+    the monochrome layer in the user's colors, from its alpha."""
+    files = {
+        "values/ic_launcher_background.xml": (
+            '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+            f'    <color name="ic_launcher_background">{TILE_COLOR}</color>\n</resources>\n'),
+        "drawable/ic_launcher_foreground.xml": android_envelope("#FF000000"),
+        "drawable/ic_launcher_monochrome.xml": android_envelope("#FF000000"),
+    }
+    for directory in ("mipmap-anydpi-v26", "mipmap-anydpi-v33"):
+        for shape in ("ic_launcher", "ic_launcher_round"):
+            files[f"{directory}/{shape}.xml"] = adaptive_icon(directory.endswith("v33"))
     return files
 
 
@@ -381,68 +418,59 @@ def android_files():
 
 
 def expected_text():
-    files = {ROOT / "rmail-masked.svg": svg(PALETTES["orange"]),
-             ROOT / "rmail-nonmasked.svg": svg(PALETTES["orange"], bleed=True),
-             BRAND_SVG: svg(PALETTES["orange"])}
-    for name in VARIANTS:
-        files[VARIANTS_DIR / f"{name}.svg"] = svg(PALETTES[name])
-        files[IOS_ASSETS / f"AppIcon{title(name)}.appiconset/Contents.json"] = IOS_CONTENTS
+    files = {ROOT / "rmail-masked.svg": svg(),
+             ROOT / "rmail-nonmasked.svg": svg(bleed=True),
+             BRAND_SVG: svg()}
     files.update({ANDROID_RES / relative: text for relative, text in android_files().items()})
     return files
 
 
 def expected_rasters():
     """Every PNG: path -> function making its bytes, and the color type it has.
-    The Dock renderings and the iconset share the tile's pixels with the
-    others, so the shadows are made once per canvas size."""
-    orange = PALETTES["orange"]
+    The iconset shares the tile's pixels with the others, so the shadows are
+    made once per canvas size."""
     rasters = {
-        ROOT / "rmail-masked.png": (lambda: png(orange, 1024), 6),
-        ROOT / "rmail-masked-512.png": (lambda: png(orange, 512), 6),
-        ROOT / "rmail-window.png": (lambda: png(orange, 256), 6),
-        ROOT / "rmail-tray.png": (lambda: png(orange, 64), 6),
-        ROOT / "rmail-nonmasked.png": (lambda: png(orange, 1024, opaque=True), 2),
-        ANDROID_STORE_ICON: (lambda: png(orange, 512, opaque=True), 2),
+        ROOT / "rmail-masked.png": (lambda: png(1024), 6),
+        ROOT / "rmail-masked-512.png": (lambda: png(512), 6),
+        ROOT / "rmail-window.png": (lambda: png(256), 6),
+        ROOT / "rmail-nonmasked.png": (lambda: png(1024, opaque=True), 2),
+        ANDROID_STORE_ICON: (lambda: png(512, opaque=True), 2),
     }
+    for file, size in TRAY_SIZES.items():
+        rasters[ROOT / file] = (lambda size=size: tray_png(size), 6)
     for file, canvas in ICONSET_FILES.items():
-        rasters[MACOS_ICONSET / file] = (lambda canvas=canvas: macos_png(orange, canvas), 6)
+        rasters[MACOS_ICONSET / file] = (lambda canvas=canvas: macos_png(canvas), 6)
     for file, size in IOS_MASTER_FILES.items():
-        rasters[IOS_ASSETS / "AppIcon.appiconset" / file] = (
-            lambda size=size: png(orange, size, opaque=True), 2)
-    for name in VARIANTS:
-        palette = PALETTES[name]
-        for label, size in RASTERS:
-            rasters[VARIANTS_DIR / f"{name}-{label}.png"] = (lambda palette=palette, size=size: png(palette, size), 6)
-        rasters[VARIANTS_DIR / f"{name}-macos.png"] = (lambda palette=palette: macos_png(palette, MACOS_DOCK), 6)
-        rasters[VARIANTS_DIR / f"{name}-macos-26.png"] = (
-            lambda palette=palette: macos_png(palette, MACOS_DOCK, shadow=False), 6)
-        rasters[IOS_ASSETS / f"AppIcon{title(name)}.appiconset/AppIcon-1024.png"] = (
-            lambda palette=palette: png(palette, 1024, opaque=True), 2)
+        rasters[IOS_ASSETS / "AppIcon.appiconset" / file] = (lambda size=size: png(size, opaque=True), 2)
     return rasters
 
 
 def check_declarations():
     manifest = (ANDROID_MAIN / "AndroidManifest.xml").read_text(encoding="utf-8")
-    aliases = re.findall(r'<activity-alias\s+android:name="\.Icon(\w+)"', manifest)
-    if sorted(aliases) != sorted(title(name) for name in ICONS):
-        raise ValueError(f"AndroidManifest.xml declares launcher icons {aliases}, expected {ICONS}")
+    if "<activity-alias" in manifest:
+        raise ValueError("AndroidManifest.xml has launcher aliases, but there is one icon")
+    if manifest.count("android.intent.category.LAUNCHER") != 1 or 'android:icon="@mipmap/ic_launcher"' not in manifest \
+            or 'android:roundIcon="@mipmap/ic_launcher_round"' not in manifest:
+        raise ValueError("AndroidManifest.xml must launch RmailActivity once, with @mipmap/ic_launcher and its round icon")
     project = IOS_PROJECT.read_text(encoding="utf-8")
-    declared = re.search(r"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: \"([^\"]*)\"", project)
-    expected = [f"AppIcon{title(name)}" for name in VARIANTS]
-    if not declared or sorted(declared.group(1).split()) != sorted(expected):
-        raise ValueError(f"project.yml must list the alternate icons as \"{' '.join(expected)}\"")
+    if "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES" in project:
+        raise ValueError("project.yml lists alternate icons, but there is one icon")
+    if "ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" not in project:
+        raise ValueError("project.yml must name the AppIcon set")
 
 
 def unexpected_files(known):
     """Files in the directories this script owns that it does not make: the
-    variants, the iconset, the drawables (but for the hand-made ones), the
-    mipmaps and the iOS icon sets. `known` lists the files it makes."""
+    iconset, the drawables (but for the hand-made ones), the mipmaps, the
+    launcher's values, the iOS icon sets and an icon variants folder. `known`
+    lists the files it makes. Dotfiles, such as Finder's .DS_Store, are not
+    icons."""
     known = set(known) | {IOS_ASSETS / "AppIcon.appiconset/Contents.json"}
-    owned = [VARIANTS_DIR.glob("*"), MACOS_ICONSET.glob("*"),
+    owned = [ROOT.glob("variants/**/*"), MACOS_ICONSET.glob("*"),
              (path for path in (ANDROID_RES / "drawable").glob("*") if path.name not in HAND_MADE_DRAWABLES),
-             ANDROID_RES.glob("mipmap-*/*"),
+             ANDROID_RES.glob("mipmap-*/*"), ANDROID_RES.glob("values/ic_launcher*"),
              IOS_ASSETS.glob("AppIcon*.appiconset/*")]
-    return sorted({path for found in owned for path in found} - known)
+    return sorted({path for found in owned for path in found if not path.name.startswith(".")} - known)
 
 
 def check_unexpected(known):
@@ -503,7 +531,7 @@ def main(argv=None):
         if stale:
             raise ValueError("Stale or missing icon files: " + ", ".join(
                 str(path.relative_to(PROJECT)) for path in stale))
-        print(f"{'Checked' if args.check else 'Generated'} {len(ICONS)} icons: "
+        print(f"{'Checked' if args.check else 'Generated'} the icon: "
               f"{len(texts)} text files and {len(rasters)} rasters")
         return 0
     except (OSError, ValueError) as error:

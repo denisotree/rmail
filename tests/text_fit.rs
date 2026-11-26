@@ -378,8 +378,6 @@ fn work_profile() -> MailProfileRow {
 
 fn apply_fixture(app: &AppWindow) {
     app.global::<MotionSettings>().set_enabled(false);
-    // Linux shows the app icon card with its longest description and note.
-    app.global::<AppIcon>().set_available(true);
     app.global::<AppIcon>().set_platform("linux".into());
     app.set_startup_ready(true);
     app.set_startup_hydrated(true);

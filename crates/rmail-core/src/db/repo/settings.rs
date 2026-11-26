@@ -42,7 +42,6 @@ mod tests {
         assert_eq!(d.mark_read, MarkRead::Immediately);
         assert!(!d.load_remote_images);
         assert!(!d.monochrome_sidebar_icons);
-        assert_eq!(d.app_icon, crate::models::AppIcon::Orange);
         assert!(d.show_avatars);
         assert!(d.group_mail_by_date);
         assert!(d.show_tabs);
@@ -74,7 +73,6 @@ mod tests {
         s.calendar_week_start = "sunday".into();
         s.notifications_enabled = false;
         s.monochrome_sidebar_icons = true;
-        s.app_icon = crate::models::AppIcon::Graphite;
         s.show_avatars = false;
         s.group_mail_by_date = false;
         s.show_tabs = false;
@@ -128,7 +126,6 @@ mod tests {
         assert_eq!(back.calendar_week_start, "sunday");
         assert!(!back.notifications_enabled);
         assert!(back.monochrome_sidebar_icons);
-        assert_eq!(back.app_icon, crate::models::AppIcon::Graphite);
         assert!(!back.show_avatars);
         assert!(!back.group_mail_by_date);
         assert!(!back.show_tabs);
@@ -171,7 +168,6 @@ mod tests {
         assert!(s.load_remote_images);
         assert_eq!(s.mark_read, MarkRead::Immediately);
         assert!(!s.monochrome_sidebar_icons);
-        assert_eq!(s.app_icon, crate::models::AppIcon::Orange);
         assert!(s.show_avatars);
         assert!(s.group_mail_by_date);
         assert!(s.show_tabs);

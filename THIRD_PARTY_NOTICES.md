@@ -152,10 +152,12 @@ recorded in `ui/icons/lucide/sources.json` and `ui/icons/lucide/solid_recipes.py
 
 Envelope icon — “Envelope Pixel” by Donchu from Noun Project
 (https://thenounproject.com), CC BY 3.0,
-https://creativecommons.org/licenses/by/3.0/; modified: recoloured, placed on a
-tile. The app icon, its alternates and the tray icon are drawn from it by
-`resources/app-icon/generate.py`; the unmodified drawing, without the credit
-lines of the download, is kept in `resources/app-icon/source/envelope.svg`. The
+https://creativecommons.org/licenses/by/3.0/; modified: placed on a tile, and
+shown alone, as a black silhouette, in the tray. The drawing itself is used as
+it is, in its own shape and its one ink colour. The app icon and the tray icon
+are drawn from it by `resources/app-icon/generate.py`; the unmodified drawing,
+without the credit lines of the download, is kept in
+`resources/app-icon/source/envelope.svg`. The
 license text is included in [`LICENSES/CC-BY-3.0.txt`](LICENSES/CC-BY-3.0.txt)
 and shipped with every package.
 

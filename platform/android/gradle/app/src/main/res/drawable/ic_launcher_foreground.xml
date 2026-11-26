@@ -4,13 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FF5A1F0A"
-        android:pathData="M33,36h42v3h-42zM30,39h6v3h-6zM72,39h6v3h-6zM30,42h3v3h-3zM75,42h3v3h-3zM30,45h3v3h-3zM75,45h3v3h-3zM30,48h3v3h-3zM75,48h3v3h-3zM30,51h3v3h-3zM75,51h3v3h-3zM30,54h3v3h-3zM75,54h3v3h-3zM30,57h3v3h-3zM75,57h3v3h-3zM30,60h6v3h-6zM72,60h6v3h-6zM30,63h3v3h-3zM75,63h3v3h-3zM30,66h3v3h-3zM75,66h3v3h-3zM33,69h42v3h-42z" />
-    <path
-        android:fillColor="#FFB8470F"
-        android:pathData="M36,42h3v3h-3zM69,42h3v3h-3zM39,45h3v3h-3zM66,45h3v3h-3zM42,48h3v3h-3zM63,48h3v3h-3zM45,51h3v3h-3zM60,51h3v3h-3zM42,54h3v3h-3zM48,54h3v3h-3zM57,54h3v3h-3zM63,54h3v3h-3zM36,57h6v3h-6zM51,57h6v3h-6zM66,57h6v3h-6z" />
-    <path
-        android:fillColor="#FFFFF1DC"
-        android:pathData="M36,39h36v3h-36zM33,42h3v3h-3zM39,42h30v3h-30zM72,42h3v3h-3zM33,45h6v3h-6zM42,45h24v3h-24zM69,45h6v3h-6zM33,48h9v3h-9zM45,48h18v3h-18zM66,48h9v3h-9zM33,51h12v3h-12zM48,51h12v3h-12zM63,51h12v3h-12zM33,54h9v3h-9zM45,54h3v3h-3zM51,54h6v3h-6zM60,54h3v3h-3zM66,54h9v3h-9zM33,57h3v3h-3zM42,57h9v3h-9zM57,57h9v3h-9zM72,57h3v3h-3zM36,60h36v3h-36zM33,63h42v3h-42zM33,66h42v3h-42z" />
+    <group
+        android:scaleX="0.5286"
+        android:scaleY="0.5286"
+        android:translateX="27.5685"
+        android:translateY="27.9484">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="m6.9648 83.094v-3.0742h-6.1484v-61.477h6.1484v-6.1484h86.07v6.1484h6.1484v61.477h-6.1484v6.1484h-86.07zm86.066-9.2227v-6.1484h-6.1484v-6.1484h6.1484v-36.883h-6.1484v-6.1484h-73.77v6.1484h-6.1484v36.883h6.1484v6.1484h-6.1484v12.297h86.07zm-79.918-15.371v-3.0742h12.297v-6.1484h6.1484v-6.1484h-6.1484v-6.1484h-6.1484v-6.1484l-3.0742 0.007813h-3.0742v-6.1484h6.1484v6.1484h6.1484v6.1484h6.1484v6.1484h6.1484v6.1484h6.1484v6.1484h12.297v-6.1484h6.1484v-6.1484h6.1484v-6.1484h6.1484v-6.1484h6.1484v-6.1484h6.1484v6.1484h-6.1484v6.1484h-6.1484v6.1484h-6.1484v6.1484h6.1484v6.1484h12.297v6.1484h-12.297v-6.1484h-6.1484v-6.1484h-6.1484v6.1484h-6.1484v6.1484h-12.297v-6.1484h-6.1484v-6.1484h-6.1484v6.1484h-6.1484v6.1484l-6.1484-0.003906h-6.1484z" />
+    </group>
 </vector>

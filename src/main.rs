@@ -1969,7 +1969,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     }
     window_chrome::register(&app, &runtime);
     motion::watch(&app, &runtime);
-    app_icon::apply(&app, startup_presentation.app_icon);
+    app_icon::describe_platform(&app);
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
     let privacy_consent = platform.privacy_consent.clone();
     app.set_privacy_consent_withdrawable(privacy_consent.is_supported());
