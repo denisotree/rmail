@@ -20,6 +20,8 @@ FILES = {
     "crates/rmail-core/ok.rs": "fn main() {}\n",
     "crates/rmail-core/win.rs": f"cfg!({WIN})\n",
     "crates/flectar-mail-core/old.rs": "Provider::Microsoft\n",
+    "crates/rmail-core/src/db/migrations/043.sql": "-- OneDrive\n",
+    "scripts/check-fork-hygiene.py": "Provider::Microsoft\n",
     "src/x.rs": "// based on Flectar Mail\n",
     "ui/e.slint": '@tr("rmail основан на Flectar Mail")\n',
     "crates/flectar-mail-core/src/z.rs": "// Flectar\n",

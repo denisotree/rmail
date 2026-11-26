@@ -1,7 +1,6 @@
 //! Two-way CalDAV sync: discovery (RFC 6764/4791), incremental pull via
 //! sync-collection (RFC 6578) with a calendar-query fallback, and offline-safe
-//! push of local edits (PUT If-Match / DELETE). Google is CalDAV-with-OAuth;
-//! Microsoft calendars sync over Graph behind the same seams.
+//! push of local edits (PUT If-Match / DELETE). Google is CalDAV-with-OAuth.
 
 pub mod discovery;
 pub mod http;
@@ -64,7 +63,7 @@ pub fn google_calendar_id(url: &str) -> Option<String> {
 /// What a collection address identifies, so one account never syncs a
 /// calendar through two connections: Google's calendar id for either Google
 /// endpoint, else the address without case, escaping or trailing-slash
-/// differences. Microsoft calendars are stored by Graph id and compare as is.
+/// differences.
 pub fn collection_identity(url: &str) -> String {
     if let Some(id) = google_calendar_id(url) {
         return format!("google:{}", id.to_lowercase());

@@ -45,7 +45,7 @@ Flectar Mail 是一个轻量、原生的客户端，用来承载你的邮件、�
 | **空闲时私有内存约 20 MB** | 计入代码和库约为 105 MB；处理同一邮箱时，私有内存约为 Thunderbird 的十二分之一。详见[性能](#-性能)。 |
 | **所有内容集中一处** | 在邮件、日历和联系人之间切换，无需拼凑多个相互独立的应用。 |
 | **生来支持离线** | 邮箱和日历都存储在本地，因此已同步的数据在没有网络连接时依然可用。 |
-| **兼容你的各类账户** | 可连接 Gmail、Outlook 和 Microsoft 365，也可连接基于标准的 IMAP、POP3、SMTP、JMAP、CalDAV 与 CardDAV 服务。 |
+| **兼容你的各类账户** | 可连接 Gmail，也可连接基于标准的 IMAP、POP3、SMTP、JMAP、CalDAV 与 CardDAV 服务。 |
 | **注重隐私的默认设置** | 远程图片在你允许之前会被拦截，因此跟踪像素无法上报你阅读邮件的时间。 |
 | **以架构保障安全** | 邮件内容从不在 WebView 中打开。邮件的 HTML 与 CSS 由 Rust 原生管线渲染，不执行邮件中的脚本，由此规避了内嵌浏览器的攻击面。 |
 | **实验性的 Rust 渲染器** | 不借助浏览器引擎来渲染邮件，是一片全新的领域。兼容性仍在持续改进，复杂邮件目前可能无法正确渲染。 |
@@ -314,7 +314,7 @@ Flectar Mail 目前仍在开发中，尚未稳定。预览构建发布在 [GitHu
 | Android 8.0+（arm64） | 已签名的 APK | 预览版与稳定版共用同一个应用身份。 |
 | iOS 17+（iPhone 与 iPad） | 未签名的 `.ipa` | 使用 AltStore、SideStore 或 Sideloadly 以你的 Apple ID 侧载安装。 |
 
-未内置 OAuth 应用密钥的构建版本会禁用 Gmail 和 Outlook 登录。可使用欢迎界面上的**登录设置**齿轮，添加你自己的 Google 或 Microsoft 应用注册信息，或连接 IMAP、POP3 或 JMAP 账户。
+未内置 OAuth 应用密钥的构建版本会禁用 Gmail 登录。可使用欢迎界面上的**登录设置**齿轮，添加你自己的 Google 应用注册信息，或连接 IMAP、POP3 或 JMAP 账户。
 
 [安装指南](../install.md)介绍了安装命令、Linux 密钥环与桌面门户、Flatpak 与 RPM 注意事项、下载校验、Android 签名、iOS 侧载，以及如何使用 `cargo run --bin flectar-mail` 从源码构建。
 

@@ -637,6 +637,19 @@ mod tests {
     use crate::db::testutil::account_settings as settings;
 
     #[test]
+    fn an_account_of_a_removed_provider_is_an_error_not_a_panic() {
+        let conn = crate::db::testutil::conn();
+        crate::db::testutil::seed_account(&conn);
+        conn.execute(
+            "UPDATE accounts SET provider = 'microsoft' WHERE id = 1",
+            [],
+        )
+        .unwrap();
+        assert!(list(&conn).is_err());
+        assert!(get(&conn, 1).is_err());
+    }
+
+    #[test]
     fn deleting_an_account_drops_its_search_entries() {
         let conn = crate::db::testutil::conn();
         crate::db::testutil::seed_account(&conn);

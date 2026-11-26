@@ -43,8 +43,8 @@ pub enum Slot {
     /// account could sync several. `caldav::task::move_secret` re-files it
     /// under its connection.
     AccountCaldavPassword,
-    /// The app password of the CalDAV connection with this id. Google and
-    /// Microsoft connections ride the account's OAuth tokens instead.
+    /// The app password of the CalDAV connection with this id. The Google
+    /// connection rides the account's OAuth tokens instead.
     CaldavPassword(i64),
     /// CardDAV app password. Kept separate because a user may configure
     /// different DAV providers for calendars and contacts.

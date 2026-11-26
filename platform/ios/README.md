@@ -38,9 +38,9 @@ Account secrets live in the Keychain, readable once the device has been
 unlocked after starting up and never restored onto another device
 (`src/platform/keychain.rs`).
 
-Gmail and Outlook sign in through `ASWebAuthenticationSession`, which shows
-the provider's page in a system sheet and hands its redirect back to the app
-(`src/platform/web_authentication.rs`). The providers need:
+Gmail signs in through `ASWebAuthenticationSession`, which shows
+Google's page in a system sheet and hands its redirect back to the app
+(`src/platform/web_authentication.rs`). Google needs:
 
 - **Google** gives every platform its own OAuth client. In the Google Cloud
   project of the desktop client, create an OAuth client of type **iOS** for
@@ -48,17 +48,10 @@ the provider's page in a system sheet and hands its redirect back to the app
   `FLECTAR_GOOGLE_IOS_CLIENT_ID` repository secret. The client has no secret
   and redirects to its reversed client ID,
   `com.googleusercontent.apps.<id>:/oauth2redirect`.
-- **Microsoft** registrations serve several platforms, so iOS reuses the one
-  Android uses. Add the **iOS / macOS** platform for the bundle ID
-  `com.flectar.mail` to it, which registers the redirect
-  `msauth.com.flectar.mail://auth`. The iOS job builds with
-  `FLECTAR_MICROSOFT_ANDROID_CLIENT_ID`.
-
-Local builds read `FLECTAR_GOOGLE_IOS_CLIENT_ID` and
-`FLECTAR_MICROSOFT_IOS_CLIENT_ID` from the environment. Without them, people
-can enter their own iOS registrations in **Sign-in settings**. Sideloading
-tools may change the bundle ID when they sign the app, which neither redirect
-depends on.
+Local builds read `FLECTAR_GOOGLE_IOS_CLIENT_ID` from the environment.
+Without it, people can enter their own iOS registration in **Sign-in
+settings**. Sideloading tools may change the bundle ID when they sign the app,
+which the redirect does not depend on.
 
 ## Releases and the AltStore source
 

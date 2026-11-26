@@ -3295,7 +3295,7 @@ impl ComposeSession {
     }
 
     /// The storage service the message's files go by link from, as its account says: the
-    /// account's own Google Drive or OneDrive, else the Nextcloud or ownCloud server.
+    /// account's own Google Drive, else the Nextcloud or ownCloud server.
     pub(super) fn link_service(&self) -> Option<flectar_mail_core::links::LinkService> {
         let (composers, host) = (self.composers()?, self.host()?);
         let core = composers.core()?;

@@ -351,7 +351,6 @@ fn account_row(plan: &AccountPlan, selected: bool) -> ImportAccountRow {
         sign_in: match plan.sign_in {
             SignIn::Password => "password",
             SignIn::Google => "google",
-            SignIn::Microsoft => "microsoft",
         }
         .into(),
         selected,

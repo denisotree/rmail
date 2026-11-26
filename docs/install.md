@@ -10,23 +10,22 @@ mail details, and a newer one shows up in the sidebar and in Settings → About,
 where you can also turn the check off. Copies that update another way, such as
 Flathub or a distribution's package, don't ask.
 
-## Signing in to Gmail and Outlook
+## Signing in to Gmail
 
 Google OAuth verification requires an annual CASA security assessment, which
 depends on sponsor support for a community project like Flectar. Until that
 verification is funded and complete, a stable release with Gmail OAuth
 configured by default isn't possible. You can help by
-[sponsoring Flectar](https://github.com/sponsors/flectar). Google and Microsoft
-OAuth verification is still in progress, so earlier GitHub prereleases are
+[sponsoring Flectar](https://github.com/sponsors/flectar). Google OAuth
+verification is still in progress, so earlier GitHub prereleases are
 intended for testers using their own OAuth registrations or IMAP, POP3, or JMAP
 accounts.
 
-Builds without OAuth app keys keep Gmail and Outlook sign-in disabled. Use the
-**Sign-in settings** cog on the welcome screen to save your own Google or
-Microsoft app registration, or connect an IMAP, POP3, or JMAP account. Custom
+Builds without OAuth app keys keep Gmail sign-in disabled. Use the
+**Sign-in settings** cog on the welcome screen to save your own Google app
+registration, or connect an IMAP, POP3, or JMAP account. Custom
 keys are shared with Settings and take precedence over bundled keys; clearing a
-custom client ID restores the defaults when available. Each provider enables
-separately once its configuration is saved. A Google app needs the Gmail API
+custom client ID restores the defaults when available. A Google app needs the Gmail API
 turned on in its Google Cloud project, and the Google Drive API as well for
 sending large files from Google Drive.
 
@@ -207,10 +206,9 @@ Flectar Mail checks for new mail in the background when iOS lets it, and shows
 notifications for it, as
 [New-mail notifications](features.md#new-mail-notifications) describes.
 
-Releases built with Flectar's iOS registrations sign in to Gmail and Outlook
-directly. Your own keys in **Sign-in settings** must be iOS registrations: a
-Google OAuth client of type iOS, or a Microsoft app registration with the
-iOS / macOS platform and the redirect `msauth.com.flectar.mail://auth`.
+Releases built with Flectar's iOS registration sign in to Gmail directly. Your
+own keys in **Sign-in settings** must be an iOS registration: a Google OAuth
+client of type iOS.
 
 ## Building from source
 

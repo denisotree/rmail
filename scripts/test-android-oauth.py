@@ -17,30 +17,20 @@ spec = importlib.util.spec_from_file_location("oauth", SCRIPTS / "verify-android
 oauth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(oauth)
 GOOGLE = "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"
-MICROSOFT = "FLECTAR_MICROSOFT_ANDROID_CLIENT_ID"
-REDIRECT = "FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI"
-VALID = {
-    GOOGLE: "123456789-fixture.apps.googleusercontent.com",
-    MICROSOFT: "abcdef01-2345-4678-9abc-def012345678",
-}
+VALID = {GOOGLE: "123456789-fixture.apps.googleusercontent.com"}
 
 
 class AndroidOAuthTests(unittest.TestCase):
-    def test_optional_providers_and_production_requirements(self):
-        for values in ({}, {GOOGLE: "", MICROSOFT: " "}, {GOOGLE: VALID[GOOGLE]}, {MICROSOFT: VALID[MICROSOFT]}):
+    def test_optional_id_and_production_requirement(self):
+        for values in ({}, {GOOGLE: " "}):
             oauth.verify(values)
             with self.assertRaises(ValueError):
                 oauth.verify(values, require_all=True)
         oauth.verify(VALID, require_all=True)
-        oauth.verify({GOOGLE: VALID[GOOGLE], MICROSOFT: " " + VALID[MICROSOFT].upper() + " "})
+        oauth.verify({GOOGLE: " " + VALID[GOOGLE] + " "})
 
     def test_rejects_placeholders_and_malformed_ids_without_echoing_values(self):
         for key, value in (
-            (MICROSOFT, "00000000-0000-0000-0000-000000000000"),
-            (MICROSOFT, "------------------------------------"),
-            (MICROSOFT, "a" * 36),
-            (MICROSOFT, VALID[MICROSOFT] + "?unexpected=value"),
-            (MICROSOFT, "invalid-app-id"),
             (GOOGLE, "test.apps.googleusercontent.com"),
             (GOOGLE, "TEST.apps.googleusercontent.com"),
             (GOOGLE, "wrong-suffix"),
@@ -94,7 +84,7 @@ class AndroidOAuthTests(unittest.TestCase):
             cargo.write_text(
                 "#!/usr/bin/env python3\nimport os,json,pathlib\n"
                 "pathlib.Path(os.environ['OAUTH_CAPTURE']).write_text(json.dumps({"
-                "key:os.environ.get(key) for key in " + repr((GOOGLE, MICROSOFT, REDIRECT)) + "}))\n"
+                "key:os.environ.get(key) for key in " + repr((GOOGLE,)) + "}))\n"
                 "raise SystemExit(73)\n"
             )
             cargo.chmod(0o755)
@@ -131,15 +121,15 @@ class AndroidOAuthTests(unittest.TestCase):
 
     def test_preview_never_injects_placeholder_defaults(self):
         for ci_variable in (None, "CI", "GITHUB_ACTIONS"):
-            for values in ({}, {GOOGLE: "", MICROSOFT: "", REDIRECT: ""}, VALID):
+            for values in ({}, {GOOGLE: ""}, VALID):
                 with self.subTest(ci_variable=ci_variable, configuration=values):
                     result, recorded = self.run_build("build-android-release.sh", values, ci_variable, preview=True)
                     self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
-                    self.assertEqual(recorded, {key: values.get(key) for key in (GOOGLE, MICROSOFT, REDIRECT)})
+                    self.assertEqual(recorded, {key: values.get(key) for key in (GOOGLE,)})
 
     def test_preview_rejects_invalid_ids_before_compilation(self):
         for ci_variable in (None, "CI", "GITHUB_ACTIONS"):
-            for values in ({MICROSOFT: "00000000-0000-0000-0000-000000000000"}, {GOOGLE: "test.apps.googleusercontent.com"}):
+            for values in ({GOOGLE: "test.apps.googleusercontent.com"}, {GOOGLE: "wrong-suffix"}):
                 with self.subTest(ci_variable=ci_variable, configuration=values):
                     result, recorded = self.run_build("build-android-release.sh", values, ci_variable, preview=True)
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -147,12 +137,12 @@ class AndroidOAuthTests(unittest.TestCase):
                     self.assertIn("not a valid", result.stderr)
 
     def test_production_requires_real_ids_before_compilation(self):
-        values = {**VALID, REDIRECT: "msauth://com.flectar.mail/fixture-signature"}
+        values = VALID
         result, recorded = self.run_build("build-android-release.sh", values)
         self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
         self.assertEqual(recorded, values)
-        for invalid in ("", "00000000-0000-0000-0000-000000000000", "a" * 36):
-            result, recorded = self.run_build("build-android-release.sh", {**values, MICROSOFT: invalid})
+        for invalid in ("", "test.apps.googleusercontent.com", "a" * 36):
+            result, recorded = self.run_build("build-android-release.sh", {**values, GOOGLE: invalid})
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIsNone(recorded)
 

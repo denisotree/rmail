@@ -45,7 +45,7 @@ O Flectar Mail é um aplicativo nativo e leve para seus e-mails, calendários e 
 | **Cerca de 20 MB de memória privada em repouso** | Cerca de 105 MB contando o código e as bibliotecas, e doze vezes menos memória privada que o Thunderbird com a mesma caixa de e-mail. Consulte [Desempenho](#-desempenho). |
 | **Tudo em um só lugar** | Alterne entre e-mails, calendários e contatos sem precisar combinar aplicativos separados. |
 | **Feito para funcionar offline** | A caixa de e-mail e o calendário ficam armazenados localmente, então os dados sincronizados continuam úteis sem conexão. |
-| **Compatível com suas contas** | Conecte Gmail, Outlook e Microsoft 365 ou serviços baseados nos padrões IMAP, POP3, SMTP, JMAP, CalDAV e CardDAV. |
+| **Compatível com suas contas** | Conecte Gmail ou serviços baseados nos padrões IMAP, POP3, SMTP, JMAP, CalDAV e CardDAV. |
 | **Privacidade por padrão** | Imagens remotas ficam bloqueadas até sua autorização, então pixels de rastreamento não conseguem revelar quando você lê uma mensagem. |
 | **Segurança na arquitetura** | O e-mail nunca é aberto em uma WebView. Um sistema nativo em Rust renderiza o HTML e o CSS sem executar os scripts dos e-mails, evitando a superfície de ataque de um navegador incorporado. |
 | **Um renderizador experimental em Rust** | Renderizar e-mails sem um motor de navegador é um novo território. Mensagens complexas talvez ainda não sejam exibidas corretamente enquanto a compatibilidade melhora. |
@@ -314,7 +314,7 @@ O Flectar Mail está em desenvolvimento e ainda não é estável. As versões de
 | Android 8.0+ (arm64) | APK assinado | Versões de teste e estáveis compartilham uma identidade de aplicativo. |
 | iOS 17+ (iPhone e iPad) | `.ipa` sem assinatura | Instale com AltStore, SideStore ou Sideloadly usando seu ID Apple. |
 
-Compilações sem chaves de aplicativo OAuth mantêm o login do Gmail e Outlook desativado. Use a engrenagem de **Configurações de login** na tela de boas-vindas para adicionar seu próprio registro de aplicativo do Google ou da Microsoft, ou conecte uma conta IMAP, POP3 ou JMAP.
+Compilações sem chaves de aplicativo OAuth mantêm o login do Gmail desativado. Use a engrenagem de **Configurações de login** na tela de boas-vindas para adicionar seu próprio registro de aplicativo do Google, ou conecte uma conta IMAP, POP3 ou JMAP.
 
 O [guia de instalação](../install.md) aborda os comandos de instalação, o chaveiro e o portal do desktop no Linux, observações sobre Flatpak e RPM, a verificação de downloads, a assinatura do Android, a instalação no iOS e a compilação a partir do código-fonte com `cargo run --bin flectar-mail`.
 

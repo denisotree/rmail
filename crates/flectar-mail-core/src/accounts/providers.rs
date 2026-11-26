@@ -30,13 +30,3 @@ pub const GMAIL: ProviderServers = ProviderServers {
     smtp_port: 465,
     smtp_security: ConnectionSecurity::Tls,
 };
-
-pub const MICROSOFT: ProviderServers = ProviderServers {
-    mail_protocol: MailProtocol::Imap,
-    incoming_host: "outlook.office365.com",
-    incoming_port: 993,
-    incoming_security: ConnectionSecurity::Tls,
-    smtp_host: "smtp.office365.com",
-    smtp_port: 587,
-    smtp_security: ConnectionSecurity::Starttls,
-};

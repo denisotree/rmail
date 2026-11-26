@@ -18,6 +18,9 @@ CHECKS = {
     "flectar": re.compile(r"(?i)flectar"),
 }
 SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
+# The checks name what they reject, and applied migrations are history.
+SKIP_PATHS = ("scripts/check-fork-hygiene.py", "scripts/test-check-fork-hygiene.py")
+SKIP_PARTS = ("/db/migrations/",)
 # Old and new crate names are both scanned; every other crate is vendored.
 SCANNED_CRATES = ("flectar-mail-core", "flectar-spell", "rmail-core", "rmail-spell", "renderer-probe")
 FLECTAR_PATHS = {
@@ -28,7 +31,9 @@ ATTRIBUTION = ("based on Flectar Mail", "основан на Flectar Mail")
 
 
 def excluded(path):
-    if path.startswith(SKIP_PREFIXES):
+    if path.startswith(SKIP_PREFIXES) or path in SKIP_PATHS:
+        return True
+    if any(part in path for part in SKIP_PARTS):
         return True
     if path.startswith("crates/"):
         return path.split("/")[1] not in SCANNED_CRATES

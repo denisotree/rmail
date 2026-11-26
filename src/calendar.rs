@@ -175,7 +175,6 @@ pub(crate) fn calendar_sources(calendars: Vec<Calendar>) -> Vec<LocalCalendarSou
             account_id: calendar.account_id,
             provider: match calendar.kind {
                 CalendarConnectionKind::Google => "gmail",
-                CalendarConnectionKind::Microsoft => "microsoft",
                 CalendarConnectionKind::Generic => "generic",
             },
             name: calendar.display_name.unwrap_or_default(),

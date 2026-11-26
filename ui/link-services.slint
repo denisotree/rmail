@@ -5,7 +5,7 @@ import { OAuthBrowserHelp } from "components/oauth-browser-help.slint";
 import { SettingsSelectRow, SettingsSwitchRow } from "components/settings-components.slint";
 import { TypeScale } from "typography.slint";
 
-// A storage service files go by link from, or a Gmail or Microsoft account's storage that
+// A storage service files go by link from, or a Gmail account's storage that
 // can be turned on: its name, and who's signed in where.
 export struct LinkServiceRow {
     // The service, or 0 for an account's storage that's off.
@@ -19,7 +19,7 @@ export struct LinkServiceRow {
 // Storage services, such as a Nextcloud server or a mail account's Google Drive, that large
 // files go from by link.
 export global LinkServices {
-    // The Gmail and Microsoft accounts' storage, then the servers.
+    // The Gmail accounts' storage, then the servers.
     in property <[LinkServiceRow]> services: [];
     // A Nextcloud or ownCloud server is connected.
     in property <bool> has-server: false;
@@ -37,7 +37,7 @@ export global LinkServices {
     // The server's address, the name to sign in with, and an app password.
     callback connect-with-password(string, string, string);
     callback cancel-sign-in();
-    // The account whose Google Drive or OneDrive to turn on.
+    // The account whose Google Drive to turn on.
     callback turn-on(int);
     callback cancel-turn-on();
     callback remove(int);
@@ -89,7 +89,7 @@ export component LargeFilesCard inherits Rectangle {
 
         Text { text: @tr("Large files"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; wrap: word-wrap; }
         Text {
-            text: @tr("Files too large for a message, and ones you share by link, go to cloud storage, and the message carries links to them. A message uses its account's Google Drive or OneDrive when that's on, and your Nextcloud or ownCloud server otherwise.");
+            text: @tr("Files too large for a message, and ones you share by link, go to cloud storage, and the message carries links to them. A message uses its account's Google Drive when that's on, and your Nextcloud or ownCloud server otherwise.");
             color: root.faint-text;
             font-size: TypeScale.secondary;
             wrap: word-wrap;
@@ -224,7 +224,7 @@ export component LargeFilesCard inherits Rectangle {
         SettingsSelectRow {
             compact: root.compact;
             title: @tr("Links work for");
-            description: @tr("A server that limits links shortens it. Google Drive links, and OneDrive ones without Microsoft 365, last until the file is deleted.");
+            description: @tr("A server that limits links shortens it. Google Drive links last until the file is deleted.");
             choices: [@tr("7 days"), @tr("14 days"), @tr("30 days"), @tr("90 days"), @tr("As long as the file is kept")];
             selected-index <=> LinkServices.expiry-index;
             title-color: root.body-text;

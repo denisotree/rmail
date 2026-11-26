@@ -14,7 +14,6 @@ use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
 const GOOGLE_JWKS: &str = "https://www.googleapis.com/oauth2/v3/certs";
-const MICROSOFT_JWKS: &str = "https://login.microsoftonline.com/common/discovery/v2.0/keys";
 const MAX_ID_TOKEN_BYTES: usize = 64 * 1024;
 const MAX_JWKS_BODY_BYTES: usize = 512 * 1024;
 const MAX_JWKS_KEYS: usize = 128;
@@ -39,8 +38,6 @@ struct Jwk {
     alg: Option<String>,
     #[serde(default, rename = "use")]
     usage: Option<String>,
-    #[serde(default)]
-    issuer: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -54,7 +51,6 @@ struct CachedKeys {
 }
 
 static GOOGLE_KEY_CACHE: Lazy<Mutex<Option<CachedKeys>>> = Lazy::new(|| Mutex::new(None));
-static MICROSOFT_KEY_CACHE: Lazy<Mutex<Option<CachedKeys>>> = Lazy::new(|| Mutex::new(None));
 
 #[derive(Deserialize)]
 struct JwtHeader {
@@ -84,7 +80,6 @@ pub(super) async fn verify(
     verify_signature(
         provider,
         &encoded.header.kid,
-        issuer(&encoded.claims)?,
         encoded.signed.as_bytes(),
         encoded.signature,
     )
@@ -206,9 +201,6 @@ fn validate_claims(
         {
             Err(CoreError::Auth("identity token issuer mismatch".into()))
         }
-        Provider::Microsoft if !valid_microsoft_issuer(issuer, claims) => {
-            Err(CoreError::Auth("identity token issuer mismatch".into()))
-        }
         Provider::Generic => Err(CoreError::Auth(
             "password accounts do not use identity tokens".into(),
         )),
@@ -234,42 +226,6 @@ fn audience_contains(audience: Option<&Value>, client_id: &str) -> bool {
     }
 }
 
-fn valid_microsoft_issuer(value: &str, claims: &Value) -> bool {
-    let Some(tenant) = claims.get("tid").and_then(Value::as_str) else {
-        return false;
-    };
-    if !valid_tenant_id(tenant) {
-        return false;
-    }
-    let Ok(url) = url::Url::parse(value) else {
-        return false;
-    };
-    let Some(mut segments) = url.path_segments() else {
-        return false;
-    };
-    url.scheme() == "https"
-        && url.host_str() == Some("login.microsoftonline.com")
-        && url.port_or_known_default() == Some(443)
-        && url.username().is_empty()
-        && url.password().is_none()
-        && url.query().is_none()
-        && url.fragment().is_none()
-        && segments.next() == Some(tenant)
-        && segments.next() == Some("v2.0")
-        && segments.next().is_none()
-}
-
-fn valid_tenant_id(value: &str) -> bool {
-    value.len() == 36
-        && value.bytes().enumerate().all(|(index, byte)| {
-            if matches!(index, 8 | 13 | 18 | 23) {
-                byte == b'-'
-            } else {
-                byte.is_ascii_hexdigit()
-            }
-        })
-}
-
 fn identity(provider: Provider, claims: &Value) -> Result<VerifiedIdentity> {
     if provider == Provider::Gmail
         && claims.get("email_verified").and_then(Value::as_bool) != Some(true)
@@ -280,7 +236,6 @@ fn identity(provider: Provider, claims: &Value) -> Result<VerifiedIdentity> {
     }
     let claim_names: &[&str] = match provider {
         Provider::Gmail => &["email"],
-        Provider::Microsoft => &["preferred_username", "email", "upn"],
         Provider::Generic => &[],
     };
     let email = claim_names
@@ -327,7 +282,6 @@ pub(super) fn valid_mailbox(value: &str) -> Option<String> {
 async fn verify_signature(
     provider: Provider,
     kid: &str,
-    token_issuer: &str,
     signed: &[u8],
     encoded_signature: &str,
 ) -> Result<()> {
@@ -340,10 +294,10 @@ async fn verify_signature(
         ));
     }
     let mut keys = signing_keys(provider, false).await?;
-    let mut key = matching_key(provider, &keys, kid, token_issuer);
+    let mut key = matching_key(&keys, kid);
     if key.is_none() {
         keys = signing_keys(provider, true).await?;
-        key = matching_key(provider, &keys, kid, token_issuer);
+        key = matching_key(&keys, kid);
     }
     let key = key.ok_or_else(|| CoreError::Auth("identity token signing key is unknown".into()))?;
     let modulus = decode_key_part(&key.n, 1024)?;
@@ -360,37 +314,13 @@ async fn verify_signature(
     .map_err(|_| CoreError::Auth("identity token signature is invalid".into()))
 }
 
-fn matching_key<'a>(
-    provider: Provider,
-    keys: &'a [Jwk],
-    kid: &str,
-    token_issuer: &str,
-) -> Option<&'a Jwk> {
+fn matching_key<'a>(keys: &'a [Jwk], kid: &str) -> Option<&'a Jwk> {
     keys.iter().find(|key| {
         key.kid == kid
             && key.kty == "RSA"
             && key.alg.as_deref().is_none_or(|value| value == "RS256")
             && key.usage.as_deref().is_none_or(|value| value == "sig")
-            && key_issuer_matches(provider, key.issuer.as_deref(), token_issuer)
     })
-}
-
-fn key_issuer_matches(provider: Provider, key_issuer: Option<&str>, token_issuer: &str) -> bool {
-    if provider != Provider::Microsoft {
-        return true;
-    }
-    key_issuer.is_none_or(|issuer| {
-        issuer == token_issuer
-            || (microsoft_tenant_from_issuer(token_issuer).is_some()
-                && issuer == "https://login.microsoftonline.com/{tenantid}/v2.0")
-    })
-}
-
-fn microsoft_tenant_from_issuer(issuer: &str) -> Option<&str> {
-    issuer
-        .strip_prefix("https://login.microsoftonline.com/")?
-        .strip_suffix("/v2.0")
-        .filter(|tenant| valid_tenant_id(tenant))
 }
 
 fn decode_key_part(encoded: &str, max_bytes: usize) -> Result<Vec<u8>> {
@@ -413,7 +343,6 @@ fn decode_key_part(encoded: &str, max_bytes: usize) -> Result<Vec<u8>> {
 async fn signing_keys(provider: Provider, force_refresh: bool) -> Result<Arc<[Jwk]>> {
     let cache = match provider {
         Provider::Gmail => &*GOOGLE_KEY_CACHE,
-        Provider::Microsoft => &*MICROSOFT_KEY_CACHE,
         Provider::Generic => {
             return Err(CoreError::Auth(
                 "password accounts do not use identity tokens".into(),
@@ -430,7 +359,6 @@ async fn signing_keys(provider: Provider, force_refresh: bool) -> Result<Arc<[Jw
 
     let url = match provider {
         Provider::Gmail => GOOGLE_JWKS,
-        Provider::Microsoft => MICROSOFT_JWKS,
         Provider::Generic => unreachable!(),
     };
     let response = oidc_http_client()?.get(url).send().await.map_err(|error| {
@@ -551,42 +479,6 @@ mod tests {
     }
 
     #[test]
-    fn microsoft_issuer_must_match_the_tenant() {
-        let tenant = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-        let claims = serde_json::json!({
-            "iss": format!("https://login.microsoftonline.com/{tenant}/v2.0"),
-            "tid": tenant,
-            "aud": "desktop-client",
-            "exp": 1_900_000_000_i64,
-            "iat": 1_800_000_000_i64,
-            "nonce": "one-time",
-            "sub": "microsoft-subject"
-        });
-        assert!(
-            validate_claims(
-                Provider::Microsoft,
-                &claims,
-                "desktop-client",
-                "one-time",
-                1_800_000_000
-            )
-            .is_ok()
-        );
-        let mut mismatched = claims;
-        mismatched["tid"] = Value::String("ffffffff-bbbb-4ccc-8ddd-eeeeeeeeeeee".into());
-        assert!(
-            validate_claims(
-                Provider::Microsoft,
-                &mismatched,
-                "desktop-client",
-                "one-time",
-                1_800_000_000
-            )
-            .is_err()
-        );
-    }
-
-    #[test]
     fn verified_identity_requires_a_real_verified_mailbox() {
         let claims = google_claims(1_800_000_000);
         assert_eq!(
@@ -600,15 +492,6 @@ mod tests {
         let mut unverified = claims;
         unverified["email_verified"] = Value::Bool(false);
         assert!(identity(Provider::Gmail, &unverified).is_err());
-
-        let microsoft = serde_json::json!({
-            "preferred_username": "+1 555 0100",
-            "email": "person@outlook.com"
-        });
-        assert_eq!(
-            identity(Provider::Microsoft, &microsoft).unwrap().email,
-            "person@outlook.com"
-        );
     }
 
     #[test]

@@ -6,7 +6,7 @@ Exec=flectar-mail %U
 Icon=com.flectar.mail
 Type=Application
 Categories=Office;Email;
-Keywords=Mail;Email;IMAP;Gmail;Outlook;Calendar;
+Keywords=Mail;Email;IMAP;Gmail;Calendar;
 # Offered as the default email app: mailto: links open a new message.
 MimeType=x-scheme-handler/mailto;
 Terminal=false

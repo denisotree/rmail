@@ -25,11 +25,6 @@ signing="$($apksigner verify --print-certs "$apk")"
 sha1_line="$(printf '%s\n' "$signing" | python3 "$project_dir/scripts/verify-android-signing.py" sha1)"
 
 google_sha1="$(printf '%s' "$sha1_line" | sed 's/../&:/g; s/:$//' | tr '[:lower:]' '[:upper:]')"
-sha1_escaped="$(printf '%s' "$sha1_line" | sed 's/../\\x&/g')"
-microsoft_hash="$(printf '%b' "$sha1_escaped" | base64 | tr -d '\n')"
-microsoft_path="$(printf '%s' "$microsoft_hash" | sed 's/+/%2B/g; s#/#%2F#g; s/=/%3D/g')"
 
 printf 'Package name: com.flectar.mail\n'
 printf 'Google Android OAuth SHA-1: %s\n' "$google_sha1"
-printf 'Microsoft signature hash: %s\n' "$microsoft_hash"
-printf 'Microsoft redirect URI: msauth://com.flectar.mail/%s\n' "$microsoft_path"

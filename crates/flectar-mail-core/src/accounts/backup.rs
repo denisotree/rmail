@@ -203,7 +203,6 @@ mod tests {
                     })
                 ),
                 version_1("gmail", json!({"smtpPort": 465})),
-                version_1("microsoft", json!({})),
             ]),
         )
         .unwrap();
@@ -228,7 +227,6 @@ mod tests {
                 (Provider::Generic, MailProtocol::Imap, 143, Starttls, Tls),
                 (Provider::Generic, MailProtocol::Jmap, 993, Starttls, Tls),
                 (Provider::Gmail, MailProtocol::Gmail, 993, Tls, Tls),
-                (Provider::Microsoft, MailProtocol::Imap, 993, Tls, Starttls),
             ]
         );
         assert_eq!(accounts[0].settings.mail_history, MailHistory::SixMonths);
@@ -238,6 +236,7 @@ mod tests {
             "PEM"
         );
         assert_eq!(accounts[1].incoming_host, "mail.example.test");
+        assert!(parse_accounts(1, json!([version_1("microsoft", json!({}))])).is_err());
     }
 
     #[test]

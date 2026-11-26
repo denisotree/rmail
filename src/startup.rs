@@ -887,7 +887,6 @@ pub(crate) fn spawn_core_event_listener(
 pub(crate) fn refresh_oauth_availability(app: &AppWindow) {
     use flectar_mail_core::{models::Provider, oauth::providers::resolve_credentials};
     app.set_google_oauth_available(resolve_credentials(Provider::Gmail).is_ok());
-    app.set_microsoft_oauth_available(resolve_credentials(Provider::Microsoft).is_ok());
 }
 
 pub(crate) fn apply_settings(app: &AppWindow, settings: &Settings) {
@@ -903,12 +902,9 @@ pub(crate) fn apply_settings(app: &AppWindow, settings: &Settings) {
     refresh_oauth_availability(app);
     app.set_time_format(settings.time_format.as_str().into());
     crate::apply_language(app, &settings.language);
-    app.set_custom_oauth_configured(
-        !settings.google_client_id.trim().is_empty() || !settings.ms_client_id.trim().is_empty(),
-    );
+    app.set_custom_oauth_configured(!settings.google_client_id.trim().is_empty());
     app.set_google_client_id(settings.google_client_id.clone().into());
     app.set_google_client_secret(settings.google_client_secret.clone().into());
-    app.set_ms_client_id(settings.ms_client_id.clone().into());
     app.set_download_directory(
         crate::documents::download_directory_label(&settings.download_directory).into(),
     );

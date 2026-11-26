@@ -4,15 +4,11 @@ import java.io.File;
 import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.IntentSender;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Base64;
 import android.util.Log;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
@@ -23,8 +19,6 @@ import com.google.android.gms.common.api.Scope;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 /** NativeActivity host plus the supported Google AuthorizationClient bridge. */
 public final class FlectarActivity extends NativeActivity {
@@ -336,8 +330,6 @@ public final class FlectarActivity extends NativeActivity {
             long expiresInSeconds,
             String error);
 
-    private static native void nativeMicrosoftRedirect(String redirectUri);
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -359,41 +351,10 @@ public final class FlectarActivity extends NativeActivity {
         super.onSaveInstanceState(state);
     }
 
-    /** Entra binds Android redirects to the certificate of the installed APK. */
-    public String microsoftRedirectUri() {
-        try {
-            Signature signature;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageInfo info = getPackageManager().getPackageInfo(
-                        getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                Signature[] signers = info.signingInfo.getApkContentsSigners();
-                signature = signers[0];
-            } else {
-                @SuppressWarnings("deprecation")
-                PackageInfo info = getPackageManager().getPackageInfo(
-                        getPackageName(), PackageManager.GET_SIGNATURES);
-                @SuppressWarnings("deprecation")
-                Signature legacySignature = info.signatures[0];
-                signature = legacySignature;
-            }
-            byte[] digest = MessageDigest.getInstance("SHA-1").digest(signature.toByteArray());
-            String hash = Base64.encodeToString(digest, Base64.NO_WRAP);
-            return "msauth://" + getPackageName() + "/" + Uri.encode(hash);
-        } catch (PackageManager.NameNotFoundException | NoSuchAlgorithmException
-                 | NullPointerException | ArrayIndexOutOfBoundsException error) {
-            return null;
-        }
-    }
-
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent.getData() != null
-                && "msauth".equals(intent.getData().getScheme())
-                && "com.flectar.mail".equals(intent.getData().getHost())) {
-            nativeMicrosoftRedirect(intent.getData().toString());
-        }
         openNotification(intent);
     }
 

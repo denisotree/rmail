@@ -1,10 +1,9 @@
 //! Files sent by link: uploaded to a storage service the user connects, such as a Nextcloud
-//! server or a mail account's Google Drive or OneDrive, and shared there by a public link
+//! server or a mail account's Google Drive, and shared there by a public link
 //! that a message carries in place of the file.
 
 mod drive;
 mod nextcloud;
-mod onedrive;
 #[cfg(test)]
 mod tests;
 
@@ -47,8 +46,6 @@ pub enum LinkServiceKind {
     Nextcloud,
     /// A Gmail account's Google Drive, reached through the account's sign-in.
     GoogleDrive,
-    /// A Microsoft account's OneDrive, reached through the account's sign-in.
-    OneDrive,
 }
 
 impl LinkServiceKind {
@@ -56,14 +53,12 @@ impl LinkServiceKind {
         match self {
             Self::Nextcloud => "nextcloud",
             Self::GoogleDrive => "google_drive",
-            Self::OneDrive => "onedrive",
         }
     }
 
     fn from_column(value: &str) -> Self {
         match value {
             "google_drive" => Self::GoogleDrive,
-            "onedrive" => Self::OneDrive,
             _ => Self::Nextcloud,
         }
     }
@@ -74,7 +69,7 @@ impl LinkServiceKind {
 pub struct LinkService {
     pub id: i64,
     pub kind: LinkServiceKind,
-    /// The mail account whose storage it is, for Google Drive and OneDrive.
+    /// The mail account whose storage it is, for Google Drive.
     pub account_id: Option<i64>,
     /// The server, as `https://cloud.example.com/`, or the storage's API.
     pub server_url: String,
@@ -174,7 +169,7 @@ impl Core {
     }
 
     /// The service a message from the account with id `account_id` sends files by link from:
-    /// the account's own Google Drive or OneDrive when that's on, else the Nextcloud or
+    /// the account's own Google Drive when that's on, else the Nextcloud or
     /// ownCloud server. Another account's storage isn't used, to keep each account's files
     /// in its own.
     pub async fn link_service_for_account(&self, account_id: i64) -> Result<Option<LinkService>> {
@@ -286,7 +281,7 @@ impl Core {
     }
 
     /// Turns on sending files by link from the account's own storage: Google Drive for a
-    /// Gmail account, OneDrive for a Microsoft one. The account's sign-in is widened in the
+    /// Gmail account. The account's sign-in is widened in the
     /// browser, which `open_url` opens, to reach the files the app makes there.
     pub async fn add_cloud_link_service(
         &self,
@@ -318,21 +313,8 @@ impl Core {
                     .await?;
                 (LinkServiceKind::GoogleDrive, drive::API, "Google Drive")
             }
-            Provider::Microsoft => {
-                let token = self
-                    .graph_token_with_consent(
-                        account_id,
-                        oauth::providers::MS_FILES_SCOPE,
-                        open_url,
-                    )
-                    .await?;
-                onedrive::OneDrive::new(Owner::Account(account_id), onedrive::API, token)?
-                    .check()
-                    .await?;
-                (LinkServiceKind::OneDrive, onedrive::API, "OneDrive")
-            }
             Provider::Generic => {
-                return Err(err("Only Gmail and Microsoft accounts come with storage."));
+                return Err(err("Only Gmail accounts come with storage."));
             }
         };
         let email = account.email.clone();
@@ -499,19 +481,6 @@ impl Core {
                 )?;
                 share_on_drive(&drive, service.id, path, name).await
             }
-            LinkServiceKind::OneDrive => {
-                let drive = onedrive::OneDrive::new(
-                    service.owner(),
-                    &service.server_url,
-                    self.onedrive_token(&service).await?,
-                )?;
-                let expires_on = expiry_date(
-                    chrono::Local::now().date_naive(),
-                    settings.link_expiry_days,
-                    None,
-                );
-                share_on_onedrive(&drive, service.id, path, name, expires_on).await
-            }
         }
     }
 
@@ -527,22 +496,6 @@ impl Core {
                 CoreError::NeedsReauth => {
                     err("Sign in to the account again to send files from its Google Drive.")
                 }
-                error => error,
-            })
-    }
-
-    /// A token for the Microsoft account's OneDrive.
-    async fn onedrive_token(&self, service: &LinkService) -> Result<String> {
-        let account_id = service
-            .account_id
-            .ok_or_else(|| err("The storage service was removed."))?;
-        self.tokens
-            .access_token_for_scope(account_id, Provider::Microsoft, oauth::providers::MS_FILES_SCOPE)
-            .await
-            .map_err(|error| match error {
-                CoreError::NeedsReauth => err(
-                    "Microsoft signed this app out of OneDrive. Turn OneDrive on again in Settings.",
-                ),
                 error => error,
             })
     }
@@ -634,16 +587,6 @@ impl Core {
                 .delete(&link.share_id)
                 .await
             }
-            // The file's folder of its own goes, and the file and its link with it.
-            LinkServiceKind::OneDrive => {
-                onedrive::OneDrive::new(
-                    service.owner(),
-                    &service.server_url,
-                    self.onedrive_token(&service).await?,
-                )?
-                .delete(&link.folder)
-                .await
-            }
         }
     }
 }
@@ -675,38 +618,4 @@ async fn share_on_drive(
             Err(error)
         }
     }
-}
-
-/// Uploads the file at `path` to OneDrive as `name`, in a folder of its own in the app's
-/// folder, and shares it by a link anyone with it can open, until the end of `expires_on`
-/// where the account lets links expire.
-async fn share_on_onedrive(
-    drive: &onedrive::OneDrive,
-    service_id: i64,
-    path: &Path,
-    name: &str,
-    expires_on: Option<String>,
-) -> Result<SharedLink> {
-    let parent = drive.folder(FOLDER).await?;
-    let folder = drive.make_folder(&parent, &random_token(12)).await?;
-    let shared = async {
-        let (id, size) = drive.upload(path, &folder, name).await?;
-        let (url, expires_on) = drive.share(&id, expires_on.as_deref()).await?;
-        Ok::<_, CoreError>(SharedLink {
-            service_id,
-            url,
-            name: name.to_owned(),
-            size,
-            expires_on,
-            password: None,
-            share_id: id,
-            folder: folder.clone(),
-        })
-    }
-    .await;
-    if shared.is_err() {
-        // What went up goes again, so a failed upload leaves nothing behind.
-        let _ = drive.delete(&folder).await;
-    }
-    shared
 }

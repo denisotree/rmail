@@ -1512,12 +1512,6 @@ async fn smtp_delivery_does_not_wait_for_the_imap_sync_actor() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn smtp_microsoft_auto_save_skips_append_and_client_override_restores_it() {
-    smtp_sent_policy(Provider::Microsoft, SentCopyPolicy::Auto, 0).await;
-    smtp_sent_policy(Provider::Microsoft, SentCopyPolicy::Client, 1).await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn smtp_server_override_takes_effect_without_restarting_worker() {
     smtp_sent_policy(Provider::Generic, SentCopyPolicy::Server, 0).await;
 }

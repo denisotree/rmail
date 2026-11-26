@@ -156,11 +156,6 @@ pub async fn authorize_with_broker(
     }
     if let Some(hint) = login_hint {
         auth_url.push_str(&format!("&login_hint={}", urlencode(hint)));
-    } else if provider == Provider::Microsoft {
-        // Without a hint, an active Microsoft SSO session signs in silently as
-        // whoever it belongs to - the user never sees a login page. Force the
-        // account picker so signing in is an explicit, visible choice.
-        auth_url.push_str("&prompt=select_account");
     }
 
     tracing::info!(
@@ -192,18 +187,6 @@ pub async fn authorize_with_broker(
     if let Some(cs) = client_secret.as_ref() {
         form.push(("client_secret".to_string(), cs.clone()));
     }
-    // Microsoft issues single-resource access tokens. When the consent spans
-    // more than one resource (e.g. the Graph Teams scope added at sign-in
-    // alongside the outlook.office.com mail scopes), redeem the code
-    // explicitly for the MAIL resource so the returned token's audience is
-    // unambiguous. The refresh token stays multi-resource, so the extra
-    // consented scopes are redeemed on demand later (see
-    // `TokenProvider::access_token_for_scope`). Google has no such constraint
-    // and is left to return a token covering every granted scope.
-    if provider == Provider::Microsoft && !extra_scopes.is_empty() {
-        form.push(("scope".to_string(), cfg.scopes.join(" ")));
-    }
-
     let body = post_form(Owner::App, cfg.token_url, &form)
         .await
         .inspect_err(
@@ -233,9 +216,8 @@ pub async fn authorize_with_broker(
         ))
     })?;
     let verified = super::id_token::verify(provider, id_token, &client_id, &nonce).await?;
-    // Microsoft profile photos require a separate Graph token and are
-    // deliberately left to the initials fallback. Google picture claims are
-    // provider-scoped again before they reach the UI image loader.
+    // Google picture claims are provider-scoped again before they reach the UI
+    // image loader.
     let identity = OAuthIdentity {
         email: verified.email,
         display_name: verified.display_name,
@@ -248,9 +230,6 @@ pub async fn authorize_with_broker(
         let message = match provider {
             Provider::Gmail => {
                 "Google did not return an offline refresh token; revoke Flectar Mail access and reconnect"
-            }
-            Provider::Microsoft => {
-                "Microsoft did not return an offline refresh token; reconnect and grant access"
             }
             Provider::Generic => unreachable!(),
         };

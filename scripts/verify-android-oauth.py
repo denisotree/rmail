@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Reject invalid bundled Android OAuth IDs without printing configuration values.
+"""Reject an invalid bundled Android OAuth ID without printing its value.
 
-Preview APKs may omit either provider. Production builds require both. Local
+Preview APKs may omit it. Production builds require it. Local
 validation cannot establish that an app is registered or that consent is allowed.
 """
 import argparse
@@ -11,30 +11,21 @@ import sys
 
 
 def verify(environment, require_all=False):
-    for provider, variable in (
-        ("Google", "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"),
-        ("Microsoft", "FLECTAR_MICROSOFT_ANDROID_CLIENT_ID"),
-    ):
-        value = environment.get(variable, "").strip()
-        if not value:
-            if require_all:
-                raise ValueError(f"Production Android build requires {variable}.")
-            continue
-        if provider == "Microsoft":
-            valid = (
-                re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value)
-                and value != "00000000-0000-0000-0000-000000000000"
-            )
-        else:
-            valid = (
-                re.fullmatch(r"[^\s]+\.apps\.googleusercontent\.com", value)
-                and not value.lower().startswith("test.")
-            )
-        if not valid:
-            raise ValueError(
-                f"{variable} is not a valid {provider} application ID. "
-                "Use a real app registration, or omit it for a preview without bundled sign-in."
-            )
+    variable = "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"
+    value = environment.get(variable, "").strip()
+    if not value:
+        if require_all:
+            raise ValueError(f"Production Android build requires {variable}.")
+        return
+    valid = (
+        re.fullmatch(r"[^\s]+\.apps\.googleusercontent\.com", value)
+        and not value.lower().startswith("test.")
+    )
+    if not valid:
+        raise ValueError(
+            f"{variable} is not a valid Google application ID. "
+            "Use a real app registration, or omit it for a preview without bundled sign-in."
+        )
 
 
 if __name__ == "__main__":

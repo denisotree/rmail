@@ -1557,7 +1557,7 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
-    /// Turns on sending files by link from the account's Google Drive or OneDrive, widening
+    /// Turns on sending files by link from the account's Google Drive, widening
     /// its sign-in in the browser, which `open_url` opens.
     pub async fn add_cloud_link_service<F>(
         &self,
@@ -3234,11 +3234,6 @@ impl CoreMailSource {
                 .connect_google_calendar(account_id, open_url)
                 .await
                 .map_err(|error| error.to_string())?,
-            Provider::Microsoft => self
-                .core
-                .connect_microsoft_calendar(account_id, open_url)
-                .await
-                .map_err(|error| error.to_string())?,
             Provider::Generic => return Err("add a CalDAV calendar for this account".into()),
         };
         Ok(())
@@ -3303,10 +3298,9 @@ impl CoreMailSource {
     pub async fn set_oauth_apps(
         &self,
         google: Option<(String, String)>,
-        microsoft: Option<String>,
     ) -> Result<flectar_mail_core::models::Settings, String> {
         self.core
-            .set_oauth_apps(google, microsoft)
+            .set_oauth_apps(google)
             .await
             .map_err(|error| error.to_string())
     }
@@ -5015,7 +5009,6 @@ mod tests {
         for (provider, mail_protocol) in [
             (Provider::Generic, MailProtocol::Imap),
             (Provider::Gmail, MailProtocol::Gmail),
-            (Provider::Microsoft, MailProtocol::Imap),
         ] {
             let mut account = test_account();
             account.provider = provider;

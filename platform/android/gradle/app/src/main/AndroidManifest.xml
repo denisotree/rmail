@@ -25,14 +25,6 @@
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="flectar_mail_android" />
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="com.flectar.mail"
-                    android:scheme="msauth" />
-            </intent-filter>
         </activity>
         <!-- The buttons on new-mail notifications, which only their own
              PendingIntents reach. -->

@@ -14,14 +14,11 @@ import { TypeScale } from "../typography.slint";
 
 export component OnboardingView inherits Rectangle {
     in property <bool> google-available: false;
-    in property <bool> microsoft-available: false;
     in property <bool> google-bundled: false;
-    in property <bool> microsoft-bundled: false;
     in property <string> google-client-id;
     in property <string> google-client-secret;
-    in property <string> ms-client-id;
     in-out property <bool> oauth-setup-open: false;
-    callback save-oauth-apps(string, string, string);
+    callback save-oauth-apps(string, string);
     in property <bool> oauth-settings-saving: false;
     in-out property <string> oauth-settings-error: "";
     in property <bool> startup-ready: false;
@@ -186,18 +183,6 @@ export component OnboardingView inherits Rectangle {
                     clicked => { root.start-oauth("gmail"); }
                 }
                 ProviderButton {
-                    text: @tr("Continue with Outlook");
-                    icon: @image-url("../icons/brand/outlook.svg");
-                    enabled: !root.account-setup-in-progress && !root.oauth-in-progress && !root.oauth-settings-saving && root.microsoft-available;
-                    tooltip-text: root.microsoft-available ? "" : @tr("Add app keys in Sign-in settings to enable this provider.");
-                    foreground: root.body-text;
-                    muted: root.muted-text;
-                    surface: root.surface;
-                    hover-surface: root.hover-surface;
-                    button-border: root.ui-border;
-                    clicked => { root.start-oauth("microsoft"); }
-                }
-                ProviderButton {
                     text: @tr("Connect another provider");
                     icon: @image-url("../icons/lucide/outline/mail.svg");
                     colorize-icon: true;
@@ -218,11 +203,8 @@ export component OnboardingView inherits Rectangle {
                     horizontal-alignment: center;
                     wrap: word-wrap; height: self.preferred-height;
                 }
-                if !root.google-available || !root.microsoft-available : Text {
-                    text: !root.google-available && !root.microsoft-available
-                        ? @tr("Add your own app keys to enable Gmail and Outlook.")
-                        : !root.google-available ? @tr("Add your own app keys to enable Gmail.")
-                        : @tr("Add your own app key to enable Outlook.");
+                if !root.google-available : Text {
+                    text: @tr("Add your own app keys to enable Gmail.");
                     color: root.muted-text;
                     font-size: TypeScale.caption;
                     horizontal-alignment: center;
@@ -499,14 +481,11 @@ export component OnboardingView inherits Rectangle {
         saving: root.oauth-settings-saving;
         save-error <=> root.oauth-settings-error;
         google-available: root.google-available;
-        microsoft-available: root.microsoft-available;
         google-bundled: root.google-bundled;
-        microsoft-bundled: root.microsoft-bundled;
         google-client-id: root.google-client-id;
         google-client-secret: root.google-client-secret;
-        ms-client-id: root.ms-client-id;
-        save(google-id, google-secret, microsoft-id) => {
-            root.save-oauth-apps(google-id, google-secret, microsoft-id);
+        save(google-id, google-secret) => {
+            root.save-oauth-apps(google-id, google-secret);
         }
     }
 }

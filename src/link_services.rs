@@ -1,5 +1,5 @@
-//! Settings for files sent by link: the storage they go from, a Gmail or Microsoft account's
-//! own Google Drive or OneDrive, turned on through the account's sign-in, or a Nextcloud or
+//! Settings for files sent by link: the storage they go from, a Gmail account's
+//! own Google Drive, turned on through the account's sign-in, or a Nextcloud or
 //! ownCloud server, signed in to in the browser or with an app password; how long links work,
 //! and whether they ask for a password.
 
@@ -310,13 +310,12 @@ fn refresh(
     }
 }
 
-/// The card's rows: each Gmail and Microsoft account's storage, with its service where it's
+/// The card's rows: each Gmail account's storage, with its service where it's
 /// on, then the servers.
 fn rows(accounts: &[Account], services: &[LinkService]) -> Vec<LinkServiceRow> {
     let own = accounts.iter().filter_map(|account| {
         let name = match account.provider {
             Provider::Gmail => "Google Drive",
-            Provider::Microsoft => "OneDrive",
             Provider::Generic => return None,
         };
         let service = services

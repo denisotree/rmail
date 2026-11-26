@@ -6,9 +6,8 @@
 //!
 //! Identities come from the most authoritative source each provider offers:
 //! Gmail SendAs and JMAP Identity/get (RFC 8621 §6) list exactly what the
-//! server will accept. Plain SMTP and Microsoft have no such endpoint (Graph
-//! cannot report Send As permissions), so the user declares addresses
-//! manually and Flectar learns from the server's response to real
+//! server will accept. Plain SMTP has no such endpoint, so the user declares
+//! addresses manually and Flectar learns from the server's response to real
 //! submissions, as Thunderbird, Apple Mail and K-9 do.
 
 use crate::db::repo;
@@ -403,7 +402,7 @@ fn primary_identity(account: &AccountConfig) -> SenderIdentity {
 /// Which manually entered addresses an account may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManualIdentityPolicy {
-    /// Plain SMTP / Microsoft: the server is the only judge, at send time.
+    /// Plain SMTP: the server is the only judge, at send time.
     Any,
     /// JMAP: only addresses covered by a server wildcard identity.
     WithinWildcard,

@@ -266,19 +266,19 @@ async fn offline_actions_queue_locally_and_survive_restart() {
     let _ = std::fs::remove_file(&creds_file);
 }
 
-/// An Outlook account this device has no sign-in for.
-async fn seed_unsigned_outlook(db: &Db, port: u16) -> i64 {
+/// A Google account this device has no sign-in for.
+async fn seed_unsigned_google(db: &Db, port: u16) -> i64 {
     db.write(move |conn| {
         let account_id = repo::accounts::insert(
             conn,
             &repo::accounts::NewAccount {
-                email: "outlook@example.com",
+                email: "signed-out@example.com",
                 display_name: None,
                 avatar_url: None,
-                provider: Provider::Microsoft,
+                provider: Provider::Gmail,
                 auth_kind: AuthKind::Oauth2,
-                mail_protocol: flectar_mail_core::models::MailProtocol::Imap,
-                username: "outlook@example.com",
+                mail_protocol: flectar_mail_core::models::MailProtocol::Gmail,
+                username: "signed-out@example.com",
                 jmap_url: "",
                 jmap_account_id: None,
                 incoming_host: "127.0.0.1",
@@ -350,7 +350,7 @@ async fn a_check_of_an_account_that_needs_a_sign_in_answers_at_once() {
     let paths = Paths::for_tests(tmp.path());
     paths.ensure().unwrap();
     let db = Db::open(&paths.db_file()).unwrap();
-    let account_id = seed_unsigned_outlook(&db, dead_port()).await;
+    let account_id = seed_unsigned_google(&db, dead_port()).await;
     let (core, _) = start_with_store(tmp.path()).await;
     // Its worker tried and gave up, as on a device it never signed in on.
     wait_for("a failed connect", Duration::from_secs(15), || async {

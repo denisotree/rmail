@@ -429,7 +429,6 @@ fn background_services(env: &mut JNIEnv, context: &JObject) -> Result<EngineServ
     let oauth_redirects = AndroidOAuthBroker::background(
         env.get_java_vm().map_err(|error| error.to_string())?,
         context,
-        &internal,
     )
     .map_err(|error| error.to_string())?;
     let host = AndroidNotifications::global(env, context)?;

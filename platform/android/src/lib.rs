@@ -123,11 +123,8 @@ fn android_main(app: slint::android::AndroidApp) {
     let cache_dir =
         app_cache_dir(&app).expect("Android did not provide an app-private cache directory");
     tracing::info!(internal_data_path = %internal.display(), "resolved Android app-private root");
-    let oauth_redirects = oauth::AndroidOAuthBroker::global(&app, &internal)
+    let oauth_redirects = oauth::AndroidOAuthBroker::global(&app)
         .expect("failed to initialize Android OAuth services");
-    if oauth::route_callback_activity(&app, &oauth_redirects) {
-        return;
-    }
     // A store opened for a background check closes before the window opens
     // its own: two would sync the same accounts.
     flectar_mail::window_starting();

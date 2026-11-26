@@ -51,7 +51,6 @@ pub enum PlanStatus {
 pub enum SignIn {
     Password,
     Google,
-    Microsoft,
 }
 
 impl SignIn {
@@ -59,7 +58,6 @@ impl SignIn {
         match provider {
             Provider::Generic => Self::Password,
             Provider::Gmail => Self::Google,
-            Provider::Microsoft => Self::Microsoft,
         }
     }
 }
@@ -152,12 +150,9 @@ pub enum FindingCode {
     DuplicateInSource,
     /// CRAM-MD5-style mechanisms become PLAIN/LOGIN inside TLS.
     PasswordMechanismChanged,
-    /// Microsoft no longer accepts passwords; the account uses Microsoft
-    /// sign-in instead.
-    MicrosoftSignInReplacesPassword,
     /// Gmail accounts use Google sign-in instead of an (app) password.
     GoogleSignInReplacesPassword,
-    /// Google or Microsoft sign-in needs an address as the login, but the
+    /// Google sign-in needs an address as the login, but the
     /// source signs in as something else (such as a shared mailbox); detail
     /// is the login.
     OAuthLoginUnsupported,
@@ -167,7 +162,7 @@ pub enum FindingCode {
     /// The provider's standard outgoing server replaces the configured one;
     /// detail is the source host.
     OutgoingServerReplaced,
-    /// A Google or Microsoft account the source downloaded with POP3 syncs
+    /// A Google account the source downloaded with POP3 syncs
     /// with the provider instead; detail is the provider's name.
     ProviderSyncReplacesPop3,
     /// The POP3 account removes downloaded mail from the server, as the
@@ -206,7 +201,6 @@ impl FindingCode {
             | Self::UnencryptedIncoming
             | Self::UnencryptedOutgoing
             | Self::PasswordMechanismChanged
-            | Self::MicrosoftSignInReplacesPassword
             | Self::GoogleSignInReplacesPassword
             | Self::OAuthReplacedByPassword
             | Self::OutgoingServerReplaced
@@ -237,7 +231,6 @@ impl FindingCode {
             Self::InvalidServer => "invalid-server",
             Self::DuplicateInSource => "duplicate-in-source",
             Self::PasswordMechanismChanged => "password-mechanism-changed",
-            Self::MicrosoftSignInReplacesPassword => "microsoft-sign-in-replaces-password",
             Self::GoogleSignInReplacesPassword => "google-sign-in-replaces-password",
             Self::OAuthLoginUnsupported => "oauth-login-unsupported",
             Self::OAuthReplacedByPassword => "oauth-replaced-by-password",
@@ -356,7 +349,6 @@ fn map_servers(
     let host = incoming.host.trim().to_ascii_lowercase();
     match incoming.protocol {
         ServerProtocol::Imap | ServerProtocol::Pop3 => {}
-        ServerProtocol::Ews if is_microsoft_host(&host) => {}
         ServerProtocol::Ews | ServerProtocol::Smtp | ServerProtocol::Other => {
             findings.push(Finding::new(
                 FindingCode::IncomingProtocolUnsupported,
@@ -366,8 +358,7 @@ fn map_servers(
         }
     }
 
-    // Google and Microsoft accounts use their own sign-in, as Thunderbird
-    // migrated them: both providers are retiring IMAP passwords.
+    // Google accounts use their own sign-in, as Thunderbird migrated them.
     let oauth = incoming.auth == SourceAuth::OAuth2;
     for oauth_provider in &OAUTH_PROVIDERS {
         if (oauth_provider.owns_host)(&host) {
@@ -410,22 +401,13 @@ struct OAuthProvider {
     replaces_password: FindingCode,
 }
 
-const OAUTH_PROVIDERS: [OAuthProvider; 2] = [
-    OAuthProvider {
-        provider: Provider::Gmail,
-        name: "Gmail",
-        servers: &providers::GMAIL,
-        owns_host: is_google_host,
-        replaces_password: FindingCode::GoogleSignInReplacesPassword,
-    },
-    OAuthProvider {
-        provider: Provider::Microsoft,
-        name: "Microsoft",
-        servers: &providers::MICROSOFT,
-        owns_host: is_microsoft_host,
-        replaces_password: FindingCode::MicrosoftSignInReplacesPassword,
-    },
-];
+const OAUTH_PROVIDERS: [OAuthProvider; 1] = [OAuthProvider {
+    provider: Provider::Gmail,
+    name: "Gmail",
+    servers: &providers::GMAIL,
+    owns_host: is_google_host,
+    replaces_password: FindingCode::GoogleSignInReplacesPassword,
+}];
 
 fn provider_mapping(
     oauth_provider: &OAuthProvider,
@@ -437,7 +419,7 @@ fn provider_mapping(
     let servers = oauth_provider.servers;
     // Sign-in must return this exact mailbox, so the source login wins when
     // it is an address (a Workspace user may send as another identity). A
-    // login that is not an address, such as Microsoft's shared mailbox form
+    // login that is not an address, such as a shared mailbox form like
     // `me@example.com\shared@example.com`, can never match.
     let login = incoming.username.trim();
     let email = match sender_address(login) {
@@ -760,7 +742,7 @@ fn draft(
     // Gmail gives the same mailbox.
     let identity_key = |email: &str| match mapping.provider {
         Provider::Gmail => mailbox_key(email),
-        Provider::Microsoft | Provider::Generic => email.to_ascii_lowercase(),
+        Provider::Generic => email.to_ascii_lowercase(),
     };
     let mut aliases = Vec::new();
     let mut skipped = 0usize;
@@ -869,7 +851,7 @@ fn draft(
             provider: mapping.provider,
             auth_kind: match mapping.provider {
                 Provider::Generic => AuthKind::Password,
-                Provider::Gmail | Provider::Microsoft => AuthKind::Oauth2,
+                Provider::Gmail => AuthKind::Oauth2,
             },
             mail_protocol: mapping.mail_protocol,
             username: mapping.username,
@@ -927,20 +909,6 @@ fn is_google_host(host: &str) -> bool {
             | "pop.googlemail.com"
             | "smtp.gmail.com"
             | "smtp.googlemail.com"
-    )
-}
-
-fn is_microsoft_host(host: &str) -> bool {
-    matches!(
-        host,
-        "outlook.office365.com"
-            | "outlook.office.com"
-            | "imap-mail.outlook.com"
-            | "imap.outlook.com"
-            | "pop-mail.outlook.com"
-            | "smtp.office365.com"
-            | "smtp-mail.outlook.com"
-            | "smtp.outlook.com"
     )
 }
 
@@ -1174,26 +1142,33 @@ mod tests {
     }
 
     #[test]
-    fn microsoft_accounts_use_microsoft_sign_in() {
+    fn office365_host_maps_to_password_imap() {
         let mut account = candidate("me@contoso.example");
         let incoming = account.incoming.as_mut().unwrap();
-        incoming.host = "Outlook.Office365.com".into();
+        incoming.host = "outlook.office365.com".into();
+        incoming.auth = SourceAuth::OAuth2;
         incoming.username = "me@contoso.example".into();
-        account.outgoing.as_mut().unwrap().host = "smtp.contoso.example".into();
+        let outgoing = account.outgoing.as_mut().unwrap();
+        outgoing.host = "smtp.office365.com".into();
+        outgoing.auth = SourceAuth::OAuth2;
+        outgoing.username = "me@contoso.example".into();
         let plan = plan_one(account);
         assert_eq!(plan.status, PlanStatus::Ready);
-        assert_eq!(plan.sign_in, SignIn::Microsoft);
-        assert_eq!(
-            codes(&plan),
-            [
-                FindingCode::MicrosoftSignInReplacesPassword,
-                FindingCode::OutgoingServerReplaced
-            ]
-        );
+        assert_eq!(plan.sign_in, SignIn::Password);
+        assert_eq!(codes(&plan), [FindingCode::OAuthReplacedByPassword]);
         let config = &plan.draft.unwrap().config;
-        assert_eq!(config.provider, Provider::Microsoft);
-        assert_eq!(config.auth_kind, AuthKind::Oauth2);
-        assert_eq!(config.smtp_host, providers::MICROSOFT.smtp_host);
+        assert_eq!(config.provider, Provider::Generic);
+        assert_eq!(config.auth_kind, AuthKind::Password);
+        assert_eq!(config.incoming_host, "outlook.office365.com");
+        assert_eq!(config.smtp_host, "smtp.office365.com");
+
+        let mut ews = candidate("me@contoso.example");
+        let incoming = ews.incoming.as_mut().unwrap();
+        incoming.protocol = ServerProtocol::Ews;
+        incoming.host = "outlook.office365.com".into();
+        let plan = plan_one(ews);
+        assert_eq!(plan.status, PlanStatus::Unsupported);
+        assert_eq!(codes(&plan), [FindingCode::IncomingProtocolUnsupported]);
     }
 
     #[test]
@@ -1365,44 +1340,6 @@ mod tests {
         let plans = plan_all(vec![exchange, candidate("me@example.com")], &[]);
         assert_eq!(plans[0].status, PlanStatus::Unsupported);
         assert_eq!(plans[1].status, PlanStatus::Ready);
-    }
-
-    #[test]
-    fn microsoft_sign_in_keeps_the_source_default_sender() {
-        let mut account = candidate("jane.doe@contoso.example");
-        let incoming = account.incoming.as_mut().unwrap();
-        incoming.host = "outlook.office365.com".into();
-        incoming.auth = SourceAuth::OAuth2;
-        incoming.username = "jdoe@contoso.onmicrosoft.example".into();
-        account.outgoing.as_mut().unwrap().host = "smtp.office365.com".into();
-        let plan = plan_one(account);
-        assert_eq!(plan.email, "jdoe@contoso.onmicrosoft.example");
-        let draft = plan.draft.unwrap();
-        assert_eq!(draft.aliases[0].email, "jane.doe@contoso.example");
-        assert_eq!(
-            draft.config.settings.default_sender_email.as_deref(),
-            Some("jane.doe@contoso.example")
-        );
-
-        // A shared mailbox login can never be the signed-in address.
-        let mut account = candidate("shared@contoso.example");
-        let incoming = account.incoming.as_mut().unwrap();
-        incoming.host = "outlook.office365.com".into();
-        incoming.auth = SourceAuth::OAuth2;
-        incoming.username = "me@contoso.example\\shared@contoso.example".into();
-        let plan = plan_one(account);
-        assert_eq!(plan.status, PlanStatus::Unsupported);
-        assert_eq!(codes(&plan), [FindingCode::OAuthLoginUnsupported]);
-
-        // Without any identity, the login address still identifies the account.
-        let mut account = candidate("me@outlook.com");
-        account.identities.clear();
-        let incoming = account.incoming.as_mut().unwrap();
-        incoming.host = "outlook.office365.com".into();
-        incoming.auth = SourceAuth::OAuth2;
-        incoming.username = "me@outlook.com".into();
-        account.outgoing = None;
-        assert_eq!(plan_one(account).status, PlanStatus::Ready);
     }
 
     #[test]

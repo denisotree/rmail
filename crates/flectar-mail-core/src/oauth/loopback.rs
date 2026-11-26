@@ -49,17 +49,8 @@ impl LoopbackServer {
         Ok(LoopbackServer { v4, v6, port })
     }
 
-    pub fn localhost_redirect_uri(&self) -> String {
-        // `localhost` (not the 127.0.0.1 literal) matches the redirect URI
-        // registered for desktop OAuth clients and is what Microsoft requires
-        // to ignore the ephemeral port. We listen on both loopback stacks so
-        // whichever address `localhost` resolves to reaches us.
-        format!("http://localhost:{}/", self.port)
-    }
-
     /// Google desktop registrations use the loopback-IP redirect described by
-    /// the installed-app OAuth flow. Keep this separate from Microsoft's
-    /// `localhost` redirect, whose dynamic port matching has different rules.
+    /// the installed-app OAuth flow.
     pub fn ipv4_redirect_uri(&self) -> String {
         format!("http://127.0.0.1:{}/", self.port)
     }
@@ -234,12 +225,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn provider_loopback_uris_use_the_expected_host_and_dynamic_port() {
+    async fn google_loopback_uri_uses_the_ip_literal_and_dynamic_port() {
         let server = LoopbackServer::bind().await.unwrap();
-        assert_eq!(
-            server.localhost_redirect_uri(),
-            format!("http://localhost:{}/", server.port)
-        );
         assert_eq!(
             server.ipv4_redirect_uri(),
             format!("http://127.0.0.1:{}/", server.port)

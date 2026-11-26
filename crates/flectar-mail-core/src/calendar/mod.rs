@@ -1212,20 +1212,6 @@ pub(crate) fn stands_for(calendar: &str) -> Option<i64> {
         .min()
 }
 
-/// When the occurrence `original` names takes place, if the calendar changed
-/// it on its own.
-pub(crate) fn occurrence_start(calendar: &str, original: i64) -> Option<i64> {
-    parse_ics(calendar)
-        .into_iter()
-        .find(|event| {
-            event
-                .recurrence_id_ms
-                .is_some_and(|id| (id - original).abs() < 60_000)
-        })
-        .map(|event| event.starts_at_ms)
-        .filter(|start| *start != 0)
-}
-
 /// What a VEVENT made for one occurrence of a series leaves out of the
 /// series' own: what makes it repeat, and its times.
 const SERIES_ONLY: &[&str] = &[
@@ -2124,7 +2110,6 @@ mod tests {
             with_occurrence_partstat(WEEKLY, second, "someone@else.dev", "ACCEPTED", now),
             None
         );
-        assert_eq!(occurrence_start(&answered, second), Some(second));
         assert_eq!(stands_for(&answered), None);
     }
 
@@ -2150,11 +2135,9 @@ mod tests {
 
     #[test]
     fn an_invitation_to_occurrences_alone_stands_for_the_first() {
-        let moved = parse_dt("20261124T090000Z").unwrap().0;
         let occurrences = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x@example.com\r\nRECURRENCE-ID:20261130T090000Z\r\nDTSTART:20261130T090000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:x@example.com\r\nRECURRENCE-ID:20261123T090000Z\r\nDTSTART:20261124T090000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         let first = parse_dt("20261123T090000Z").unwrap().0;
         assert_eq!(stands_for(occurrences), Some(first));
-        assert_eq!(occurrence_start(occurrences, first), Some(moved));
         assert_eq!(stands_for(WEEKLY), None);
     }
 }

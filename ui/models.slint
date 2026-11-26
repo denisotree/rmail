@@ -289,7 +289,7 @@ export struct ThreadMessageRow {
 // flectar_mail_core::models::CalendarConnection.
 export struct CalendarConnectionRow {
     id: int,
-    // google | generic | microsoft
+    // google | generic
     kind: string,
     base_url: string,
     host: string,
@@ -373,7 +373,7 @@ export struct AccountRow {
     server_keeps_mail_days: int,
     // Calendar servers the account syncs: its provider's first, then CalDAV.
     calendar_connections: [CalendarConnectionRow],
-    // Gmail and Outlook accounts sync their provider's calendar at most once.
+    // Gmail accounts sync their provider's calendar at most once.
     provider_calendar_connected: bool,
     // Why connecting the provider's calendar last failed.
     provider_calendar_error: string,

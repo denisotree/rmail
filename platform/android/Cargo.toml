@@ -92,11 +92,3 @@ uses_cleartext_traffic = false
 exported = true
 launch_mode = "singleTask"
 orientation = "unspecified"
-
-[[package.metadata.android.application.activity.intent_filter]]
-actions = ["android.intent.action.VIEW"]
-categories = ["android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"]
-
-[[package.metadata.android.application.activity.intent_filter.data]]
-scheme = "msauth"
-host = "com.flectar.mail"

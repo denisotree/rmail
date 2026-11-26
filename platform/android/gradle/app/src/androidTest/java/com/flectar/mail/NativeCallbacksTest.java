@@ -46,12 +46,6 @@ public final class NativeCallbacksTest {
     }
 
     @Test
-    public void microsoftRedirectResolves() throws Throwable {
-        invoke("nativeMicrosoftRedirect", new Class<?>[]{String.class},
-                "msauth://com.flectar.mail/test?error=access_denied");
-    }
-
-    @Test
     public void documentCallbacksResolve() throws Throwable {
         assertEquals(Boolean.FALSE, invoke("nativeDocumentRequestActive",
                 new Class<?>[]{long.class}, UNKNOWN_REQUEST));
@@ -112,7 +106,6 @@ public final class NativeCallbacksTest {
         }
         Set<String> tested = new HashSet<>();
         tested.add("nativeGoogleAuthorizationResult");
-        tested.add("nativeMicrosoftRedirect");
         tested.add("nativeDocumentRequestActive");
         tested.add("nativeDocumentResult");
         tested.add("nativeDocumentsResult");

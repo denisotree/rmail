@@ -74,7 +74,6 @@ async fn reserve_background_plan_page() -> tokio::sync::OwnedSemaphorePermit {
 /// Bound one selective response independently of message count. Two workers at
 /// this ceiling use modest memory while still allowing high-throughput bursts.
 const MAX_SELECTIVE_BATCH_BYTES: u64 = 8 * 1024 * 1024;
-const MAX_MICROSOFT_BATCH_BYTES: u64 = 4 * 1024 * 1024;
 /// Concurrent IMAP connections dedicated to bulk body backfill. Together with
 /// the sync actor and the on-demand reader that's BODY_POOL_CONNS + 2
 /// connections per account, well under common server caps (Gmail allows 15).
@@ -477,8 +476,8 @@ pub fn spawn_account(ctx: SyncCtx, config: AccountConfig) -> AccountHandle {
                         settings_rx,
                     )),
                 ];
-                // Other IMAP servers may keep automatic replies in a Sieve
-                // script. Microsoft keeps them in the mailbox settings.
+                // IMAP servers may keep automatic replies in a Sieve
+                // script.
                 if config.provider == Provider::Generic {
                     joins.push(crate::net::timeouts::spawn(crate::sieve::watch(
                         ctx, config,
@@ -1899,13 +1898,6 @@ async fn run_cycle(
     if listed_now {
         discover_folders(ctx, config, session, listing.subscribed_only).await?;
         listing.listed_at = Some(tokio::time::Instant::now());
-        // A Microsoft account's automatic replies live in its mailbox
-        // settings. Reading them never fails a sync.
-        if config.provider == Provider::Microsoft
-            && let Err(error) = crate::auto_replies::read_back_from_graph(ctx, account_id).await
-        {
-            tracing::warn!(account_id, %error, "Microsoft automatic replies failed");
-        }
     }
 
     let folders = {
@@ -4519,15 +4511,8 @@ async fn drain_missing_bodies(
 
         // Fan the queue out to a pool of connections. Each worker owns its own
         // session and pops chunks until the queue is empty or its connection
-        // breaks, so a slow chunk never stalls the others. Office 365 throttles
-        // concurrent IMAP FETCH streams hard (it resets extra connections), so
-        // it gets a smaller pool - more workers there just die and burn
-        // reconnect round-trips.
-        let cap = match config.provider {
-            Provider::Microsoft => 1,
-            _ => BODY_POOL_CONNS,
-        };
-        let workers = cap.min(chunks.len());
+        // breaks, so a slow chunk never stalls the others.
+        let workers = BODY_POOL_CONNS.min(chunks.len());
         let queue = Arc::new(tokio::sync::Mutex::new(chunks));
         let persisted = Arc::new(AtomicU64::new(0));
         // Dropping this set on account removal aborts its workers instead of
@@ -4839,11 +4824,7 @@ async fn fetch_body_chunk(
         }
     }
     for (sections, items) in groups {
-        let max_bytes = match config.provider {
-            Provider::Microsoft => MAX_MICROSOFT_BATCH_BYTES,
-            _ => MAX_SELECTIVE_BATCH_BYTES,
-        };
-        for batch in selective_fetch_batches(items, max_bytes) {
+        for batch in selective_fetch_batches(items, MAX_SELECTIVE_BATCH_BYTES) {
             // A priority reader, action, expunge, or UID reset may have changed
             // rows while plans were being discovered. Check again immediately
             // before constructing the UID set.

@@ -45,7 +45,7 @@ Flectar Mail est une application native et légère pour vos e-mails, calendrier
 | **Environ 20 Mo de mémoire privée au repos** | Environ 105 Mo en comptant son code et ses bibliothèques, et un douzième de la mémoire privée de Thunderbird avec la même boîte aux lettres. Voir [Performances](#-performances). |
 | **Tout au même endroit** | Passez de la messagerie aux calendriers et aux contacts sans devoir assembler plusieurs applications. |
 | **Pensé pour fonctionner hors ligne** | Votre messagerie et votre calendrier sont stockés localement : vos données synchronisées restent donc utiles sans connexion. |
-| **Compatible avec vos comptes** | Gmail, Outlook et Microsoft 365, ou des services reposant sur IMAP, POP3, SMTP, JMAP, CalDAV et CardDAV. |
+| **Compatible avec vos comptes** | Gmail, ou des services reposant sur IMAP, POP3, SMTP, JMAP, CalDAV et CardDAV. |
 | **La confidentialité par défaut** | Les images distantes sont bloquées jusqu’à votre autorisation, pour que les pixels de suivi ne puissent pas signaler quand vous lisez un message. |
 | **La sécurité dès l’architecture** | Les e-mails ne sont jamais ouverts dans une WebView. Un système natif en Rust affiche leur HTML et leur CSS sans exécuter les scripts qu’ils contiennent, ce qui évite la surface d’attaque d’un navigateur intégré. |
 | **Un moteur de rendu expérimental en Rust** | Afficher des e-mails sans moteur de navigateur est un terrain nouveau. Les messages complexes peuvent encore s’afficher incorrectement, le temps que la compatibilité s’améliore. |
@@ -314,7 +314,7 @@ Flectar Mail est en cours de développement et n’est pas encore stable. Les ve
 | Android 8.0+ (arm64) | APK signé | Préversions et versions stables partagent une même identité d’application. |
 | iOS 17+ (iPhone et iPad) | `.ipa` non signé | À installer avec AltStore, SideStore ou Sideloadly et votre identifiant Apple. |
 
-Dans les compilations sans clés d’application OAuth, la connexion Gmail et Outlook reste désactivée. Utilisez la roue dentée **Paramètres de connexion** de l’écran d’accueil pour ajouter votre propre inscription d’application Google ou Microsoft, ou connectez un compte IMAP, POP3 ou JMAP.
+Dans les compilations sans clés d’application OAuth, la connexion Gmail reste désactivée. Utilisez la roue dentée **Paramètres de connexion** de l’écran d’accueil pour ajouter votre propre inscription d’application Google, ou connectez un compte IMAP, POP3 ou JMAP.
 
 Le [guide d’installation](../install.md) couvre les commandes d’installation, le trousseau et le portail du bureau sur Linux, les remarques sur Flatpak et RPM, la vérification des téléchargements, la signature Android, l’installation sur iOS et la compilation à partir des sources avec `cargo run --bin flectar-mail`.
 

@@ -31,9 +31,6 @@ use std::{
 };
 use tokio::sync::oneshot;
 
-/// Microsoft's redirect for the app's iOS platform registration.
-pub(crate) const MICROSOFT_REDIRECT: &str = "msauth.com.flectar.mail://auth";
-
 /// Shows and closes the host's sign-in sessions.
 pub(crate) trait SessionPresenter: Send + Sync + 'static {
     /// Show `url` until the provider redirects to `scheme`, then report the
@@ -93,7 +90,6 @@ struct WebAuthenticationSession<P: SessionPresenter> {
 /// Where the provider sends the user back to.
 fn redirect_uri(provider: Provider) -> Result<String> {
     match provider {
-        Provider::Microsoft => Ok(MICROSOFT_REDIRECT.to_owned()),
         Provider::Gmail => {
             let (client_id, _) =
                 flectar_mail_core::oauth::providers::resolve_credentials(provider)?;
@@ -276,6 +272,9 @@ impl<P: SessionPresenter> Drop for WebAuthenticationSession<P> {
 mod tests {
     use super::*;
 
+    /// The redirect of a Google iOS client.
+    const REDIRECT: &str = "com.googleusercontent.apps.123-abc:/oauth2redirect";
+
     /// Records the sessions the sign-in asks for.
     #[derive(Default)]
     struct Sheets {
@@ -317,13 +316,13 @@ mod tests {
     #[test]
     fn a_redirect_from_the_session_completes_the_sign_in() {
         let (broker, sheets) = sign_in();
-        let session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
-        broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
+        let session = broker.begin_with(REDIRECT.into(), "s").unwrap();
+        broker.authorize(&address(REDIRECT)).unwrap();
         let (id, _, scheme) = sheets.started.lock().unwrap()[0].clone();
-        assert_eq!(scheme, "msauth.com.flectar.mail");
+        assert_eq!(scheme, "com.googleusercontent.apps.123-abc");
         broker.finished(
             id,
-            Outcome::Redirected(format!("{MICROSOFT_REDIRECT}?code=c0de&state=s")),
+            Outcome::Redirected(format!("{REDIRECT}?code=c0de&state=s")),
         );
         let code = runtime()
             .block_on(Box::new(session).wait(Duration::from_secs(5)))
@@ -331,13 +330,13 @@ mod tests {
         assert_eq!(code.code, "c0de");
         // The finished session needs no cancelling, and a new sign-in can start.
         assert!(sheets.cancelled.lock().unwrap().is_empty());
-        broker.begin_with(MICROSOFT_REDIRECT.into(), "t").unwrap();
+        broker.begin_with(REDIRECT.into(), "t").unwrap();
     }
 
     #[test]
     fn cancelled_failed_and_forged_sessions_end_the_sign_in() {
-        let wrong_state = format!("{MICROSOFT_REDIRECT}?code=c0de&state=other");
-        let wrong_address = "msauth.com.flectar.mail://elsewhere?code=c0de&state=s".to_owned();
+        let wrong_state = format!("{REDIRECT}?code=c0de&state=other");
+        let wrong_address = "com.googleusercontent.apps.123-abc:/elsewhere?code=c0de&state=s".to_owned();
         for (outcome, error) in [
             (Outcome::Cancelled, "cancelled"),
             (Outcome::Failed("no network".into()), "no network"),
@@ -345,8 +344,8 @@ mod tests {
             (Outcome::Redirected(wrong_address), "unexpected address"),
         ] {
             let (broker, sheets) = sign_in();
-            let session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
-            broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
+            let session = broker.begin_with(REDIRECT.into(), "s").unwrap();
+            broker.authorize(&address(REDIRECT)).unwrap();
             let id = sheets.started.lock().unwrap()[0].0;
             broker.finished(id, outcome);
             let result = runtime().block_on(Box::new(session).wait(Duration::from_secs(5)));
@@ -361,21 +360,21 @@ mod tests {
     #[test]
     fn a_timeout_closes_the_sheet_and_ignores_its_late_result() {
         let (broker, sheets) = sign_in();
-        let session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
-        broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
+        let session = broker.begin_with(REDIRECT.into(), "s").unwrap();
+        broker.authorize(&address(REDIRECT)).unwrap();
         let id = sheets.started.lock().unwrap()[0].0;
         let result = runtime().block_on(Box::new(session).wait(Duration::from_millis(10)));
         assert!(matches!(result, Err(CoreError::Auth(message)) if message.contains("timed out")));
         assert_eq!(*sheets.cancelled.lock().unwrap(), [id]);
         // The next sign-in is not disturbed by the old session's report.
-        let next = broker.begin_with(MICROSOFT_REDIRECT.into(), "t").unwrap();
+        let next = broker.begin_with(REDIRECT.into(), "t").unwrap();
         broker.finished(id, Outcome::Cancelled);
-        broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
+        broker.authorize(&address(REDIRECT)).unwrap();
         let next_id = sheets.started.lock().unwrap()[1].0;
         assert_ne!(next_id, id);
         broker.finished(
             next_id,
-            Outcome::Redirected(format!("{MICROSOFT_REDIRECT}?code=n&state=t")),
+            Outcome::Redirected(format!("{REDIRECT}?code=n&state=t")),
         );
         let code = runtime()
             .block_on(Box::new(next).wait(Duration::from_secs(5)))
@@ -386,31 +385,31 @@ mod tests {
     #[test]
     fn a_sign_in_whose_page_never_opened_is_released() {
         let (broker, sheets) = sign_in();
-        let session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
+        let session = broker.begin_with(REDIRECT.into(), "s").unwrap();
         assert!(
             broker
-                .begin_with(MICROSOFT_REDIRECT.into(), "t")
+                .begin_with(REDIRECT.into(), "t")
                 .is_err_and(|error| error.to_string().contains("already in progress"))
         );
         drop(session);
         assert!(sheets.cancelled.lock().unwrap().is_empty());
-        broker.begin_with(MICROSOFT_REDIRECT.into(), "t").unwrap();
+        broker.begin_with(REDIRECT.into(), "t").unwrap();
     }
 
     #[test]
     fn only_the_waiting_sign_in_opens_and_only_once() {
         let (broker, sheets) = sign_in();
-        assert!(broker.authorize(&address(MICROSOFT_REDIRECT)).is_err());
-        let _session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
+        assert!(broker.authorize(&address(REDIRECT)).is_err());
+        let _session = broker.begin_with(REDIRECT.into(), "s").unwrap();
         for url in [
-            address("msauth.com.flectar.mail://other"),
+            address("com.googleusercontent.apps.123-abc:/other"),
             "https://login.example.com/authorize?client_id=c&state=s".to_owned(),
             "not a url".to_owned(),
         ] {
             assert!(broker.authorize(&url).is_err(), "{url}");
         }
-        broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
-        assert!(broker.authorize(&address(MICROSOFT_REDIRECT)).is_err());
+        broker.authorize(&address(REDIRECT)).unwrap();
+        assert!(broker.authorize(&address(REDIRECT)).is_err());
         assert_eq!(sheets.started.lock().unwrap().len(), 1);
     }
 }

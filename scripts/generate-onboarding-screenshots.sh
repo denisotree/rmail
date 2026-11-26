@@ -18,16 +18,14 @@ states = {
     'saving': {'oauth_setup_open': True, 'oauth_settings_saving': True},
     'save-error': {'oauth_setup_open': True, 'oauth_settings_error': 'OAuth settings failed: database is read-only'},
     'google-configured': {'google_oauth_available': True},
-    'configured': {'google_oauth_available': True, 'microsoft_oauth_available': True},
-    'bundled': {'google_oauth_available': True, 'microsoft_oauth_available': True,
-                'google_oauth_bundled': True, 'microsoft_oauth_bundled': True},
+    'bundled': {'google_oauth_available': True, 'google_oauth_bundled': True},
     'dialog-dark': {'oauth_setup_open': True, 'theme_mode': 'dark'},
     'unconfigured-dark': {'theme_mode': 'dark'},
 }
 for name, state in states.items():
     (root / (name + '.json')).write_text(json.dumps(base | state))
 PY
-for state in unconfigured dialog saving save-error google-configured configured bundled dialog-dark unconfigured-dark; do
+for state in unconfigured dialog saving save-error google-configured bundled dialog-dark unconfigured-dark; do
     style=fluent
     if [[ "$state" == *-dark ]]; then style=fluent-dark; fi
     slint-viewer --edition 1.19 --style "$style" --load-data "$temporary_dir/$state.json" \

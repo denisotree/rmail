@@ -260,7 +260,7 @@ then the domain's own `/.well-known/caldav` or `/.well-known/carddav` address
 over HTTPS. Only servers that use TLS are filled in, and the DNS step is skipped
 while a proxy is set. A DNS record that points to a server outside the
 address's domain could have been forged, so **Connect** waits until you tick
-**I checked this server and trust it**. Google and Microsoft accounts reach
+**I checked this server and trust it**. Google accounts reach
 their own calendars and contacts through their sign-in, so their dialogs stay
 empty.
 
@@ -468,7 +468,7 @@ KDE.
 
 ## Calendar, contacts, and files
 
-Mail, calendars, and contacts sit side by side, synced over Google, Microsoft,
+Mail, calendars, and contacts sit side by side, synced over Google,
 CalDAV, and CardDAV. Mailbox and calendar data are stored locally, so synced
 data stays useful without a connection. The Files view browses JMAP and WebDAV
 storage, searches mail attachments, keeps files offline, and previews PDFs,
@@ -505,14 +505,13 @@ S/MIME and mobile OpenPGP are not currently supported.
 
 ## Automatic replies
 
-Settings → Accounts → Automatic replies sets the replies a Gmail or Microsoft
+Settings → Accounts → Automatic replies sets the replies a Gmail
 account's server sends while you're away: a message, an optional first and
 last day, and whether only your contacts or, in a work account, only your
 organization get one. Gmail replies have a subject of their own, and Gmail
 answers each sender once, and again after four days, never answering mailing
-lists or spam. Outlook answers each sender once while replies are on, and
-replies that start on a first day need a last day too. The first save asks
-Google or Microsoft to let Flectar Mail change those settings, and signing in
+lists or spam. The first save asks
+Google to let Flectar Mail change those settings, and signing in
 again keeps that.
 
 The replies are kept on the server, so they go out while Flectar Mail is
@@ -632,17 +631,16 @@ known. A placeholder the message can't fill, or one of your own such as
 one asks once to send it as it is.
 
 **Large files** go by link. In Settings → General, turn on a Gmail account's
-Google Drive or a Microsoft account's OneDrive, which asks the account to let
+Google Drive, which asks the account to let
 the app reach the files it makes there, or connect a Nextcloud or ownCloud
 server, signed in to in the browser or with an app password. A Google app of
 your own needs the Google Drive API turned on in its Cloud project first. A
-message uses its account's Google Drive or OneDrive when that's on, and the
+message uses its account's Google Drive when that's on, and the
 server otherwise. Files too large for a message go up as they're added, as do
 files shared with **Share files by link** beside **Attach files**, into a Mail
 attachments folder, and the message carries a block listing them with their
 sizes and until when their links work, 30 days unless that's changed, or less
-where the server limits links. Google Drive links, and OneDrive ones without
-Microsoft 365, last until the file is deleted. A Nextcloud or ownCloud link can
+where the server limits links. Google Drive links last until the file is deleted. A Nextcloud or ownCloud link can
 ask for a password, which the message leaves out for you to pass on another
 way. Sending waits for the uploads, removing a file before sending takes its
 upload back, and a draft keeps its links.
@@ -834,8 +832,8 @@ them.
 Below the rules, **Clean up** empties Trash and Junk of mail that has been
 there for a week up to three months, as you choose. The time counts from when a
 message went into the folder, not from when it arrived, and starred mail stays.
-Flectar Mail deletes such mail for good while it's open. Gmail and Outlook.com
-already empty both folders after 30 days on their own.
+Flectar Mail deletes such mail for good while it's open. Gmail
+already empties both folders after 30 days on its own.
 
 ## Importance
 
@@ -890,7 +888,7 @@ click changes it. **Join** opens an online meeting, and the calendar button
 opens the event in the calendar.
 
 Your answer reaches the organizer once, from wherever the event is kept.
-Microsoft and Google calendars answer through their own service, a CalDAV
+Google Calendar answers through its own service, a CalDAV
 server that schedules for your address tells the organizer itself, and
 otherwise Flectar Mail emails a reply from the address the invitation was sent
 to.

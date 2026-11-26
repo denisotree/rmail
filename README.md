@@ -47,7 +47,7 @@ fraction of the memory of a typical web-based mail client.
 | **About 20 MB of private memory at idle** | About 105 MB counting its code and libraries, and a twelfth of Thunderbird's private memory with the same mailbox. See [Performance](#-performance). |
 | **Everything in one place** | Move between mail, calendars, and contacts without stitching together separate apps. |
 | **Offline by design** | Your mailbox and calendar are stored locally, so your synced data stays useful without a connection. |
-| **Works with your accounts** | Gmail, Outlook and Microsoft 365, or standards-based IMAP, POP3, SMTP, JMAP, CalDAV, and CardDAV services. |
+| **Works with your accounts** | Gmail, or standards-based IMAP, POP3, SMTP, JMAP, CalDAV, and CardDAV services. |
 | **Privacy-conscious defaults** | Remote images are blocked until you allow them, so tracking pixels can't report when you read a message. |
 | **Security by architecture** | Email is never opened in a WebView. A Rust-native pipeline renders its HTML and CSS without running email scripts, avoiding the embedded-browser attack surface. |
 | **An experimental Rust renderer** | Rendering email without a browser engine is new territory. Complex messages may not render correctly yet while compatibility improves. |
@@ -333,9 +333,9 @@ Flectar Mail is in development and not yet stable. Preview builds are on
 | Android 8.0+ (arm64) | Signed APK | Previews and stable releases share one app identity. |
 | iOS 17+ (iPhone and iPad) | Unsigned `.ipa` | Sideload it with AltStore, SideStore, or Sideloadly and your Apple ID. |
 
-Builds without OAuth app keys keep Gmail and Outlook sign-in disabled. Use the
-**Sign-in settings** cog on the welcome screen to add your own Google or
-Microsoft app registration, or connect an IMAP, POP3, or JMAP account.
+Builds without OAuth app keys keep Gmail sign-in disabled. Use the
+**Sign-in settings** cog on the welcome screen to add your own Google app
+registration, or connect an IMAP, POP3, or JMAP account.
 
 The [installation guide](docs/install.md) covers install commands, the Linux
 keyring and desktop portal, Flatpak and RPM notes, verifying downloads, Android

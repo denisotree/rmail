@@ -19,8 +19,6 @@ pub mod events;
 mod file_io;
 pub mod files;
 pub mod googlecal;
-pub mod graph;
-pub mod graphcal;
 mod http_body;
 pub mod imap;
 mod invitation_card;
@@ -340,10 +338,7 @@ pub(crate) fn validate_portable_account(config: &PortableAccountConfig) -> Resul
     let account_kind = (config.provider, config.auth_kind);
     let supported = match config.mail_protocol {
         MailProtocol::Gmail => account_kind == (Provider::Gmail, AuthKind::Oauth2),
-        MailProtocol::Imap => matches!(
-            account_kind,
-            (Provider::Generic, AuthKind::Password) | (Provider::Microsoft, AuthKind::Oauth2)
-        ),
+        MailProtocol::Imap => matches!(account_kind, (Provider::Generic, AuthKind::Password)),
         MailProtocol::Jmap | MailProtocol::Pop3 => {
             account_kind == (Provider::Generic, AuthKind::Password)
         }
@@ -373,7 +368,6 @@ pub(crate) fn validate_portable_account(config: &PortableAccountConfig) -> Resul
     let complete = match config.mail_protocol {
         // Provider presets own the server settings of OAuth accounts.
         MailProtocol::Gmail => true,
-        MailProtocol::Imap if config.provider == Provider::Microsoft => true,
         // An account without an SMTP server only receives mail (#252).
         MailProtocol::Imap | MailProtocol::Pop3 => {
             !config.username.trim().is_empty()
@@ -697,16 +691,16 @@ mod sign_in_address_tests {
 
     #[test]
     fn gmail_sign_ins_take_googles_spelling_of_the_same_mailbox() {
-        use Provider::{Gmail, Microsoft};
+        use Provider::{Generic, Gmail};
         for (provider, stored, signed_in, respells) in [
             (Gmail, "JohnDoe@gmail.com", "johndoe@gmail.com", Some(false)),
             (Gmail, "johndoe@gmail.com", "john.doe@gmail.com", Some(true)),
             (Gmail, "J.Doe@googlemail.com", "jdoe@gmail.com", Some(true)),
             (Gmail, "johndoe@gmail.com", "jane@gmail.com", None),
-            // Workspace addresses and Microsoft sign-ins keep their dots.
+            // Workspace addresses and password sign-ins keep their dots.
             (Gmail, "jane.doe@example.com", "janedoe@example.com", None),
-            (Microsoft, "johndoe@gmail.com", "john.doe@gmail.com", None),
-            (Microsoft, "Jo@Contoso.test", "jo@contoso.test", Some(false)),
+            (Generic, "johndoe@gmail.com", "john.doe@gmail.com", None),
+            (Generic, "Jo@Contoso.test", "jo@contoso.test", Some(false)),
         ] {
             assert_eq!(
                 sign_in_respells(provider, stored, signed_in).ok(),
@@ -905,10 +899,6 @@ fn oauth_calendar_scopes(provider: Provider, enabled: bool) -> &'static [&'stati
     }
     match provider {
         Provider::Gmail => &[oauth::providers::GOOGLE_CALENDAR_SCOPE],
-        Provider::Microsoft => &[
-            oauth::providers::MS_ONLINE_MEETINGS_SCOPE,
-            oauth::providers::MS_CALENDARS_SCOPE,
-        ],
         Provider::Generic => &[],
     }
 }
@@ -920,7 +910,7 @@ mod calendar_oauth_scope_tests {
     #[test]
     fn mail_only_sign_in_never_requests_calendar_permissions() {
         assert!(oauth_calendar_scopes(Provider::Gmail, false).is_empty());
-        assert!(oauth_calendar_scopes(Provider::Microsoft, false).is_empty());
+        assert!(oauth_calendar_scopes(Provider::Generic, true).is_empty());
     }
 
     #[test]
@@ -929,9 +919,6 @@ mod calendar_oauth_scope_tests {
             oauth_calendar_scopes(Provider::Gmail, true),
             &[oauth::providers::GOOGLE_CALENDAR_SCOPE]
         );
-        let microsoft = oauth_calendar_scopes(Provider::Microsoft, true);
-        assert!(microsoft.contains(&oauth::providers::MS_CALENDARS_SCOPE));
-        assert!(microsoft.contains(&oauth::providers::MS_ONLINE_MEETINGS_SCOPE));
     }
 }
 
@@ -2874,7 +2861,7 @@ impl Core {
 
     /// Connect mail and, when explicitly requested in account settings,
     /// include calendar consent in the same browser flow. Mail-only setup does
-    /// not ask for Google Calendar or Microsoft Graph calendar permissions.
+    /// not ask for Google Calendar permissions.
     pub async fn start_oauth_with_calendar<F>(
         &self,
         provider: Provider,
@@ -2882,23 +2869,16 @@ impl Core {
         open_url: F,
     ) -> Result<Account>
     where
-        F: Fn(String) -> std::result::Result<(), String> + Clone + Send + 'static,
+        F: Fn(String) -> std::result::Result<(), String> + Send + 'static,
     {
         let consent_extra = oauth_calendar_scopes(provider, connect_calendar);
         let account = self
-            .start_oauth_with_scopes(provider, consent_extra, open_url.clone())
+            .start_oauth_with_scopes(provider, consent_extra, open_url)
             .await?;
         if connect_calendar {
             match provider {
                 Provider::Gmail => {
                     self.attach_google_calendar(account.id).await?;
-                }
-                Provider::Microsoft => {
-                    // The initial consent already included Calendars.ReadWrite;
-                    // this retrieves its Graph-audience token without showing a
-                    // second prompt, then discovers Outlook calendars.
-                    self.connect_microsoft_calendar(account.id, open_url)
-                        .await?;
                 }
                 Provider::Generic => {}
             }
@@ -2914,7 +2894,6 @@ impl Core {
     ) -> Result<Account> {
         let servers = match provider {
             Provider::Gmail => &accounts::providers::GMAIL,
-            Provider::Microsoft => &accounts::providers::MICROSOFT,
             Provider::Generic => return Err(CoreError::Auth("not an oauth provider".into())),
         };
         credentials::check_available_async(self.credentials.clone()).await?;
@@ -3035,10 +3014,6 @@ impl Core {
         // accounts recover by re-entering credentials in the account editor.
         let google_scopes;
         let consent_extra: &[&str] = match account.provider {
-            Provider::Microsoft => &[
-                oauth::providers::MS_ONLINE_MEETINGS_SCOPE,
-                oauth::providers::MS_CALENDARS_SCOPE,
-            ],
             // Asking again for what else the account uses keeps it: Android asks Google
             // for what the sign-in lists.
             Provider::Gmail => {
@@ -8267,76 +8242,10 @@ impl Core {
         self.enqueue_cal_push(event_id, account_id, "cal_put")
             .await?;
 
-        // Microsoft accounts have no CalDAV endpoint, so also write the event
-        // into their Outlook / Microsoft 365 calendar via Graph - that is what
-        // Teams and Outlook show. Best-effort: a Graph failure (e.g. the
-        // account predates the calendar consent) must not fail event creation,
-        // which already succeeded locally. Skipped when the account has a
-        // calendar connection: the sync task pushes the event to its calendar
-        // (and a second direct POST would duplicate the event in Outlook).
-        if account
-            .as_ref()
-            .is_some_and(|account| account.provider == Provider::Microsoft)
-        {
-            let has_connection = self
-                .calendar_db
-                .read(move |conn| repo::caldav::account_has_connections(conn, account_id))
-                .await?;
-            if !has_connection && let Err(e) = self.push_event_to_graph(account_id, &args).await {
-                tracing::warn!(error = %e, "graph: could not sync event to Outlook calendar");
-            }
-        }
-
         self.calendar_db
             .read(move |conn| repo::calendar::get(conn, event_id))
             .await?
             .ok_or_else(|| CoreError::NotFound("event".into()))
-    }
-
-    /// Write a just-created event into the Microsoft 365 calendar via Graph.
-    async fn push_event_to_graph(&self, account_id: i64, args: &CreateEventArgs) -> Result<()> {
-        let token = self
-            .tokens
-            .access_token_for_scope(
-                account_id,
-                Provider::Microsoft,
-                oauth::providers::MS_CALENDARS_SCOPE,
-            )
-            .await?;
-        // Fold the join link into the body so it rides along in Outlook/Teams.
-        let body_html = match (&args.description, &args.join_url) {
-            (d, Some(url)) => Some(format!(
-                "{}<p><a href=\"{}\">Join the meeting</a></p>",
-                d.as_deref().unwrap_or(""),
-                url
-            )),
-            (Some(d), None) if !d.trim().is_empty() => Some(d.clone()),
-            _ => None,
-        };
-        let attendees = args
-            .attendees
-            .iter()
-            .map(|a| graph::GraphAttendee {
-                email: a.email.clone(),
-                name: a.name.clone(),
-            })
-            .collect();
-        graph::create_calendar_event(
-            net::proxy::Owner::Account(account_id),
-            &token,
-            None,
-            &graph::GraphEvent {
-                subject: args.summary.trim(),
-                body_html,
-                location: args.location.as_deref(),
-                start_ms: args.starts_at,
-                end_ms: args.ends_at,
-                all_day: args.all_day,
-                attendees,
-            },
-        )
-        .await
-        .map(|_| ())
     }
 
     /// Answer an invitation. The organizer hears of it once ([`AnswerRoute`]):
@@ -8351,19 +8260,13 @@ impl Core {
             _ => return Err(CoreError::Other("invalid RSVP response".into())),
         };
         let event_id = args.event_id;
-        let (row, held_by, held_series, scheduling, default) = self
+        let (row, held_by, scheduling, default) = self
             .calendar_db
             .read(move |conn| {
                 let row = repo::calendar::sync_row_for(conn, event_id)?
                     .ok_or_else(|| CoreError::NotFound("event".into()))?;
-                // The calendar holding the server's copy, when there is one,
-                // or the series Exchange holds for an invitation from mail.
-                let held_series = repo::calendar::held_series(conn, event_id)?;
-                let held_in = row
-                    .event
-                    .calendar_id
-                    .filter(|_| row.caldav_href.is_some())
-                    .or(held_series.as_ref().map(|(_, calendar_id)| *calendar_id));
+                // The calendar holding the server's copy, when there is one.
+                let held_in = row.event.calendar_id.filter(|_| row.caldav_href.is_some());
                 let held_by = match held_in {
                     Some(id) => repo::caldav::get_calendar(conn, id)?,
                     None => None,
@@ -8374,7 +8277,7 @@ impl Core {
                     None => None,
                 };
                 let default = repo::caldav::default_calendar(conn, row.event.account_id)?;
-                Ok((row, held_by, held_series, scheduling, default))
+                Ok((row, held_by, scheduling, default))
             })
             .await?;
         let (uid, sequence, invitation) = (row.ical_uid, row.sequence, row.ical_raw);
@@ -8475,8 +8378,6 @@ impl Core {
             attendee: answering.attendee.email.clone(),
             comment: args.comment.clone(),
             notify: args.notify,
-            meeting: held_series.as_ref().map(|(meeting, _)| meeting.clone()),
-            calendar_id: held_series.as_ref().map(|(_, calendar_id)| *calendar_id),
             occurrence,
         };
         let payload = serde_json::to_value(&answer)?;
@@ -9022,165 +8923,6 @@ impl Core {
         self.store_sign_in(&account, outcome).await?;
 
         self.attach_google_calendar(account_id).await
-    }
-
-    /// Mint a Graph token for one extra scope, widening consent in the
-    /// browser when the scope was never granted (incremental consent, like
-    /// `connect_google_calendar`). `open_url` opens the consent page.
-    async fn graph_token_with_consent(
-        &self,
-        account_id: i64,
-        scope: &str,
-        open_url: impl FnOnce(String) -> std::result::Result<(), String> + Send,
-    ) -> Result<String> {
-        let account = self
-            .db
-            .read(move |conn| repo::accounts::get(conn, account_id))
-            .await?
-            .ok_or_else(|| CoreError::NotFound("account".into()))?;
-        if account.provider != Provider::Microsoft {
-            return Err(CoreError::Auth("needs a Microsoft account".into()));
-        }
-
-        let extra_scopes = [scope];
-        match self
-            .tokens
-            .access_token_for_scope(account_id, Provider::Microsoft, scope)
-            .await
-        {
-            Ok(t) => Ok(t),
-            // Scope not yet consented (or refresh token stale): widen consent
-            // in the browser, then mint the Graph token again.
-            Err(CoreError::NeedsReauth) => {
-                credentials::check_available_async(self.credentials.clone()).await?;
-                let outcome = tokio::select! {
-                    r = oauth::flow::authorize_with_broker(
-                        Provider::Microsoft,
-                        &extra_scopes,
-                        Some(&account.email),
-                        self.oauth_redirects.clone(),
-                        open_url,
-                    ) => r?,
-                    _ = self.oauth_cancel.notified() => {
-                        return Err(CoreError::Auth("sign-in cancelled".into()));
-                    }
-                };
-                self.store_sign_in(&account, outcome).await?;
-                self.tokens
-                    .access_token_for_scope(account_id, Provider::Microsoft, scope)
-                    .await
-            }
-            Err(e) => Err(e),
-        }
-    }
-
-    /// Create a Microsoft Teams online meeting for a Microsoft account and
-    /// return its join URL (for insertion into a compose draft).
-    ///
-    /// Needs a Graph-scoped token; the first attempt may trigger an
-    /// incremental re-consent in the browser.
-    pub async fn create_teams_meeting(
-        &self,
-        account_id: i64,
-        subject: &str,
-        start_ms: i64,
-        end_ms: i64,
-        open_url: impl FnOnce(String) -> std::result::Result<(), String> + Send,
-    ) -> Result<graph::OnlineMeeting> {
-        let token = self
-            .graph_token_with_consent(
-                account_id,
-                oauth::providers::MS_ONLINE_MEETINGS_SCOPE,
-                open_url,
-            )
-            .await?;
-        graph::create_online_meeting(
-            net::proxy::Owner::Account(account_id),
-            &token,
-            subject,
-            start_ms,
-            end_ms,
-        )
-        .await
-    }
-
-    /// Microsoft calendar connection: Outlook / Microsoft 365 has no CalDAV
-    /// endpoint, so the calendar syncs via Graph. Widens consent to
-    /// `Calendars.ReadWrite` when needed, lists the account's calendars and
-    /// persists them under the account's Microsoft connection; the account's
-    /// calendar task then pulls via calendarView delta.
-    pub async fn connect_microsoft_calendar(
-        &self,
-        account_id: i64,
-        open_url: impl FnOnce(String) -> std::result::Result<(), String> + Send,
-    ) -> Result<Vec<Calendar>> {
-        let token = self
-            .graph_token_with_consent(account_id, oauth::providers::MS_CALENDARS_SCOPE, open_url)
-            .await?;
-        let discovered =
-            graph::list_calendars(net::proxy::Owner::Account(account_id), &token).await?;
-        if discovered.is_empty() {
-            return Err(CoreError::CalDav("no calendars found".into()));
-        }
-
-        let out = self
-            .calendar_db
-            .write(move |conn| {
-                let tx = conn.transaction()?;
-                let mut connection = match repo::caldav::provider_connection(
-                    &tx,
-                    account_id,
-                    CalendarConnectionKind::Microsoft,
-                )? {
-                    Some(connection) => connection,
-                    None => {
-                        let mut connection = repo::caldav::ConnectionConfig {
-                            id: 0,
-                            account_id,
-                            kind: CalendarConnectionKind::Microsoft,
-                            base_url: graph::GRAPH_BASE.to_string(),
-                            username: String::new(),
-                            principal_url: None,
-                            home_set_url: None,
-                            enabled: true,
-                            last_error: None,
-                        };
-                        connection.id = repo::caldav::insert_connection(&tx, &connection)?;
-                        connection
-                    }
-                };
-                connection.enabled = true;
-                repo::caldav::update_connection(&tx, &connection)?;
-                let mut listed = HashSet::new();
-                let mut default_id = None;
-                for c in &discovered {
-                    let id = repo::caldav::upsert_calendar(
-                        &tx,
-                        &connection,
-                        &c.id,
-                        c.name.as_deref(),
-                        c.hex_color.as_deref(),
-                        !c.can_edit,
-                    )?;
-                    if c.is_default {
-                        default_id.get_or_insert(id);
-                    }
-                    listed.insert(c.id.clone());
-                }
-                repo::caldav::retain_calendars(&tx, connection.id, &listed)?;
-                // Keep an existing default if one is set; else Outlook's
-                // default calendar (or the first writable one) wins.
-                repo::caldav::ensure_default_calendar(&tx, account_id, default_id)?;
-                let list = repo::caldav::connection_calendars(&tx, connection.id)?;
-                tx.commit()?;
-                Ok(list)
-            })
-            .await?;
-
-        self.refresh_cal_task(account_id).await;
-        self.nudge_cal(Some(account_id)).await;
-        self.bus.emit(CoreEvent::CalendarUpdated { account_id });
-        Ok(out)
     }
 
     /// Stop syncing a calendar connection and forget its calendars here (see
@@ -10979,12 +10721,6 @@ impl Core {
                         &settings.google_client_id,
                     )?;
                 }
-                if settings.ms_client_id != previous.ms_client_id {
-                    oauth::providers::validate_custom_client_id(
-                        Provider::Microsoft,
-                        &settings.ms_client_id,
-                    )?;
-                }
                 repo::contacts::advance_learning_boundaries(
                     &tx,
                     !previous.collect_outgoing_contacts && settings.collect_outgoing_contacts,
@@ -11449,21 +11185,14 @@ impl Core {
             .await
     }
 
-    /// Persist one or both OAuth registrations in a single settings write.
+    /// Persist the Google OAuth registration in a settings write.
     /// Read on the writer thread so unrelated preferences aren't overwritten
     /// by a stale settings snapshot while this operation waits for the DB.
-    pub async fn set_oauth_apps(
-        &self,
-        google: Option<(String, String)>,
-        microsoft: Option<String>,
-    ) -> Result<Settings> {
-        // Reject a bad registration before either provider is written. Empty
+    pub async fn set_oauth_apps(&self, google: Option<(String, String)>) -> Result<Settings> {
+        // Reject a bad registration before it is written. Empty
         // IDs remain the explicit way to clear a custom registration.
         if let Some((id, _)) = &google {
             oauth::providers::validate_custom_client_id(Provider::Gmail, id)?;
-        }
-        if let Some(id) = &microsoft {
-            oauth::providers::validate_custom_client_id(Provider::Microsoft, id)?;
         }
         self.db
             .write(move |conn| {
@@ -11476,11 +11205,6 @@ impl Core {
                     } else {
                         secret.trim().to_owned()
                     };
-                }
-                if let Some(id) = microsoft {
-                    settings.ms_client_id = id.trim().to_owned();
-                    // Public desktop clients use PKCE, without a secret.
-                    settings.ms_client_secret.clear();
                 }
                 repo::settings::set(&tx, &settings)?;
                 tx.commit()?;
@@ -12199,11 +11923,6 @@ fn apply_oauth_settings(settings: &Settings) {
         &settings.google_client_id,
         &settings.google_client_secret,
     );
-    oauth::providers::set_configured(
-        Provider::Microsoft,
-        &settings.ms_client_id,
-        &settings.ms_client_secret,
-    );
 }
 
 /// Validate a model-selected route against current local rows. The model only
@@ -12287,8 +12006,8 @@ struct CalendarMail<'a> {
 /// its own reply (RFC 6638 §7.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum AnswerRoute {
-    /// The server holding the event: Exchange or Google, which answer
-    /// through their own APIs, or a CalDAV server that schedules for the
+    /// The server holding the event: Google, which answers
+    /// through its own API, or a CalDAV server that schedules for the
     /// invited address.
     Server,
     /// The server stores the answer but tells no one, so it goes by mail too.
@@ -12312,9 +12031,7 @@ impl AnswerRoute {
         partstat: &str,
     ) -> Self {
         match held_by.map(|calendar| calendar.kind) {
-            Some(CalendarConnectionKind::Microsoft | CalendarConnectionKind::Google) => {
-                Self::Server
-            }
+            Some(CalendarConnectionKind::Google) => Self::Server,
             Some(CalendarConnectionKind::Generic) => {
                 if !client_schedules
                     && scheduling.is_some_and(|scheduling| scheduling.answers_for(attendee))
@@ -15389,12 +15106,13 @@ mod account_backup_import_tests {
         plain.settings.connection.smtp_security = ConnectionSecurity::None;
         validate_portable_account(&plain).unwrap();
 
-        let mut microsoft = portable_imap("oauth@example.com");
-        microsoft.provider = Provider::Microsoft;
-        microsoft.auth_kind = AuthKind::Oauth2;
-        validate_portable_account(&microsoft).unwrap();
-        microsoft.settings.connection.smtp_security = ConnectionSecurity::None;
-        assert!(validate_portable_account(&microsoft).is_err());
+        let mut google = portable_imap("oauth@example.com");
+        google.provider = Provider::Gmail;
+        google.auth_kind = AuthKind::Oauth2;
+        google.mail_protocol = MailProtocol::Gmail;
+        validate_portable_account(&google).unwrap();
+        google.settings.connection.smtp_security = ConnectionSecurity::None;
+        assert!(validate_portable_account(&google).is_err());
     }
 
     #[test]
@@ -15405,7 +15123,7 @@ mod account_backup_import_tests {
         validate_portable_account(&pop3).unwrap();
 
         let mut oauth = pop3.clone();
-        oauth.provider = Provider::Microsoft;
+        oauth.provider = Provider::Gmail;
         oauth.auth_kind = AuthKind::Oauth2;
         assert!(validate_portable_account(&oauth).is_err());
 
@@ -17676,15 +17394,15 @@ mod invitation_tests {
     }
 
     #[tokio::test]
-    async fn an_invitation_in_exchange_is_answered_there_alone() {
+    async fn an_invitation_in_google_calendar_is_answered_there_alone() {
         let (core, _temp, id) = invited().await;
         let event = invitations(&core, id).await[0].id;
-        held_by(&core, event, CalendarConnectionKind::Microsoft).await;
+        held_by(&core, event, CalendarConnectionKind::Google).await;
 
         core.rsvp_event(answer(event, "tentative", Some("Maybe")))
             .await
             .unwrap();
-        assert_eq!(drafts(&core).await, 0, "Exchange tells the organizer");
+        assert_eq!(drafts(&core).await, 0, "Google tells the organizer");
         assert_eq!(
             queued_answers(&core).await,
             [(
@@ -17709,51 +17427,6 @@ mod invitation_tests {
             .map(|(state, _)| state)
             .collect();
         assert_eq!(states, ["cancelled", "pending"]);
-    }
-
-    #[tokio::test]
-    async fn an_invitation_whose_series_exchange_holds_is_answered_there() {
-        let (core, _temp, id) = invited().await;
-        let event = invitations(&core, id).await[0].id;
-        core.calendar_db
-            .write(|conn| {
-                conn.execute(
-                    "INSERT INTO calendar_connections (id, account_id, kind, base_url)
-                     VALUES (5, 1, 'microsoft', 'https://graph.microsoft.com/')",
-                    [],
-                )?;
-                conn.execute(
-                    "INSERT INTO calendars (id, account_id, connection_id, url, enabled)
-                     VALUES (50, 1, 5, 'outlook-calendar', 1)",
-                    [],
-                )?;
-                let occurrence = calendar::IcsEvent {
-                    uid: "occ-1".into(),
-                    summary: Some("Design review".into()),
-                    starts_at_ms: 1_000,
-                    ends_at_ms: Some(2_000),
-                    ..Default::default()
-                };
-                repo::calendar::upsert_remote(conn, 1, 50, "occ-1", "", "", &occurrence)?;
-                repo::calendar::set_series_master(
-                    conn,
-                    50,
-                    "occ-1",
-                    "master-1",
-                    "review-1@example.com",
-                )
-            })
-            .await
-            .unwrap();
-
-        core.rsvp_event(answer(event, "accepted", None))
-            .await
-            .unwrap();
-        assert_eq!(drafts(&core).await, 0, "Exchange tells the organizer");
-        let queued = queued_answers(&core).await;
-        assert_eq!(queued.len(), 1);
-        assert_eq!(queued[0].1["meeting"], "master-1");
-        assert_eq!(queued[0].1["calendarId"], 50);
     }
 
     #[tokio::test]
@@ -17900,10 +17573,6 @@ mod answer_route_tests {
         };
         use CalendarConnectionKind::*;
         assert_eq!(
-            route(Some(calendar(Microsoft)), None, false),
-            AnswerRoute::Server
-        );
-        assert_eq!(
             route(Some(calendar(Google)), None, false),
             AnswerRoute::Server
         );
@@ -17952,12 +17621,10 @@ mod answer_route_tests {
             AnswerRoute::Mail { store: false },
             "nothing to keep"
         );
-        for provider in [Google, Microsoft] {
-            assert_eq!(
-                route(Some(calendar(provider)), "ACCEPTED"),
-                AnswerRoute::Mail { store: false }
-            );
-        }
+        assert_eq!(
+            route(Some(calendar(Google)), "ACCEPTED"),
+            AnswerRoute::Mail { store: false }
+        );
         let mut read_only = calendar(Generic);
         read_only.read_only = true;
         assert_eq!(

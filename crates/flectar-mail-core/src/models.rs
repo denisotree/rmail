@@ -12,7 +12,6 @@ pub enum Provider {
     /// Any standards-based server the user configures by hand.
     Generic,
     Gmail,
-    Microsoft,
 }
 
 impl Provider {
@@ -20,7 +19,6 @@ impl Provider {
         match self {
             Self::Generic => "generic",
             Self::Gmail => "gmail",
-            Self::Microsoft => "microsoft",
         }
     }
 
@@ -28,7 +26,6 @@ impl Provider {
         match value {
             "generic" => Some(Self::Generic),
             "gmail" => Some(Self::Gmail),
-            "microsoft" => Some(Self::Microsoft),
             _ => None,
         }
     }
@@ -406,7 +403,7 @@ pub enum SentCopyPolicy {
 impl SentCopyPolicy {
     pub fn should_append(self, provider: Provider) -> bool {
         match self {
-            Self::Auto => !matches!(provider, Provider::Gmail | Provider::Microsoft),
+            Self::Auto => provider != Provider::Gmail,
             Self::Server => false,
             Self::Client => true,
         }
@@ -717,7 +714,7 @@ mod account_settings_tests {
     fn sent_copy_defaults_and_overrides_survive_serialization() {
         let mut settings: AccountSettings = serde_json::from_str(MINIMAL_SETTINGS).unwrap();
         assert_eq!(settings.sent_copy_policy, SentCopyPolicy::Auto);
-        assert!(!settings.sent_copy_policy.should_append(Provider::Microsoft));
+        assert!(!settings.sent_copy_policy.should_append(Provider::Gmail));
         assert!(settings.sent_copy_policy.should_append(Provider::Generic));
         for policy in [
             SentCopyPolicy::Auto,
@@ -730,7 +727,7 @@ mod account_settings_tests {
             assert_eq!(restored.sent_copy_policy, policy);
             assert_eq!(SentCopyPolicy::from_storage(policy.as_str()), Some(policy));
         }
-        assert!(SentCopyPolicy::Client.should_append(Provider::Microsoft));
+        assert!(SentCopyPolicy::Client.should_append(Provider::Gmail));
         assert!(!SentCopyPolicy::Server.should_append(Provider::Generic));
     }
 
@@ -1181,7 +1178,7 @@ pub enum SenderIdentitySource {
     #[default]
     Provider,
     /// Declared by the user for a server that cannot list its permitted From
-    /// addresses (plain SMTP, Microsoft). Refreshes keep it.
+    /// addresses (plain SMTP). Refreshes keep it.
     Manual,
 }
 
@@ -3317,12 +3314,6 @@ pub struct Settings {
     pub google_client_id: String,
     #[serde(default)]
     pub google_client_secret: String,
-    #[serde(default)]
-    pub ms_client_id: String,
-    /// Only for Web-type Entra registrations; public (desktop) clients must
-    /// leave this empty or Microsoft rejects the token request.
-    #[serde(default)]
-    pub ms_client_secret: String,
     /// Semantic-search embedding backend: "local" | "off". Local runs a small
     /// model on-device; off disables vector indexing (keyword search only).
     #[serde(default = "default_embedding_backend")]
@@ -3737,8 +3728,6 @@ impl Default for Settings {
             download_directory: String::new(),
             google_client_id: String::new(),
             google_client_secret: String::new(),
-            ms_client_id: String::new(),
-            ms_client_secret: String::new(),
             embedding_backend: default_embedding_backend(),
             embedding_model: default_embedding_model(),
             voice_drafting: false,
@@ -3866,7 +3855,7 @@ pub struct CalendarEvent {
 }
 
 /// How a calendar connection reaches its server. An account holds at most
-/// one Google or Microsoft connection, which signs in with the account's own
+/// one Google connection, which signs in with the account's own
 /// OAuth tokens, and any number of CalDAV connections with their own
 /// username and app password (for example a shared mailbox's calendar).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -3876,8 +3865,6 @@ pub enum CalendarConnectionKind {
     Google,
     /// Any CalDAV server.
     Generic,
-    /// Outlook and Microsoft 365 over Microsoft Graph.
-    Microsoft,
 }
 
 impl CalendarConnectionKind {
@@ -3885,7 +3872,6 @@ impl CalendarConnectionKind {
         match self {
             Self::Google => "google",
             Self::Generic => "generic",
-            Self::Microsoft => "microsoft",
         }
     }
 
@@ -3893,7 +3879,6 @@ impl CalendarConnectionKind {
         match value {
             "google" => Some(Self::Google),
             "generic" => Some(Self::Generic),
-            "microsoft" => Some(Self::Microsoft),
             _ => None,
         }
     }
@@ -4171,7 +4156,7 @@ mod tests {
 
     #[test]
     fn provider_string_roundtrip() {
-        for p in [Provider::Generic, Provider::Gmail, Provider::Microsoft] {
+        for p in [Provider::Generic, Provider::Gmail] {
             assert_eq!(Provider::parse(p.as_str()), Some(p));
         }
         assert_eq!(Provider::parse("imap"), None);

@@ -2,7 +2,7 @@
 #import <UIKit/UIKit.h>
 #include <stdbool.h>
 
-// Gmail and Outlook sign-in for src/platform/ios/oauth.rs. A session shows the
+// Gmail sign-in for src/platform/ios/oauth.rs. A session shows the
 // provider's page in a system sheet that shares Safari's sign-in state and
 // returns the redirect to the given custom scheme. Rust tags every session
 // with an id and ignores reports for sessions it has given up on.

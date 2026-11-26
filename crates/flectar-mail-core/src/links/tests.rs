@@ -506,7 +506,6 @@ async fn mail_account(core: &Core, provider: Provider, email: &'static str) -> i
             let settings = crate::db::testutil::account_settings();
             let (protocol, auth_kind) = match provider {
                 Provider::Gmail => (crate::models::MailProtocol::Gmail, AuthKind::Oauth2),
-                Provider::Microsoft => (crate::models::MailProtocol::Imap, AuthKind::Oauth2),
                 Provider::Generic => (crate::models::MailProtocol::Imap, AuthKind::Password),
             };
             repo::accounts::insert(
@@ -576,7 +575,6 @@ async fn a_message_sends_files_from_its_own_accounts_storage_or_the_server() {
     let directory = tempfile::tempdir().unwrap();
     let core = core(&directory).await;
     let gmail = mail_account(&core, Provider::Gmail, "ana@gmail.com").await;
-    let microsoft = mail_account(&core, Provider::Microsoft, "ana@outlook.com").await;
     let other = mail_account(&core, Provider::Generic, "ana@example.org").await;
     assert_eq!(core.link_service_for_account(gmail).await.unwrap(), None);
     assert!(core.google_scopes_in_use(gmail).await.unwrap().is_empty());
@@ -593,7 +591,6 @@ async fn a_message_sends_files_from_its_own_accounts_storage_or_the_server() {
     };
     assert_eq!(pick(gmail).await, Some(drive));
     // One account's storage doesn't take another's files.
-    assert_eq!(pick(microsoft).await, None);
     assert_eq!(pick(other).await, None);
     // Signing in again asks Google for Drive as well, to keep it.
     assert_eq!(
@@ -609,7 +606,6 @@ async fn a_message_sends_files_from_its_own_accounts_storage_or_the_server() {
     )
     .await;
     assert_eq!(pick(gmail).await, Some(drive));
-    assert_eq!(pick(microsoft).await, Some(server));
     assert_eq!(pick(other).await, Some(server));
 
     // An account that goes takes its storage with it.
@@ -622,17 +618,6 @@ async fn a_message_sends_files_from_its_own_accounts_storage_or_the_server() {
         left.iter().map(|service| service.id).collect::<Vec<_>>(),
         [server]
     );
-    let onedrive = kept_service(
-        &core,
-        LinkServiceKind::OneDrive,
-        Some(microsoft),
-        onedrive::API,
-    )
-    .await;
-    assert_eq!(pick(microsoft).await, Some(onedrive));
-    // Its storage has no password to forget.
-    core.remove_link_service(onedrive).await.unwrap();
-    assert_eq!(pick(microsoft).await, Some(server));
 }
 
 #[tokio::test]
@@ -828,227 +813,5 @@ async fn a_drive_link_the_organization_refuses_leaves_nothing_behind() {
     assert_eq!(
         request_line(&requests[4]),
         "DELETE /drive/v3/files/file1 HTTP/1.1"
-    );
-}
-
-#[tokio::test]
-async fn a_file_goes_up_to_onedrive_in_a_folder_of_its_own() {
-    let directory = tempfile::tempdir().unwrap();
-    let file = directory.path().join("plan.pdf");
-    std::fs::write(&file, b"%PDF report").unwrap();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}/", listener.local_addr().unwrap());
-    let (url, requests) = serve(
-        listener,
-        vec![
-            reply(
-                200,
-                json!({"id": "app1", "name": "Mail attachments", "folder": {}}),
-            ),
-            reply(201, json!({"id": "folder9", "folder": {}})),
-            reply(
-                200,
-                json!({"uploadUrl": format!("{base}up/abc"), "expirationDateTime": "2026-11-22T10:00:00Z"}),
-            ),
-            reply(
-                201,
-                json!({"id": "item1", "name": "Q3_ plan_.pdf", "size": 11, "parentReference": {"id": "folder9"}}),
-            ),
-            // A personal account without Microsoft 365 can't make a link expire.
-            reply(
-                400,
-                json!({"error": {"code": "invalidRequest", "message": "Invalid expiration date"}}),
-            ),
-            reply(
-                201,
-                json!({"id": "perm1", "link": {"type": "view", "scope": "anonymous", "webUrl": "https://1drv.ms/u/s!abc"}}),
-            ),
-            (204, None).into(),
-        ],
-    );
-    let drive =
-        onedrive::OneDrive::new(crate::net::proxy::Owner::App, &url, "graph-token".into()).unwrap();
-    let link = share_on_onedrive(&drive, 4, &file, "Q3: plan?.pdf", Some("2026-12-15".into()))
-        .await
-        .unwrap();
-    assert_eq!(link.url, "https://1drv.ms/u/s!abc");
-    assert_eq!(link.name, "Q3: plan?.pdf");
-    assert_eq!(link.size, 11);
-    assert_eq!(link.expires_on, None);
-    assert_eq!(
-        (link.share_id.as_str(), link.folder.as_str()),
-        ("item1", "folder9")
-    );
-    drive.delete(&link.folder).await.unwrap();
-
-    let requests = requests.await.unwrap();
-    assert_eq!(
-        request_line(&requests[0]),
-        "GET /me/drive/root:/Mail%20attachments HTTP/1.1"
-    );
-    assert!(
-        requests[0]
-            .to_lowercase()
-            .contains("authorization: bearer graph-token")
-    );
-    assert_eq!(
-        request_line(&requests[1]),
-        "POST /me/drive/items/app1/children HTTP/1.1"
-    );
-    let folder = body(&requests[1]);
-    assert_eq!(folder["name"].as_str().map(str::len), Some(12));
-    assert_eq!(folder["folder"], json!({}));
-    let line = request_line(&requests[2]);
-    // OneDrive refuses some characters in names.
-    assert_eq!(
-        line,
-        "POST /me/drive/items/folder9:/Q3_%20plan_.pdf:/createUploadSession HTTP/1.1"
-    );
-    assert_eq!(
-        body(&requests[2]),
-        json!({"item": {"@microsoft.graph.conflictBehavior": "rename"}})
-    );
-    assert_eq!(request_line(&requests[3]), "PUT /up/abc HTTP/1.1");
-    // Graph refuses a token with the file's bytes.
-    assert!(!requests[3].to_lowercase().contains("authorization"));
-    assert!(
-        requests[3]
-            .to_lowercase()
-            .contains("content-range: bytes 0-10/11")
-    );
-    assert_eq!(
-        request_line(&requests[4]),
-        "POST /me/drive/items/item1/createLink HTTP/1.1"
-    );
-    assert_eq!(
-        body(&requests[4]),
-        json!({"type": "view", "scope": "anonymous", "expirationDateTime": "2026-12-15T23:59:59Z"})
-    );
-    assert_eq!(
-        body(&requests[5]),
-        json!({"type": "view", "scope": "anonymous"})
-    );
-    assert_eq!(
-        request_line(&requests[6]),
-        "DELETE /me/drive/items/folder9 HTTP/1.1"
-    );
-}
-
-#[tokio::test]
-async fn a_large_file_goes_up_to_onedrive_from_where_the_session_says() {
-    let directory = tempfile::tempdir().unwrap();
-    let size = 10 * 1024 * 1024 + 7;
-    let file = file_of(&directory, "big.bin", size);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}/", listener.local_addr().unwrap());
-    let (url, requests) = serve(
-        listener,
-        vec![
-            reply(200, json!({"uploadUrl": format!("{base}up/big")})),
-            reply(202, json!({"nextExpectedRanges": ["5242880-"]})),
-            reply(201, json!({"id": "big", "parentReference": {"id": "f2"}})),
-        ],
-    );
-    let drive =
-        onedrive::OneDrive::new(crate::net::proxy::Owner::App, &url, "graph-token".into()).unwrap();
-    let (id, uploaded) = drive.upload(&file, "f2", "big.bin").await.unwrap();
-    assert_eq!((id.as_str(), uploaded), ("big", size as u64));
-    let requests = requests.await.unwrap();
-    assert_eq!(
-        request_line(&requests[0]),
-        "POST /me/drive/items/f2:/big.bin:/createUploadSession HTTP/1.1"
-    );
-    assert!(
-        requests[1]
-            .to_lowercase()
-            .contains("content-range: bytes 0-10485759/10485767")
-    );
-    assert!(requests[1].ends_with("<10485760 bytes>"));
-    assert!(
-        requests[2]
-            .to_lowercase()
-            .contains("content-range: bytes 5242880-10485766/10485767")
-    );
-    assert!(requests[2].ends_with("<5242887 bytes>"));
-}
-
-#[tokio::test]
-async fn an_empty_file_goes_up_to_onedrive_in_one_request() {
-    let directory = tempfile::tempdir().unwrap();
-    let file = file_of(&directory, "empty.txt", 0);
-    let (url, requests) = server(vec![reply(
-        201,
-        json!({"id": "e1", "parentReference": {"id": "f3"}}),
-    )])
-    .await;
-    let drive =
-        onedrive::OneDrive::new(crate::net::proxy::Owner::App, &url, "graph-token".into()).unwrap();
-    let (id, size) = drive.upload(&file, "f3", "empty.txt").await.unwrap();
-    assert_eq!((id.as_str(), size), ("e1", 0));
-    let requests = requests.await.unwrap();
-    assert_eq!(
-        request_line(&requests[0]),
-        "PUT /me/drive/items/f3:/empty.txt:/content HTTP/1.1"
-    );
-    assert!(
-        requests[0]
-            .to_lowercase()
-            .contains("authorization: bearer graph-token")
-    );
-}
-
-#[tokio::test]
-async fn a_onedrive_link_the_organization_refuses_leaves_nothing_behind() {
-    let directory = tempfile::tempdir().unwrap();
-    let file = file_of(&directory, "notes.txt", 5);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}/", listener.local_addr().unwrap());
-    let (url, requests) = serve(
-        listener,
-        vec![
-            // The app's folder isn't there yet, and is made.
-            reply(
-                404,
-                json!({"error": {"code": "itemNotFound", "message": "The resource could not be found."}}),
-            ),
-            reply(201, json!({"id": "app1", "folder": {}})),
-            reply(201, json!({"id": "folder2", "folder": {}})),
-            reply(200, json!({"uploadUrl": format!("{base}up/n")})),
-            reply(
-                201,
-                json!({"id": "item2", "parentReference": {"id": "folder2"}}),
-            ),
-            reply(
-                403,
-                json!({"error": {"code": "accessDenied", "message": "Access denied"}}),
-            ),
-            (204, None).into(),
-        ],
-    );
-    let drive =
-        onedrive::OneDrive::new(crate::net::proxy::Owner::App, &url, "graph-token".into()).unwrap();
-    let error = share_on_onedrive(&drive, 1, &file, "notes.txt", None)
-        .await
-        .unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "Your organization doesn't allow links that anyone can open."
-    );
-    let requests = requests.await.unwrap();
-    assert_eq!(
-        request_line(&requests[1]),
-        "POST /me/drive/root/children HTTP/1.1"
-    );
-    assert_eq!(
-        body(&requests[1]),
-        json!({"name": "Mail attachments", "folder": {}, "@microsoft.graph.conflictBehavior": "fail"})
-    );
-    assert_eq!(
-        request_line(&requests[2]),
-        "POST /me/drive/items/app1/children HTTP/1.1"
-    );
-    assert_eq!(
-        request_line(&requests[6]),
-        "DELETE /me/drive/items/folder2 HTTP/1.1"
     );
 }

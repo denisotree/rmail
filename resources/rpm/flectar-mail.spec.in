@@ -44,7 +44,7 @@ Recommends:     xdg-desktop-portal
 
 %description
 Flectar Mail is a native Rust and Slint mail client with offline-first
-storage, Gmail and Microsoft account support, contacts, and calendars.
+storage, Gmail account support, contacts, and calendars.
 
 %prep
 

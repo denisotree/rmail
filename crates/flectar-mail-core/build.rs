@@ -2,27 +2,19 @@ use cfg_aliases::cfg_aliases;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-const DESKTOP_OAUTH_ENV: [&str; 3] = [
+const DESKTOP_OAUTH_ENV: [&str; 2] = [
     "FLECTAR_GOOGLE_DESKTOP_CLIENT_ID",
     "FLECTAR_GOOGLE_DESKTOP_CLIENT_SECRET",
-    "FLECTAR_MICROSOFT_DESKTOP_CLIENT_ID",
 ];
 
 /// Mobile OAuth registrations are client types of one platform, so each
 /// platform bundles its own: the name the core reads, and the build
 /// variable that supplies it on Android and on iOS.
-const MOBILE_OAUTH_ENV: [(&str, &str, &str); 2] = [
-    (
-        "FLECTAR_MOBILE_GOOGLE_CLIENT_ID",
-        "FLECTAR_GOOGLE_ANDROID_CLIENT_ID",
-        "FLECTAR_GOOGLE_IOS_CLIENT_ID",
-    ),
-    (
-        "FLECTAR_MOBILE_MICROSOFT_CLIENT_ID",
-        "FLECTAR_MICROSOFT_ANDROID_CLIENT_ID",
-        "FLECTAR_MICROSOFT_IOS_CLIENT_ID",
-    ),
-];
+const MOBILE_OAUTH_ENV: [(&str, &str, &str); 1] = [(
+    "FLECTAR_MOBILE_GOOGLE_CLIENT_ID",
+    "FLECTAR_GOOGLE_ANDROID_CLIENT_ID",
+    "FLECTAR_GOOGLE_IOS_CLIENT_ID",
+)];
 
 /// Which builds can take each other's OAuth sign-ins: those that sign in
 /// with the same kind of registration.
@@ -144,7 +136,6 @@ mod tests {
                 # comment
                 export FLECTAR_GOOGLE_DESKTOP_CLIENT_ID="google-id"
                 FLECTAR_GOOGLE_DESKTOP_CLIENT_SECRET='google-secret'
-                FLECTAR_MICROSOFT_DESKTOP_CLIENT_ID=ms-id
                 UNRELATED=value
             "#,
         );
@@ -153,31 +144,18 @@ mod tests {
             values["FLECTAR_GOOGLE_DESKTOP_CLIENT_SECRET"],
             "google-secret"
         );
-        assert_eq!(values["FLECTAR_MICROSOFT_DESKTOP_CLIENT_ID"], "ms-id");
         assert!(!values.contains_key("UNRELATED"));
     }
 
     #[test]
     fn mobile_builds_bundle_their_own_platform_registrations() {
-        for (target_os, google, microsoft) in [
-            (
-                "ios",
-                "FLECTAR_GOOGLE_IOS_CLIENT_ID",
-                "FLECTAR_MICROSOFT_IOS_CLIENT_ID",
-            ),
-            (
-                "android",
-                "FLECTAR_GOOGLE_ANDROID_CLIENT_ID",
-                "FLECTAR_MICROSOFT_ANDROID_CLIENT_ID",
-            ),
+        for (target_os, google) in [
+            ("ios", "FLECTAR_GOOGLE_IOS_CLIENT_ID"),
+            ("android", "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"),
         ] {
             assert_eq!(
                 mobile_oauth_source(target_os, "FLECTAR_MOBILE_GOOGLE_CLIENT_ID"),
                 Some(google)
-            );
-            assert_eq!(
-                mobile_oauth_source(target_os, "FLECTAR_MOBILE_MICROSOFT_CLIENT_ID"),
-                Some(microsoft)
             );
         }
         assert_eq!(mobile_oauth_source("ios", "UNRELATED"), None);

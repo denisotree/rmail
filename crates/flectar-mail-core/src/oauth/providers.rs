@@ -5,22 +5,6 @@ use crate::models::Provider;
 /// the default GOOGLE scopes: mail-only accounts should not be asked for it.
 pub const GOOGLE_CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar";
 
-/// Incremental-consent scope (Microsoft Graph) for creating Teams meetings.
-/// Kept out of the default MICROSOFT scopes: those all target
-/// `outlook.office.com`, and Microsoft issues a single-resource access token,
-/// so mixing a `graph.microsoft.com` scope into the mail token would break the
-/// IMAP/SMTP audience. It is consented separately and redeemed for its own
-/// Graph-audience token (see `TokenProvider::access_token_for_scope`).
-pub const MS_ONLINE_MEETINGS_SCOPE: &str = "https://graph.microsoft.com/OnlineMeetings.ReadWrite";
-
-/// Incremental-consent scope (Microsoft Graph) for writing events into the
-/// user's Outlook / Microsoft 365 calendar, so events created in the app show
-/// up in Outlook and Teams. Same single-resource caveat as the meetings scope.
-pub const MS_CALENDARS_SCOPE: &str = "https://graph.microsoft.com/Calendars.ReadWrite";
-/// Reading and changing a Microsoft mailbox's settings, such as its automatic
-/// replies (#239). It needs no admin consent and works for personal accounts.
-pub const MS_MAILBOX_SETTINGS_SCOPE: &str = "https://graph.microsoft.com/MailboxSettings.ReadWrite";
-
 /// Incremental-consent scope for Google Drive, to send large files by link. It reaches only
 /// files the app made, and Google counts it as non-sensitive.
 pub const GOOGLE_DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
@@ -28,9 +12,6 @@ pub const GOOGLE_DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive
 /// replies (#239). Reading them needs only the mail scope.
 pub const GMAIL_SETTINGS_SCOPE: &str = "https://www.googleapis.com/auth/gmail.settings.basic";
 
-/// Incremental-consent scope (Microsoft Graph) for OneDrive, to send large files by link.
-/// Same single-resource caveat as the meetings scope.
-pub const MS_FILES_SCOPE: &str = "https://graph.microsoft.com/Files.ReadWrite";
 use std::collections::HashMap;
 use std::sync::{OnceLock, RwLock};
 
@@ -53,47 +34,18 @@ pub const GOOGLE: OAuthProviderConfig = OAuthProviderConfig {
     client_secret_env: "FLECTAR_GOOGLE_DESKTOP_CLIENT_SECRET",
 };
 
-pub const MICROSOFT: OAuthProviderConfig = OAuthProviderConfig {
-    auth_url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-    token_url: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-    scopes: &[
-        "https://outlook.office.com/IMAP.AccessAsUser.All",
-        "https://outlook.office.com/SMTP.Send",
-        "offline_access",
-        "openid",
-        "profile",
-        "email",
-    ],
-    client_id_env: "FLECTAR_MICROSOFT_DESKTOP_CLIENT_ID",
-    // Entra public desktop clients use PKCE and never have a client secret.
-    client_secret_env: "",
-};
-
 pub fn for_provider(p: Provider) -> Option<&'static OAuthProviderConfig> {
     match p {
         Provider::Gmail => Some(&GOOGLE),
-        Provider::Microsoft => Some(&MICROSOFT),
         Provider::Generic => None,
     }
 }
 
 /// Validate local syntax, not the existence or consent status of a provider
-/// registration. Microsoft application IDs are non-nil, hyphenated GUIDs.
+/// registration.
 pub fn validate_client_id(provider: Provider, client_id: &str) -> Result<()> {
     let id = client_id.trim();
     let valid = match provider {
-        Provider::Microsoft => {
-            let bytes = id.as_bytes();
-            bytes.len() == 36
-                && bytes.iter().enumerate().all(|(index, byte)| {
-                    if matches!(index, 8 | 13 | 18 | 23) {
-                        *byte == b'-'
-                    } else {
-                        byte.is_ascii_hexdigit()
-                    }
-                })
-                && id != "00000000-0000-0000-0000-000000000000"
-        }
         // Google client IDs are opaque. Reject our former build placeholder
         // without imposing an undocumented format on existing registrations.
         Provider::Gmail => {
@@ -107,7 +59,6 @@ pub fn validate_client_id(provider: Provider, client_id: &str) -> Result<()> {
         Ok(())
     } else {
         Err(CoreError::Auth(match provider {
-            Provider::Microsoft => "Enter the Microsoft Application (client) ID from your app registration in Sign-in settings; it must be a nonzero GUID, not a placeholder.".into(),
             Provider::Gmail => "Enter your Google OAuth client ID in Sign-in settings; a test placeholder cannot be used for sign-in.".into(),
             Provider::Generic => "provider does not use oauth".into(),
         }))
@@ -172,7 +123,6 @@ fn bundled_credentials(provider: Provider) -> Option<(String, Option<String>)> {
     #[cfg(mobile)]
     let (client_id, client_secret) = match provider {
         Provider::Gmail => (option_env!("FLECTAR_MOBILE_GOOGLE_CLIENT_ID"), None),
-        Provider::Microsoft => (option_env!("FLECTAR_MOBILE_MICROSOFT_CLIENT_ID"), None),
         Provider::Generic => return None,
     };
     #[cfg(desktop)]
@@ -181,7 +131,6 @@ fn bundled_credentials(provider: Provider) -> Option<(String, Option<String>)> {
             option_env!("FLECTAR_GOOGLE_DESKTOP_CLIENT_ID"),
             option_env!("FLECTAR_GOOGLE_DESKTOP_CLIENT_SECRET"),
         ),
-        Provider::Microsoft => (option_env!("FLECTAR_MICROSOFT_DESKTOP_CLIENT_ID"), None),
         Provider::Generic => return None,
     };
     // Invalid build-time defaults must not enable the sign-in buttons. Runtime
@@ -236,7 +185,6 @@ pub fn resolve_credentials(provider: Provider) -> Result<(String, Option<String>
             "FLECTAR_MAIL_GOOGLE_CLIENT_ID",
             Some("FLECTAR_MAIL_GOOGLE_CLIENT_SECRET"),
         ),
-        Provider::Microsoft => ("FLECTAR_MAIL_MS_CLIENT_ID", None),
         Provider::Generic => {
             return Err(CoreError::Auth("provider does not use oauth".into()));
         }
@@ -261,13 +209,11 @@ fn bundled_client_id_env(provider: Provider) -> &'static str {
     #[cfg(mobile)]
     return match provider {
         Provider::Gmail => env!("FLECTAR_MOBILE_GOOGLE_CLIENT_ID_SOURCE"),
-        Provider::Microsoft => env!("FLECTAR_MOBILE_MICROSOFT_CLIENT_ID_SOURCE"),
         Provider::Generic => "",
     };
     #[cfg(desktop)]
     match provider {
         Provider::Gmail => GOOGLE.client_id_env,
-        Provider::Microsoft => MICROSOFT.client_id_env,
         Provider::Generic => "",
     }
 }
@@ -275,38 +221,6 @@ fn bundled_client_id_env(provider: Provider) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn rejects_nil_and_malformed_microsoft_app_ids() {
-        for id in [
-            "",
-            " ",
-            "00000000-0000-0000-0000-000000000000",
-            "00000000000000000000000000000000",
-            "ms-id",
-            "11111111-2222-4333-8444-55555555555z",
-            "111111112222-4333-8444-555555555555",
-            "{11111111-2222-4333-8444-555555555555}",
-            "11111111-2222-4333-8444-555555555555?x=1",
-        ] {
-            assert!(
-                validate_client_id(Provider::Microsoft, id).is_err(),
-                "{id:?}"
-            );
-            assert!(checked_credentials(Provider::Microsoft, id, None).is_err());
-        }
-        for id in [
-            "11111111-2222-4333-8444-555555555555",
-            "ABCDEF01-2345-4678-9ABC-DEF012345678",
-            "  abcdef01-2345-4678-9abc-def012345678  ",
-        ] {
-            let (actual, secret) =
-                checked_credentials(Provider::Microsoft, id, Some("ignored")).unwrap();
-            assert_eq!(actual, id.trim());
-            assert!(secret.is_none());
-        }
-        assert!(validate_custom_client_id(Provider::Microsoft, "  ").is_ok());
-    }
 
     #[test]
     fn google_ios_clients_redirect_to_their_reversed_client_id() {
@@ -347,45 +261,24 @@ mod tests {
     fn resolve_uses_configured_values_and_clears() {
         // Explicit settings always win, including in a release build that has
         // an official registration compiled into it.
-        set_configured(
-            Provider::Microsoft,
-            "  11111111-2222-4333-8444-555555555555  ",
-            "",
-        );
-        let (id, secret) = resolve_credentials(Provider::Microsoft).unwrap();
-        assert_eq!(id, "11111111-2222-4333-8444-555555555555");
-        assert_eq!(secret, None);
-
-        set_configured(
-            Provider::Microsoft,
-            "11111111-2222-4333-8444-555555555555",
-            "  ignored-secret ",
-        );
-        let (_, secret) = resolve_credentials(Provider::Microsoft).unwrap();
-        assert_eq!(secret, None);
-
         set_configured(Provider::Gmail, "google-id", "  s3cret ");
-        let (_, secret) = resolve_credentials(Provider::Gmail).unwrap();
+        let (id, secret) = resolve_credentials(Provider::Gmail).unwrap();
+        assert_eq!(id, "google-id");
         assert_eq!(secret.as_deref(), Some("s3cret"));
-        set_configured(Provider::Gmail, "", "");
 
         // Even if a valid default is bundled, an invalid explicit override
         // cannot authorize under that default's different app registration.
-        set_configured(
-            Provider::Microsoft,
-            "00000000-0000-0000-0000-000000000000",
-            "",
-        );
-        assert!(resolve_credentials(Provider::Microsoft).is_err());
+        set_configured(Provider::Gmail, "test.apps.googleusercontent.com", "");
+        assert!(resolve_credentials(Provider::Gmail).is_err());
 
         // Empty id clears the custom registration. A bundled registration may
         // then become active, so only verify that the custom value is gone.
-        set_configured(Provider::Microsoft, "", "whatever");
+        set_configured(Provider::Gmail, "", "whatever");
         assert_ne!(
-            resolve_credentials(Provider::Microsoft)
+            resolve_credentials(Provider::Gmail)
                 .ok()
                 .map(|entry| entry.0),
-            Some("11111111-2222-4333-8444-555555555555".to_owned())
+            Some("google-id".to_owned())
         );
     }
 

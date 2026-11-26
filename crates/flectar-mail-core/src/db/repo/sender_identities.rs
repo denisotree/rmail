@@ -298,7 +298,6 @@ mod tests {
     fn account(conn: &Connection, provider: Provider) -> i64 {
         let (auth_kind, mail_protocol) = match provider {
             Provider::Gmail => (AuthKind::Oauth2, MailProtocol::Gmail),
-            Provider::Microsoft => (AuthKind::Oauth2, MailProtocol::Imap),
             Provider::Generic => (AuthKind::Password, MailProtocol::Imap),
         };
         accounts::insert(

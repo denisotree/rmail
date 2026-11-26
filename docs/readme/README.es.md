@@ -47,7 +47,7 @@ una fracción de la memoria de un cliente de correo típico basado en tecnologí
 | **Unos 20 MB de memoria privada en reposo** | Unos 105 MB contando su código y bibliotecas, y la doceava parte de la memoria privada que usa Thunderbird con el mismo buzón. Consulta [Rendimiento](#-rendimiento). |
 | **Todo en un mismo lugar** | Pasa del correo a los calendarios y contactos sin tener que combinar varias aplicaciones independientes. |
 | **Sin conexión por diseño** | Tu buzón y tu calendario se guardan localmente, así que los datos sincronizados siguen siendo útiles sin conexión. |
-| **Compatible con tus cuentas** | Conecta Gmail, Outlook y Microsoft 365, o servicios basados en los estándares IMAP, POP3, SMTP, JMAP, CalDAV y CardDAV. |
+| **Compatible con tus cuentas** | Conecta Gmail, o servicios basados en los estándares IMAP, POP3, SMTP, JMAP, CalDAV y CardDAV. |
 | **Privacidad por defecto** | Las imágenes remotas se bloquean hasta que las permites, así que los píxeles de seguimiento no pueden revelar cuándo lees un mensaje. |
 | **Seguridad desde la arquitectura** | El correo nunca se abre en una WebView. Un sistema nativo en Rust renderiza su HTML y CSS sin ejecutar los scripts de los mensajes, lo que evita la superficie de ataque de un navegador integrado. |
 | **Un renderizador experimental en Rust** | Renderizar el correo sin un motor de navegador es un terreno nuevo. Puede que los mensajes complejos aún no se muestren correctamente mientras mejora la compatibilidad. |
@@ -335,9 +335,9 @@ se publican en [GitHub Releases](https://github.com/flectar/mail/releases).
 | iOS 17+ (iPhone y iPad) | `.ipa` sin firmar | Se instala con AltStore, SideStore o Sideloadly usando tu ID de Apple. |
 
 Las compilaciones sin claves de aplicación OAuth mantienen desactivado el
-inicio de sesión en Gmail y Outlook. Usa el engranaje de **Ajustes de inicio
+inicio de sesión en Gmail. Usa el engranaje de **Ajustes de inicio
 de sesión** de la pantalla de bienvenida para añadir tu propio registro de
-aplicación de Google o Microsoft, o conecta una cuenta IMAP, POP3 o JMAP.
+aplicación de Google, o conecta una cuenta IMAP, POP3 o JMAP.
 
 La [guía de instalación](../install.md) explica los comandos de instalación, el
 llavero y el portal del escritorio en Linux, las notas sobre Flatpak y RPM, cómo

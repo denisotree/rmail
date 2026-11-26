@@ -429,7 +429,6 @@ class ReleaseTests(unittest.TestCase):
                 env={**os.environ, "ANDROID_HOME": str(root)}, text=True,
             )
             self.assertIn("Google Android OAuth SHA-1: CE:48:C4:6E:4A:A0:46:EF:00:7C:1F:96:5F:87:97:69:1B:A4:0E:9F", output)
-            self.assertIn("Microsoft redirect URI: msauth://com.flectar.mail/", output)
 
     def test_android_signing_uses_certificate_not_display_name(self):
         digest = "ab" * 32

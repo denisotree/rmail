@@ -149,7 +149,6 @@ impl OAuthRedirectBroker for LoopbackRedirectBroker {
         let server = LoopbackServer::bind().await?;
         let redirect_uri = match provider {
             Provider::Gmail => server.ipv4_redirect_uri(),
-            Provider::Microsoft => server.localhost_redirect_uri(),
             Provider::Generic => return Err(CoreError::Auth("provider does not use oauth".into())),
         };
         let (sender, manual_redirect) = tokio::sync::oneshot::channel();

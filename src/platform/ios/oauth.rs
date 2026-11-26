@@ -1,11 +1,9 @@
-//! Gmail and Outlook sign-in with ASWebAuthenticationSession
+//! Gmail sign-in with ASWebAuthenticationSession
 //! (platform/ios/WebAuthentication.m).
 //!
-//! Both providers need iOS registrations, bundled with
-//! `FLECTAR_GOOGLE_IOS_CLIENT_ID` and `FLECTAR_MICROSOFT_IOS_CLIENT_ID`
-//! (platform/ios/README.md): Google's iOS clients redirect to their reversed
-//! client ID, and Microsoft's iOS platform registration to
-//! `msauth.com.flectar.mail://auth`.
+//! Google needs an iOS registration, bundled with
+//! `FLECTAR_GOOGLE_IOS_CLIENT_ID` (platform/ios/README.md): Google's iOS
+//! clients redirect to their reversed client ID.
 
 use super::super::web_authentication::{Outcome, SessionPresenter, WebAuthentication};
 use std::{

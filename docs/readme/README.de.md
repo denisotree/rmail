@@ -45,7 +45,7 @@ Flectar Mail ist eine schlanke, native Anwendung für E-Mails, Kalender und Kont
 | **Etwa 20 MB privater Speicher im Leerlauf** | Etwa 105 MB samt Programmcode und Bibliotheken, und ein Zwölftel des privaten Speichers, den Thunderbird mit demselben Postfach belegt. Siehe [Leistung](#-leistung). |
 | **Alles an einem Ort** | Wechsle zwischen E-Mails, Kalendern und Kontakten, ohne verschiedene Anwendungen zusammenstellen zu müssen. |
 | **Für die Offline-Nutzung entwickelt** | Postfach und Kalender werden lokal gespeichert. Synchronisierte Daten bleiben so auch ohne Verbindung nutzbar. |
-| **Für deine Konten** | Gmail, Outlook und Microsoft 365 oder Dienste auf Basis von IMAP, POP3, SMTP, JMAP, CalDAV und CardDAV. |
+| **Für deine Konten** | Gmail oder Dienste auf Basis von IMAP, POP3, SMTP, JMAP, CalDAV und CardDAV. |
 | **Datenschutz als Voreinstellung** | Externe Bilder bleiben bis zu deiner Freigabe gesperrt, sodass Tracking-Pixel nicht melden können, wann du eine Nachricht liest. |
 | **Sicherheit durch die Architektur** | E-Mails werden niemals in einer WebView geöffnet. Eine native Rust-Pipeline rendert ihr HTML und CSS, ohne darin enthaltene Skripte auszuführen, und vermeidet so die Angriffsfläche eines eingebetteten Browsers. |
 | **Ein experimenteller Rust-Renderer** | E-Mails ohne Browser-Engine darzustellen ist Neuland. Die Kompatibilität wird laufend verbessert, doch komplexe Nachrichten werden möglicherweise noch nicht korrekt angezeigt. |
@@ -314,7 +314,7 @@ Flectar Mail wird derzeit entwickelt und ist noch nicht stabil. Vorschauversione
 | Android 8.0+ (arm64) | Signiertes APK | Vorschauversionen und stabile Veröffentlichungen teilen dieselbe App-Identität. |
 | iOS 17+ (iPhone und iPad) | Unsigniertes `.ipa` | Installiere es mit AltStore, SideStore oder Sideloadly und deiner Apple-ID. |
 
-In Builds ohne OAuth-App-Schlüssel bleiben Gmail- und Outlook-Anmeldung deaktiviert. Über das Zahnrad **Anmeldeeinstellungen** auf dem Begrüßungsbildschirm kannst du deine eigene Google- oder Microsoft-App-Registrierung hinzufügen oder ein IMAP-, POP3- oder JMAP-Konto verbinden.
+In Builds ohne OAuth-App-Schlüssel bleibt die Gmail-Anmeldung deaktiviert. Über das Zahnrad **Anmeldeeinstellungen** auf dem Begrüßungsbildschirm kannst du deine eigene Google-App-Registrierung hinzufügen oder ein IMAP-, POP3- oder JMAP-Konto verbinden.
 
 Die [Installationsanleitung](../install.md) behandelt Installationsbefehle, Schlüsselbund und Desktop-Portal unter Linux, Hinweise zu Flatpak und RPM, das Prüfen von Downloads, die Android-Signatur, das Sideloading unter iOS und das Bauen aus dem Quellcode mit `cargo run --bin flectar-mail`.
 

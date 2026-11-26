@@ -160,7 +160,6 @@ pub(crate) fn load_tab(app: &AppWindow, runtime: &Handle, core: Arc<Core>, confi
     };
     let kind = match (config.provider, config.mail_protocol) {
         (Provider::Gmail, _) => Server::Gmail,
-        (Provider::Microsoft, _) => Server::Outlook,
         (_, MailProtocol::Jmap) => Server::Jmap,
         (_, MailProtocol::Imap) => Server::Sieve,
         _ => {
@@ -172,7 +171,7 @@ pub(crate) fn load_tab(app: &AppWindow, runtime: &Handle, core: Arc<Core>, confi
     // A JMAP server offers them when a sync could read them, and an IMAP
     // server when it runs Sieve scripts, which the app asks it the first
     // time.
-    ui.set_auto_reply_supported(matches!(kind, Server::Gmail | Server::Outlook));
+    ui.set_auto_reply_supported(kind == Server::Gmail);
     ui.set_auto_reply_unsupported_text(if kind == Server::Sieve {
         translated(
             app,
@@ -187,9 +186,6 @@ pub(crate) fn load_tab(app: &AppWindow, runtime: &Handle, core: Arc<Core>, confi
             Server::Gmail => UiMessage::plain(
                 "Gmail answers each sender once, and again after four days. Mailing lists and spam get no reply.",
             ),
-            Server::Outlook => {
-                UiMessage::plain("Outlook answers each sender once while replies are on.")
-            }
             Server::Jmap => UiMessage::plain(
                 "Your server answers each sender once every few days, and never mailing lists.",
             ),
@@ -198,24 +194,16 @@ pub(crate) fn load_tab(app: &AppWindow, runtime: &Handle, core: Arc<Core>, confi
             ),
         },
     ));
-    // Outlook's replies have no subject of their own, and its days need an end.
-    ui.set_auto_reply_subject_available(kind != Server::Outlook);
-    ui.set_auto_reply_needs_last_day(kind == Server::Outlook);
     // JMAP and Sieve replies go to every sender. Work accounts can keep
-    // Gmail's and Outlook's inside the organization, and Outlook always
-    // answers it.
+    // Gmail's inside the organization.
     let work = !personal_account(&config.email);
-    let senders = matches!(kind, Server::Gmail | Server::Outlook);
+    let senders = kind == Server::Gmail;
     ui.set_auto_reply_contacts_available(senders);
     ui.set_auto_reply_domain_available(work && senders);
-    let contacts = if work && kind == Server::Outlook {
-        UiMessage::plain(
-            "Senders outside your organization who aren't in your contacts get no reply.",
-        )
-    } else {
-        UiMessage::plain("Senders who aren't in your contacts get no reply.")
-    };
-    ui.set_auto_reply_contacts_note(translated(app, &contacts));
+    ui.set_auto_reply_contacts_note(translated(
+        app,
+        &UiMessage::plain("Senders who aren't in your contacts get no reply."),
+    ));
     show_form(app, &AutoReply::default());
     let account_id = config.id;
     let weak = app.as_weak();
@@ -264,26 +252,20 @@ pub(crate) fn load_tab(app: &AppWindow, runtime: &Handle, core: Arc<Core>, confi
 enum Server {
     /// Gmail's vacation responder.
     Gmail,
-    /// A Microsoft mailbox's settings.
-    Outlook,
     /// JMAP's VacationResponse.
     Jmap,
     /// A Sieve script of the app's own on an IMAP server.
     Sieve,
 }
 
-/// Whether `email` is a personal Google or Microsoft account, which has no
+/// Whether `email` is a personal Google account, which has no
 /// organization to keep replies inside.
 fn personal_account(email: &str) -> bool {
     let domain = email
         .rsplit_once('@')
         .map_or("", |(_, domain)| domain)
         .to_ascii_lowercase();
-    let first = domain.split('.').next().unwrap_or_default();
-    matches!(
-        domain.as_str(),
-        "gmail.com" | "googlemail.com" | "msn.com" | "passport.com"
-    ) || matches!(first, "outlook" | "hotmail" | "live" | "windowslive")
+    matches!(domain.as_str(), "gmail.com" | "googlemail.com")
 }
 
 fn show_form(app: &AppWindow, reply: &AutoReply) {
@@ -313,11 +295,6 @@ fn form_reply(ui: &AccountMailPreferences<'_>) -> Result<AutoReply, UiMessage> {
     {
         return Err(UiMessage::plain("The last day comes before the first."));
     }
-    if ui.get_auto_reply_needs_last_day() && first.is_some() && last.is_none() {
-        return Err(UiMessage::plain(
-            "Outlook needs a last day with a first day.",
-        ));
-    }
     let enabled = ui.get_auto_reply_on();
     let text = ui.get_auto_reply_text().trim().to_owned();
     if enabled && text.is_empty() {
@@ -325,11 +302,7 @@ fn form_reply(ui: &AccountMailPreferences<'_>) -> Result<AutoReply, UiMessage> {
     }
     Ok(AutoReply {
         enabled,
-        subject: if ui.get_auto_reply_subject_available() {
-            ui.get_auto_reply_subject().trim().to_owned()
-        } else {
-            String::new()
-        },
+        subject: ui.get_auto_reply_subject().trim().to_owned(),
         text,
         // From the start of the first day to the end of the last, here.
         starts_at: first.and_then(local_midnight),
@@ -526,20 +499,10 @@ mod tests {
 
     #[test]
     fn personal_accounts_have_no_organization() {
-        for email in [
-            "a@gmail.com",
-            "a@outlook.com",
-            "a@hotmail.co.uk",
-            "a@live.de",
-            "a@msn.com",
-        ] {
+        for email in ["a@gmail.com", "a@googlemail.com"] {
             assert!(personal_account(email), "{email}");
         }
-        for email in [
-            "a@flectar.com",
-            "a@contoso.onmicrosoft.com",
-            "a@liverpool.ac.uk",
-        ] {
+        for email in ["a@flectar.com", "a@example.org"] {
             assert!(!personal_account(email), "{email}");
         }
     }

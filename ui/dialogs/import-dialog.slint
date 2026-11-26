@@ -21,7 +21,7 @@ export struct ImportAccountRow {
     server: string,
     // ready | already-added | unsupported
     status: string,
-    // password | google | microsoft
+    // password | google
     sign-in: string,
     selected: bool,
     findings: [ImportFindingRow],
@@ -146,7 +146,6 @@ global ImportText {
         if code == "invalid-server" { return @tr("The server settings for {} are not valid.", detail); }
         if code == "duplicate-in-source" { return @tr("This address appears earlier in the file."); }
         if code == "password-mechanism-changed" { return @tr("Your password will be sent over the encrypted connection instead of with CRAM-MD5."); }
-        if code == "microsoft-sign-in-replaces-password" { return @tr("You will sign in with Microsoft instead of a password."); }
         if code == "google-sign-in-replaces-password" { return @tr("You will sign in with Google instead of a password."); }
         if code == "oauth-login-unsupported" { return @tr("The account signs in as {}, which is not an email address. Add it with its own address instead.", detail); }
         if code == "oauth-replaced-by-password" { return @tr("Flectar Mail cannot use browser sign-in for {}. Sign in with an app password.", detail); }
@@ -686,7 +685,6 @@ export component ImportDialog inherits Rectangle {
                                             text: account.status == "already-added" ? @tr("Already in Flectar Mail")
                                                 : account.status == "unsupported" ? @tr("Cannot be imported")
                                                 : account.sign-in == "google" ? @tr("Sign in with Google after import")
-                                                : account.sign-in == "microsoft" ? @tr("Sign in with Microsoft after import")
                                                 : @tr("{} · enter your password after import", account.server);
                                             color: account.status == "unsupported" ? AppTheme.destructive : AppTheme.secondary;
                                             font-size: TypeScale.caption;

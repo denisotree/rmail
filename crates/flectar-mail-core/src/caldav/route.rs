@@ -128,20 +128,15 @@ mod tests {
     fn a_new_invitation_copy_goes_only_to_a_caldav_server() {
         let c = testutil::calendar_conn();
         let google = add_connection(&c, 1, CalendarConnectionKind::Google);
-        let exchange = add_connection(&c, 1, CalendarConnectionKind::Microsoft);
         let caldav = add_connection(&c, 1, CalendarConnectionKind::Generic);
         let primary =
             repo::caldav::upsert_calendar(&c, &google, "https://g/primary/", None, None, false)
-                .unwrap();
-        let outlook =
-            repo::caldav::upsert_calendar(&c, &exchange, "ms-calendar-1", None, None, false)
                 .unwrap();
         let work = repo::caldav::upsert_calendar(&c, &caldav, "https://d/work/", None, None, false)
             .unwrap();
         repo::caldav::set_default_calendar(&c, 1, primary).unwrap();
         // Invitations from mail: not created here, not on a server yet.
         insert(&c, "invite-default", None, None, 1, 0);
-        insert(&c, "invite-outlook", Some(outlook), None, 1, 0);
         insert(&c, "invite-work", Some(work), None, 1, 0);
         // An event the user made, and an invitation already on Google.
         insert(&c, "mine", None, None, 1, 0);
@@ -157,7 +152,6 @@ mod tests {
             routed(&routes, google.id),
             vec![("mine".into(), primary), ("on-google".into(), primary)]
         );
-        assert!(routed(&routes, exchange.id).is_empty());
         assert_eq!(
             routed(&routes, caldav.id),
             vec![("invite-work".into(), work)]

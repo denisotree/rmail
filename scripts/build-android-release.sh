@@ -46,12 +46,6 @@ if [[ "$preview" == true ]]; then
 else
   python3 "$project_dir/scripts/verify-android-oauth.py" --require-all
 fi
-if [[ "$preview" == false || -n "${FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI:-}" ]]; then
-  if [[ ! "${FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI:-}" =~ ^msauth://com\.flectar\.mail/.+ ]]; then
-    printf 'Microsoft redirect must be msauth://com.flectar.mail/<signature-hash>.\n' >&2
-    exit 1
-  fi
-fi
 if [[ -z "$android_sdk" || ! -d "$android_sdk" ]]; then
   printf 'Android SDK not found. Set ANDROID_HOME.\n' >&2
   exit 1
@@ -120,17 +114,6 @@ if ! command -v jarsigner >/dev/null 2>&1 \
   || ! jarsigner -verify "$artifact_dir/flectar-mail.aab" >/dev/null; then
   printf 'The production App Bundle signature could not be verified.\n' >&2
   exit 1
-fi
-
-if [[ -n "${FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI:-}" ]]; then
-  actual_redirect="$(ANDROID_HOME="$android_sdk" "$project_dir/scripts/android-signing-identities.sh" \
-    "$artifact_dir/flectar-mail.apk" | sed -n 's/^Microsoft redirect URI: //p')"
-  if [[ "$actual_redirect" != "$FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI" ]]; then
-    printf 'The Entra redirect does not match the APK signing certificate.\n' >&2
-    printf 'Configured: %s\nActual:     %s\n' \
-      "$FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI" "$actual_redirect" >&2
-    exit 1
-  fi
 fi
 
 ANDROID_HOME="$android_sdk" "$project_dir/scripts/verify-android-apk.sh" \

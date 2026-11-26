@@ -1,7 +1,7 @@
 //! Calendar connections (each server an account syncs with) and the
 //! collections they discovered. Credentials never live here: CalDAV app
-//! passwords go to the keyring under their connection, Google and Microsoft
-//! ride the account's OAuth tokens.
+//! passwords go to the keyring under their connection, Google rides the
+//! account's OAuth tokens.
 
 use crate::error::Result;
 use crate::models::{Calendar, CalendarConnection, CalendarConnectionKind};
@@ -124,7 +124,6 @@ pub fn get_connection(conn: &Connection, connection_id: i64) -> Result<Option<Co
     .map_err(Into::into)
 }
 
-/// The account's Google or Microsoft connection, which exists at most once.
 /// How the connection's server schedules for the account, as last asked
 /// ([`crate::caldav::discovery::scheduling`]), and when it was asked. None
 /// until then.
@@ -176,6 +175,7 @@ pub fn set_scheduling(
     Ok(())
 }
 
+/// The account's Google connection, which exists at most once.
 pub fn provider_connection(
     conn: &Connection,
     account_id: i64,

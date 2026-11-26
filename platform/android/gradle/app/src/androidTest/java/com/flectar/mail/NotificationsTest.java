@@ -172,7 +172,7 @@ public final class NotificationsTest {
         assertNull(Notifications.request(new Intent(Intent.ACTION_VIEW)));
         assertNull(Notifications.request(null));
         Intent redirect = new Intent(Intent.ACTION_VIEW,
-                android.net.Uri.parse("msauth://com.flectar.mail/abc?code=1"));
+                android.net.Uri.parse("https://app.example/abc?code=1"));
         assertNull(Notifications.request(redirect));
     }
 

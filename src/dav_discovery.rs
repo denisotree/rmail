@@ -36,7 +36,7 @@ pub(super) fn install(
                 return;
             }
         };
-        // Google and Microsoft accounts reach their own calendars and
+        // Google accounts reach their own calendars and
         // contacts through their sign-in, so their dialogs are for other
         // servers, which the address doesn't point to.
         let email = state

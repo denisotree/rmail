@@ -5,7 +5,7 @@ import { CopyableDiagnostic } from "copyable-diagnostic.slint";
 import { TypeScale } from "../typography.slint";
 import { AppTheme } from "../design-system.slint";
 
-// Change or remove one connection. Google and Microsoft calendars sign in
+// Change or remove one connection. The Google calendar signs in
 // with the account, so they reconnect through it instead of being edited.
 component ConnectionActions inherits HorizontalLayout {
     in property <bool> provider;
@@ -61,7 +61,6 @@ component CalendarConnectionItem inherits Rectangle {
     // A CalDAV server syncing one calendar is known by that calendar.
     private property <bool> named: !root.provider && root.connection.calendar-count == 1 && root.connection.calendar-name != "";
     private property <string> title: root.connection.kind == "google" ? @tr("Google Calendar")
-        : root.connection.kind == "microsoft" ? @tr("Outlook calendar")
         : root.named ? root.connection.calendar-name
         : root.connection.host;
     private property <string> count: @tr("One calendar" | "{n} calendars" % root.connection.calendar-count);
@@ -100,14 +99,13 @@ component CalendarConnectionItem inherits Rectangle {
                 width: 32px;
                 height: 32px;
                 border-radius: 8px;
-                background: root.connection.kind == "google" ? #fce8e6 : root.connection.kind == "microsoft" ? #e6f2ff : AppTheme.accent-soft;
+                background: root.connection.kind == "google" ? #fce8e6 : AppTheme.accent-soft;
                 Image {
                     x: 7px;
                     y: 7px;
                     width: 18px;
                     height: 18px;
                     source: root.connection.kind == "google" ? @image-url("../icons/brand/gmail.svg")
-                        : root.connection.kind == "microsoft" ? @image-url("../icons/brand/outlook.svg")
                         : @image-url("../icons/lucide/outline/calendar.svg");
                     colorize: root.provider ? transparent : AppTheme.accent;
                     image-fit: contain;
@@ -224,9 +222,9 @@ export component AccountCalendars inherits VerticalLayout {
     callback remove(CalendarConnectionRow);
     callback set-enabled(int, bool);
 
-    private property <bool> can-connect-provider: (root.account.provider == "gmail" || root.account.provider == "microsoft") && !root.account.provider-calendar-connected;
+    private property <bool> can-connect-provider: root.account.provider == "gmail" && !root.account.provider-calendar-connected;
     private property <string> provider-label: root.account.provider-calendar-error != "" ? @tr("Retry calendar")
-        : root.account.provider == "gmail" ? @tr("Connect Google Calendar") : @tr("Connect Outlook calendar");
+        : @tr("Connect Google Calendar");
 
     spacing: 8px;
 

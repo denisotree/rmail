@@ -2101,9 +2101,6 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     app.set_google_oauth_bundled(
         flectar_mail_core::oauth::providers::has_bundled_credentials(Provider::Gmail),
     );
-    app.set_microsoft_oauth_bundled(
-        flectar_mail_core::oauth::providers::has_bundled_credentials(Provider::Microsoft),
-    );
     // A start in the tray needs its icon now; a visible start registers it
     // once full settings are applied, after the first frame.
     if start_hidden {
@@ -6907,12 +6904,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             ));
             return;
         }
-        let provider = match Provider::parse(provider.as_str()) {
-            Some(provider @ (Provider::Gmail | Provider::Microsoft)) => provider,
-            Some(Provider::Generic) | None => {
-                app.set_sync_status(UiMessage::plain("Choose Gmail or Outlook OAuth."));
-                return;
-            }
+        // Only the Gmail sign-in button starts a browser authorization.
+        let Some(provider @ Provider::Gmail) = Provider::parse(provider.as_str()) else {
+            return;
         };
         let Some(core) = state_for_oauth.borrow().core.clone() else {
             app.set_sync_status(UiMessage::plain(

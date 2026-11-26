@@ -234,10 +234,15 @@ fn thunderbird_profile_reads_accounts_identities_signatures_and_colors() {
     assert_eq!(draft.signatures[1].html, "<div>Ana<br>List moderator</div>");
     assert_eq!(draft.color.as_deref(), Some("#AA3355"));
 
-    let outlook = &plans[1];
-    assert_eq!(outlook.status, PlanStatus::Ready);
-    assert_eq!(outlook.sign_in, SignIn::Microsoft);
-    assert!(outlook.findings.is_empty(), "{:?}", outlook.findings);
+    // An Office 365 host signed in with OAuth becomes a plain IMAP account
+    // that needs a password.
+    let office365 = &plans[1];
+    assert_eq!(office365.status, PlanStatus::Ready);
+    assert_eq!(office365.sign_in, SignIn::Password);
+    assert_eq!(codes(office365), [FindingCode::OAuthReplacedByPassword]);
+    let config = &office365.draft.as_ref().unwrap().config;
+    assert_eq!(config.provider, Provider::Generic);
+    assert_eq!(config.incoming_host, "outlook.office365.com");
 }
 
 #[test]
@@ -835,8 +840,8 @@ fn thunderbird_outgoing_servers_follow_thunderbird() {
         (ServerProtocol::Ews, "outlook.office365.com")
     );
     let plan = &migration::plan(&inventory, &[])[0];
-    assert_eq!(plan.sign_in, SignIn::Microsoft);
-    assert!(!codes(plan).contains(&FindingCode::OutgoingServerReplaced));
+    assert_eq!(plan.status, PlanStatus::Unsupported);
+    assert!(codes(plan).contains(&FindingCode::IncomingProtocolUnsupported));
 }
 
 #[test]

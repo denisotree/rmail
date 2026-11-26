@@ -1491,15 +1491,15 @@ mod tests {
               (4, 'person@gmail.com', 'gmail', 'oauth2', 'imap', 'person@gmail.com', '',
                'imap.gmail.com', 993, 'smtp.gmail.com', 465, 4, '{}', 2,
                'https://avatar.example.test/a.png', 1),
-              (5, 'person@outlook.com', 'microsoft', 'oauth2', 'imap', 'person@outlook.com',
-               '', 'outlook.office365.com', 993, 'smtp.office365.com', 587, 5,
+              (5, 'person@example.test', 'imap', 'password', 'imap', 'person@example.test',
+               '', 'mail.example.test', 993, 'smtp.example.test', 587, 5,
                '{"connection":{"imapSecurity":"auto","smtpSecurity":"auto"}}', 1, NULL, 1);
             INSERT INTO folders (id, account_id, imap_name, role, jmap_id)
               VALUES (3, 3, 'Inbox', 'inbox', 'mailbox-a'), (4, 4, 'INBOX', 'inbox', NULL);
             INSERT INTO sender_identities (
               account_id, email, is_primary, is_provider_default, verification_status,
               last_synced_at
-            ) VALUES (5, 'person@outlook.com', 1, 1, 'accepted', 0);
+            ) VALUES (5, 'person@example.test', 1, 1, 'accepted', 0);
             INSERT INTO pending_actions (account_id, kind, payload, created_at)
               VALUES (4, 'star', '{}', 1);
             "#,
@@ -1600,9 +1600,9 @@ mod tests {
                 ),
                 (
                     5,
-                    "microsoft".into(),
+                    "generic".into(),
                     "imap".into(),
-                    "outlook.office365.com".into(),
+                    "mail.example.test".into(),
                     993,
                     serde_json::json!({"connection": connection("tls", "starttls", "")}),
                     1,
@@ -1701,7 +1701,6 @@ mod tests {
             (2, "generic", "password", "jmap"),
             (3, "generic", "password", "pop3"),
             (4, "gmail", "oauth2", "gmail"),
-            (5, "microsoft", "oauth2", "imap"),
         ] {
             insert(id, provider, auth, protocol).unwrap();
         }
@@ -1709,8 +1708,8 @@ mod tests {
             (10, "imap", "password", "imap"),
             (11, "generic", "password", "gmail"),
             (12, "gmail", "oauth2", "imap"),
-            (13, "microsoft", "oauth2", "jmap"),
-            (14, "microsoft", "oauth2", "pop3"),
+            (13, "gmail", "oauth2", "jmap"),
+            (14, "gmail", "oauth2", "pop3"),
             (15, "generic", "password", "smtp"),
         ] {
             assert!(

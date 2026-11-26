@@ -1,13 +1,10 @@
 //! Automatic replies an account's server sends while the user is away
-//! (#239): Gmail's vacation responder, a Microsoft mailbox's settings,
-//! JMAP's VacationResponse, and a Sieve script of the app's own on IMAP and
-//! JMAP servers that run them.
+//! (#239): Gmail's vacation responder, JMAP's VacationResponse, and a Sieve
+//! script of the app's own on IMAP and JMAP servers that run them.
 //! The app saves them to the server and reads them back while syncing, so
 //! replies set in webmail show too. It never sends replies itself, so
 //! servers keep their own rules against replying to lists, to automatic
 //! mail and to spam.
-
-mod graph;
 
 use crate::Core;
 use crate::accounts::credentials;
@@ -18,7 +15,6 @@ use crate::events::CoreEvent;
 use crate::models::{
     Account, AutoReply, AutoReplyQuestion, AutoReplySaved, MailProtocol, Provider, now_ms,
 };
-use crate::sync::engine::SyncCtx;
 use crate::{oauth, sync};
 
 impl Core {
@@ -94,30 +90,6 @@ impl Core {
                         return Err(CoreError::Auth(
                             "Google didn't let Flectar Mail change this account's Gmail \
                              settings. Save again to allow it"
-                                .into(),
-                        ));
-                    }
-                    saved => saved?,
-                }
-            }
-            Provider::Microsoft => {
-                // Microsoft asks for permission only while the account hasn't
-                // given it.
-                let token = self
-                    .graph_token_with_consent(
-                        account_id,
-                        oauth::providers::MS_MAILBOX_SETTINGS_SCOPE,
-                        open_url,
-                    )
-                    .await?;
-                match graph::GraphReplies::new(crate::net::proxy::Owner::Account(account_id))?
-                    .save(&token, &reply)
-                    .await
-                {
-                    Err(CoreError::NeedsReauth) => {
-                        return Err(CoreError::Auth(
-                            "Microsoft didn't let Flectar Mail change this account's settings. \
-                             Sign in to the account again, then save again"
                                 .into(),
                         ));
                     }
@@ -227,46 +199,6 @@ impl Core {
         self.store_sign_in(account, outcome).await?;
         Ok(())
     }
-}
-
-/// Reads a Microsoft account's automatic replies back from its mailbox
-/// settings, once the app saved them there, so that replies changed in
-/// Outlook show too.
-pub(crate) async fn read_back_from_graph(ctx: &SyncCtx, account_id: i64) -> Result<()> {
-    let saved_at = ctx
-        .db
-        .read(move |conn| repo::auto_replies::saved_at(conn, account_id))
-        .await?;
-    if saved_at.is_none() {
-        return Ok(());
-    }
-    let token = ctx
-        .tokens
-        .access_token_for_scope(
-            account_id,
-            Provider::Microsoft,
-            oauth::providers::MS_MAILBOX_SETTINGS_SCOPE,
-        )
-        .await?;
-    let reply = graph::GraphReplies::new(crate::net::proxy::Owner::Account(account_id))?
-        .read(&token)
-        .await?;
-    let changed = ctx
-        .db
-        .write(move |conn| {
-            repo::auto_replies::store(
-                conn,
-                account_id,
-                &reply,
-                now_ms(),
-                Origin::Read { saved_at },
-            )
-        })
-        .await?;
-    if changed {
-        ctx.bus.emit(CoreEvent::AutoReplyChanged { account_id });
-    }
-    Ok(())
 }
 
 #[cfg(test)]

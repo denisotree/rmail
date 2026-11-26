@@ -31,8 +31,7 @@ const MAX_ATTEMPTS: i64 = 8;
 pub const ANSWER_KIND: &str = "cal_answer";
 
 /// An answer to an invitation, queued by [`crate::Core::rsvp_event`] for the
-/// calendar server that holds the event: Exchange, Google, or a CalDAV
-/// server.
+/// calendar server that holds the event: Google or a CalDAV server.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueuedAnswer {
@@ -45,12 +44,6 @@ pub struct QueuedAnswer {
     pub comment: Option<String>,
     /// Whether the organizer is told, where the server lets that be chosen.
     pub notify: bool,
-    /// For an invitation known from mail whose series Exchange holds: the
-    /// series' Graph id, answered in its stead, and a calendar holding it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub meeting: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub calendar_id: Option<i64>,
     /// The one occurrence answered, by its RECURRENCE-ID; None answers the
     /// whole event.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -113,15 +106,11 @@ pub fn spawn(
 }
 
 /// A connection signed in for one cycle.
-enum Session {
-    /// CalDAV. Google connections also carry the token their calendar list
-    /// refresh needs.
-    Dav {
-        transport: HttpTransport,
-        google_token: Option<String>,
-    },
-    /// Microsoft Graph.
-    Graph { token: String },
+struct Session {
+    transport: HttpTransport,
+    /// Google connections also carry the token their calendar list refresh
+    /// needs.
+    google_token: Option<String>,
 }
 
 async fn sign_in(
@@ -133,7 +122,7 @@ async fn sign_in(
     match cfg.kind {
         CalendarConnectionKind::Google => {
             let token = tokens.access_token(cfg.account_id, Provider::Gmail).await?;
-            Ok(Session::Dav {
+            Ok(Session {
                 transport: HttpTransport::new(
                     Owner::Account(cfg.account_id),
                     DavAuth::Bearer(token.clone()),
@@ -144,7 +133,7 @@ async fn sign_in(
         }
         CalendarConnectionKind::Generic => {
             let password = connection_password(db, credentials.clone(), cfg).await?;
-            Ok(Session::Dav {
+            Ok(Session {
                 transport: HttpTransport::new(
                     Owner::Account(cfg.account_id),
                     DavAuth::Basic(cfg.username.clone(), password),
@@ -152,16 +141,6 @@ async fn sign_in(
                 )?,
                 google_token: None,
             })
-        }
-        CalendarConnectionKind::Microsoft => {
-            let token = tokens
-                .access_token_for_scope(
-                    cfg.account_id,
-                    Provider::Microsoft,
-                    crate::oauth::providers::MS_CALENDARS_SCOPE,
-                )
-                .await?;
-            Ok(Session::Graph { token })
         }
     }
 }
@@ -445,7 +424,7 @@ impl Cycle<'_> {
     /// is unknown or a day old ([`super::discovery::scheduling`]). Answers to
     /// invitations in its calendars go by mail until it says so.
     async fn refresh_scheduling(&self, cfg: &ConnectionConfig, session: &Session) {
-        let Session::Dav {
+        let Session {
             transport,
             google_token: None,
         } = session
@@ -498,13 +477,12 @@ impl Cycle<'_> {
         action: &repo::actions::PendingAction,
     ) -> Result<()> {
         let answer: QueuedAnswer = serde_json::from_value(action.payload.clone())?;
-        let (event_id, held_in) = (answer.event_id, answer.calendar_id);
+        let event_id = answer.event_id;
         let (row, calendar) = self
             .db
             .read(move |conn| {
                 let row = repo::calendar::sync_row_for(conn, event_id)?;
-                let calendar = match held_in.or(row.as_ref().and_then(|row| row.event.calendar_id))
-                {
+                let calendar = match row.as_ref().and_then(|row| row.event.calendar_id) {
                     Some(id) => repo::caldav::get_calendar(conn, id)?,
                     None => None,
                 };
@@ -527,46 +505,7 @@ impl Cycle<'_> {
         };
         let comment = answer.comment.as_deref();
         match session {
-            Session::Graph { token } => {
-                let meeting = answer.meeting.as_deref().or(row.caldav_href.as_deref());
-                let meeting = meeting.ok_or_else(|| {
-                    CoreError::Other("the meeting isn't in the Outlook calendar yet".into())
-                })?;
-                let meeting = match answer.occurrence {
-                    Some(original) => {
-                        let moved_to = row
-                            .ical_raw
-                            .as_deref()
-                            .and_then(|raw| crate::calendar::occurrence_start(raw, original))
-                            .unwrap_or(original);
-                        crate::graph::occurrence_id(
-                            Owner::Account(self.account_id),
-                            token,
-                            meeting,
-                            original,
-                            moved_to,
-                            row.event.all_day,
-                        )
-                        .await?
-                        .ok_or_else(|| {
-                            CoreError::Other(
-                                "the Outlook calendar doesn't have this occurrence".into(),
-                            )
-                        })?
-                    }
-                    None => meeting.to_owned(),
-                };
-                crate::graph::answer_event(
-                    Owner::Account(self.account_id),
-                    token,
-                    &meeting,
-                    &answer.partstat,
-                    comment,
-                    answer.notify,
-                )
-                .await
-            }
-            Session::Dav {
+            Session {
                 google_token: Some(token),
                 ..
             } => {
@@ -606,7 +545,7 @@ impl Cycle<'_> {
                 )
                 .await
             }
-            Session::Dav {
+            Session {
                 transport,
                 google_token: None,
             } => {
@@ -634,50 +573,41 @@ impl Cycle<'_> {
         self_email: &str,
         refresh_list: bool,
     ) -> Result<(Synced, bool)> {
-        match session {
-            Session::Dav {
-                transport,
-                google_token,
-            } => {
-                let mut refreshed = false;
-                let mut list_changed = false;
-                if let Some(token) = google_token.as_deref().filter(|_| refresh_list) {
-                    let listed =
-                        crate::googlecal::list_calendars(Owner::Account(self.account_id), token)
-                            .await?;
-                    // An empty answer is never a reason to forget every
-                    // calendar.
-                    if !listed.is_empty() {
-                        let connection = cfg.clone();
-                        self.db
-                            .write(move |conn| {
-                                crate::googlecal::reconcile_calendars(conn, &connection, &listed)
-                                    .map(|_| ())
-                            })
-                            .await?;
-                        list_changed = true;
-                    }
-                    refreshed = true;
-                }
-                let mut synced = sync_connection(
-                    self.db,
-                    self.bus,
-                    transport,
-                    cfg.account_id,
-                    cfg.id,
-                    self_email,
-                    pushes,
-                )
-                .await?;
-                synced.changed |= list_changed;
-                Ok((synced, refreshed))
+        let Session {
+            transport,
+            google_token,
+        } = session;
+        let mut refreshed = false;
+        let mut list_changed = false;
+        if let Some(token) = google_token.as_deref().filter(|_| refresh_list) {
+            let listed =
+                crate::googlecal::list_calendars(Owner::Account(self.account_id), token).await?;
+            // An empty answer is never a reason to forget every
+            // calendar.
+            if !listed.is_empty() {
+                let connection = cfg.clone();
+                self.db
+                    .write(move |conn| {
+                        crate::googlecal::reconcile_calendars(conn, &connection, &listed)
+                            .map(|_| ())
+                    })
+                    .await?;
+                list_changed = true;
             }
-            Session::Graph { token } => Ok((
-                crate::graphcal::sync_connection(self.db, token, cfg.account_id, cfg.id, pushes)
-                    .await?,
-                false,
-            )),
+            refreshed = true;
         }
+        let mut synced = sync_connection(
+            self.db,
+            self.bus,
+            transport,
+            cfg.account_id,
+            cfg.id,
+            self_email,
+            pushes,
+        )
+        .await?;
+        synced.changed |= list_changed;
+        Ok((synced, refreshed))
     }
 
     /// Store the connection's state after this cycle; true when it changed.

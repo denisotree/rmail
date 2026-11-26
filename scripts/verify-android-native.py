@@ -15,7 +15,6 @@ import zipfile
 NATIVE_METHODS = {
     "FlectarActivity": (
         "nativeGoogleAuthorizationResult",
-        "nativeMicrosoftRedirect",
         "nativeDocumentResult",
         "nativeDocumentsResult",
         "nativeDocumentRequestActive",
