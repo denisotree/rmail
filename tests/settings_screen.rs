@@ -316,11 +316,12 @@ fn about_credits_icon_author() {
     app.hide().unwrap();
 }
 
-/// There is one app icon: General offers no choice of icon, whatever the
-/// platform. What would have failed with the picker is the source scan in
-/// resources/app-icon/test_generate.py (`test_the_icon_picker_is_gone`); the
-/// picker only showed where the platform set `AppIcon.available`, which this
-/// window never does, so this checks the screen itself.
+/// There is one app icon: General offers no choice of icon. The test reads
+/// everything General says to a screen reader, checks that the read found the
+/// General screen, and that nothing in it speaks of the app icon, the
+/// launcher or the Dock. The source scan in
+/// resources/app-icon/test_generate.py (`test_the_icon_picker_is_gone`) guards
+/// the picker's code.
 #[test]
 fn general_settings_offer_no_app_icon_choice() {
     let (app, window) = window(1320, 1100);

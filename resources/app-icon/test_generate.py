@@ -368,9 +368,9 @@ class ManifestTests(unittest.TestCase):
         self.check_with_manifest(real)
         # The same filter on another component launches nothing of ours.
         filter_ = re.search(r"\n *<intent-filter>.*?</intent-filter>", real, re.S).group(0)
-        moved = real.replace(filter_, "", 1).replace('android:name=".NotificationActionReceiver"\n',
-                                                     'android:name=".NotificationActionReceiver"\n', 1)
-        moved = re.sub(r"(<receiver\b[^>]*?)\s*/>", lambda match: match.group(1) + ">" + filter_ + "</receiver>", moved, 1)
+        moved = real.replace(filter_, "", 1)
+        moved = re.sub(r"(<receiver\b[^>]*?)\s*/>", lambda match: match.group(1) + ">" + filter_ + "</receiver>",
+                       moved, count=1)
         self.assertEqual(moved.count("android.intent.category.LAUNCHER"), 1)
         with self.assertRaisesRegex(ValueError, "RmailActivity"):
             self.check_with_manifest(moved)
