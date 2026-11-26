@@ -41,6 +41,9 @@ struct Lifecycle {
     quit_after_composers: Cell<bool>,
     /// How many times the app asked to end.
     quits_requested: Cell<u32>,
+    /// How many times each switch was toggled.
+    tray_icon_toggles: Cell<u64>,
+    close_toggles: Cell<u64>,
 }
 
 pub(super) fn create_and_register_window_lifecycle(
@@ -102,26 +105,83 @@ fn tray_available(mobile: bool, flatpak: bool) -> bool {
     !mobile && !flatpak
 }
 
-/// What to put back for a setting that was switched to `failed` and could not
-/// be saved: the other value, unless it was switched again meanwhile, which
-/// the later choice wins.
-fn restored(current: bool, failed: bool) -> Option<bool> {
-    (current == failed).then_some(!failed)
+/// The two switches whose failed saves are put back.
+#[derive(Clone, Copy)]
+enum Toggle {
+    TrayIcon,
+    CloseToTray,
 }
 
-/// Put back the tray icon and the background setting whose saves failed
-/// (the value each had been switched to), unless they were changed since.
+/// A switch whose save failed: the value it had been switched to, and which
+/// toggle of that switch that was.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ToggleFailure {
+    failed: bool,
+    generation: u64,
+}
+
+impl ToggleFailure {
+    fn new(failed: bool, generation: u64) -> Self {
+        Self { failed, generation }
+    }
+}
+
+/// Count a toggle of `toggle`, and say which one it is. Saves finish in any
+/// order, so a failure only counts while no later toggle has happened.
+fn begin_toggle(toggle: Toggle) -> u64 {
+    LIFECYCLE.with(|lifecycle| {
+        let counter = match toggle {
+            Toggle::TrayIcon => &lifecycle.tray_icon_toggles,
+            Toggle::CloseToTray => &lifecycle.close_toggles,
+        };
+        counter.set(counter.get() + 1);
+        counter.get()
+    })
+}
+
+/// The latest toggle of `toggle`.
+fn latest_toggle(toggle: Toggle) -> u64 {
+    LIFECYCLE.with(|lifecycle| match toggle {
+        Toggle::TrayIcon => lifecycle.tray_icon_toggles.get(),
+        Toggle::CloseToTray => lifecycle.close_toggles.get(),
+    })
+}
+
+/// What to put back for a setting that was switched to `failed` by toggle
+/// `generation` and could not be saved: the other value, unless the setting
+/// was toggled again meanwhile (`latest` is a later one) or changed in some
+/// other way (`current` is no longer `failed`), when the later choice wins.
+fn restored(current: bool, failed: bool, generation: u64, latest: u64) -> Option<bool> {
+    (generation == latest && current == failed).then_some(!failed)
+}
+
+/// Put back the tray icon and the background setting whose saves failed,
+/// unless they were changed since.
 pub(super) fn revert_failed_toggles(
     app: &AppWindow,
     runtime: &tokio::runtime::Handle,
-    tray_icon: Option<bool>,
-    close_to_tray: Option<bool>,
+    tray_icon: Option<ToggleFailure>,
+    close_to_tray: Option<ToggleFailure>,
 ) {
-    if let Some(back) = tray_icon.and_then(|failed| restored(app.get_show_tray_icon(), failed)) {
+    if let Some(back) = tray_icon.and_then(|toggle| {
+        restored(
+            app.get_show_tray_icon(),
+            toggle.failed,
+            toggle.generation,
+            latest_toggle(Toggle::TrayIcon),
+        )
+    }) {
         app.set_show_tray_icon(back);
         crate::tray::set_shown(app, back, runtime);
     }
-    if let Some(back) = close_to_tray.and_then(|failed| restored(app.get_close_to_tray(), failed)) {
+    if let Some(back) = close_to_tray.and_then(|toggle| {
+        restored(
+            app.get_close_to_tray(),
+            toggle.failed,
+            toggle.generation,
+            latest_toggle(Toggle::CloseToTray),
+        )
+    }) {
         app.set_close_to_tray(back);
     }
 }
@@ -425,6 +485,7 @@ pub(super) fn register_window_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
+        let generation = begin_toggle(Toggle::TrayIcon);
         app.set_show_tray_icon(enabled);
         crate::tray::set_shown(&app, enabled, &runtime_for_tray_icon);
         let Some(core) = state_for_tray_icon.borrow().core.clone() else {
@@ -437,7 +498,7 @@ pub(super) fn register_window_preference_callbacks(
                 // they were switched again since.
                 let _ = updates
                     .send(UiTaskUpdate {
-                        show_tray_icon_failed: Some(enabled),
+                        show_tray_icon_failed: Some(ToggleFailure::new(enabled, generation)),
                         ..close_behavior_update(
                             UiMessage::detail("Could not save tray icon preference: {}", error),
                             None,
@@ -463,6 +524,7 @@ pub(super) fn register_window_preference_callbacks(
             ));
             return;
         }
+        let generation = begin_toggle(Toggle::CloseToTray);
         app.set_close_to_tray(enabled);
 
         let core = state_for_close_setting.borrow().core.clone();
@@ -474,7 +536,10 @@ pub(super) fn register_window_preference_callbacks(
             #[cfg(feature = "flatpak")]
             if enabled && let Some(message) = background_refusal().await {
                 let _ = updates
-                    .send(close_behavior_update(message, Some(true)))
+                    .send(close_behavior_update(
+                        message,
+                        Some(ToggleFailure::new(true, generation)),
+                    ))
                     .await;
                 return;
             }
@@ -489,7 +554,7 @@ pub(super) fn register_window_preference_callbacks(
                     // persisted.
                     Err(error) => close_behavior_update(
                         UiMessage::detail("Could not save close behavior: {}", error),
-                        Some(enabled),
+                        Some(ToggleFailure::new(enabled, generation)),
                     ),
                 },
             };
@@ -531,7 +596,10 @@ fn close_behavior_saved(enabled: bool) -> UiMessage {
 
 /// A close-behavior result for the window: what to tell the user, and the
 /// value that did not save, whose switch goes back.
-fn close_behavior_update(message: UiMessage, close_to_tray_failed: Option<bool>) -> UiTaskUpdate {
+fn close_behavior_update(
+    message: UiMessage,
+    close_to_tray_failed: Option<ToggleFailure>,
+) -> UiTaskUpdate {
     UiTaskUpdate {
         message,
         accounts: None,
@@ -731,30 +799,53 @@ mod tests {
 
     #[test]
     fn a_failed_save_puts_back_only_what_was_not_changed_since() {
-        // The save of "on" failed: put "off" back, unless it is no longer on.
-        assert_eq!(restored(true, true), Some(false));
-        assert_eq!(restored(false, true), None);
-        assert_eq!(restored(false, false), Some(true));
-        assert_eq!(restored(true, false), None);
+        // The save of "on" failed: put "off" back while that is the latest toggle.
+        assert_eq!(restored(true, true, 3, 3), Some(false));
+        assert_eq!(restored(false, true, 3, 3), None);
+        assert_eq!(restored(false, false, 3, 3), Some(true));
+        assert_eq!(restored(true, true, 3, 4), None);
 
         let (app, runtime) = headless_app();
         let runtime = runtime.handle();
-        // Two quick toggles, on and then off, and the first save fails.
-        app.set_show_tray_icon(true);
-        app.set_close_to_tray(true);
-        app.set_show_tray_icon(false);
-        app.set_close_to_tray(false);
-        revert_failed_toggles(&app, runtime, Some(true), Some(true));
-        assert!(!app.get_show_tray_icon(), "the later choice stands");
-        assert!(!app.get_close_to_tray(), "the later choice stands");
-        // With no toggle since, the failure puts the old value back.
-        app.set_show_tray_icon(true);
-        app.set_close_to_tray(true);
-        revert_failed_toggles(&app, runtime, Some(true), Some(true));
-        assert!(!app.get_show_tray_icon());
-        assert!(!app.get_close_to_tray());
+        // Toggled on (that save fails, late), off, then on again.
+        let toggle = |app: &AppWindow, on: bool| {
+            app.set_show_tray_icon(on);
+            app.set_close_to_tray(on);
+            (
+                ToggleFailure {
+                    failed: on,
+                    generation: begin_toggle(Toggle::TrayIcon),
+                },
+                ToggleFailure {
+                    failed: on,
+                    generation: begin_toggle(Toggle::CloseToTray),
+                },
+            )
+        };
+        let (first_tray, first_close) = toggle(&app, true);
+        toggle(&app, false);
+        toggle(&app, true);
+        revert_failed_toggles(&app, runtime, Some(first_tray), Some(first_close));
+        assert!(app.get_show_tray_icon(), "the latest choice stands");
+        assert!(app.get_close_to_tray(), "the latest choice stands");
+
+        // A failure of the latest toggle puts the old value back.
+        let (tray, close) = toggle(&app, false);
+        let (tray_on, close_on) = (
+            ToggleFailure {
+                failed: false,
+                ..tray
+            },
+            ToggleFailure {
+                failed: false,
+                ..close
+            },
+        );
+        revert_failed_toggles(&app, runtime, Some(tray_on), Some(close_on));
+        assert!(app.get_show_tray_icon());
+        assert!(app.get_close_to_tray());
         // Nothing failed, nothing changes.
         revert_failed_toggles(&app, runtime, None, None);
-        assert!(!app.get_show_tray_icon());
+        assert!(app.get_show_tray_icon());
     }
 }

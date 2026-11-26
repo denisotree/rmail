@@ -104,26 +104,47 @@ pub(super) fn forget_item() {
     }
 }
 
-/// Whether a watched button has to be looked for again, given whether its
-/// window is shown (`None`: it has none). The window of an item that was
-/// removed is hidden, or goes with it, and the item that took its place has a
-/// button of its own.
-fn needs_new_button(window_shown: Option<bool>) -> bool {
-    window_shown != Some(true)
+/// Whether to move the watch to another button, given whether the window of
+/// the button watched is shown (`None`: it has none) and whether another
+/// button is shown. The window of an item that was removed is hidden, or goes
+/// with it, and the item that took its place has a button of its own. A live
+/// item's window can be hidden too, in the menu bar's overflow or by the
+/// notch, and with no other button to go to the watch stays.
+fn needs_new_button(window_shown: Option<bool>, other_button_shown: bool) -> bool {
+    match window_shown {
+        Some(true) => false,
+        Some(false) => other_button_shown,
+        None => true,
+    }
 }
 
 /// Watch the item again if the button that is watched is no longer the
 /// item's: it is checked each time the tray is drawn.
 pub(super) fn recheck_item() {
-    let stale = WATCHED.with(|slot| {
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return;
+    };
+    let watched = WATCHED.with(|slot| {
         let slot = slot.borrow();
         let watched = slot.as_ref()?;
         let object: &AnyObject = &watched.button;
         // SAFETY: reading a view's window on the main thread.
         let window: Option<Retained<NSWindow>> = unsafe { msg_send![object, window] };
-        Some(needs_new_button(window.map(|window| window.isVisible())))
+        Some((
+            window.map(|window| window.isVisible()),
+            Retained::as_ptr(&watched.button),
+        ))
     });
-    if stale == Some(true) {
+    let Some((window_shown, watched)) = watched else {
+        return;
+    };
+    if window_shown == Some(true) {
+        return;
+    }
+    // The watch keeps the button alive, so its address is not another's.
+    let other_button_shown =
+        visible_button(main_thread).is_some_and(|button| !std::ptr::eq(&*button, watched));
+    if needs_new_button(window_shown, other_button_shown) {
         forget_item();
         watch_item();
     }
@@ -183,15 +204,7 @@ fn watch() -> bool {
     let Some(main_thread) = MainThreadMarker::new() else {
         return false;
     };
-    // A removed item's window lingers in the list, hidden, with its button;
-    // the one to look for is in a window that is shown.
-    let Some(button) = NSApplication::sharedApplication(main_thread)
-        .windows()
-        .iter()
-        .filter(|window| window.isVisible())
-        .filter_map(|window| window.contentView())
-        .find_map(|view| find_button(&view))
-    else {
+    let Some(button) = visible_button(main_thread) else {
         return false;
     };
     let object: &AnyObject = &button;
@@ -224,6 +237,18 @@ fn watch() -> bool {
     true
 }
 
+/// The status bar button of a window that is shown. A removed item's window
+/// lingers in the list, hidden, with its button; the one to look for is in a
+/// window that is shown.
+fn visible_button(main_thread: MainThreadMarker) -> Option<Retained<NSView>> {
+    NSApplication::sharedApplication(main_thread)
+        .windows()
+        .iter()
+        .filter(|window| window.isVisible())
+        .filter_map(|window| window.contentView())
+        .find_map(|view| find_button(&view))
+}
+
 /// The status bar button in `view` or under it.
 fn find_button(view: &NSView) -> Option<Retained<NSView>> {
     let object: &AnyObject = view;
@@ -241,11 +266,18 @@ mod tests {
     use super::{appearance_is_dark, needs_new_button};
 
     #[test]
-    fn a_button_whose_window_went_or_hid_is_looked_for_again() {
-        assert!(!needs_new_button(Some(true)));
-        // The item was removed: its window is hidden, or gone with it.
-        assert!(needs_new_button(Some(false)));
-        assert!(needs_new_button(None));
+    fn the_watch_moves_only_to_another_visible_button_or_when_the_window_is_gone() {
+        // Shown: nothing to do.
+        assert!(!needs_new_button(Some(true), false));
+        assert!(!needs_new_button(Some(true), true));
+        // Hidden, as a live item's is in the menu bar's overflow or by the
+        // notch, with no other button to go to: the watch stays.
+        assert!(!needs_new_button(Some(false), false));
+        // Hidden, and another button is shown: that one is the item's.
+        assert!(needs_new_button(Some(false), true));
+        // The window went with the item.
+        assert!(needs_new_button(None, false));
+        assert!(needs_new_button(None, true));
     }
 
     #[test]

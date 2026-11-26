@@ -576,8 +576,8 @@ struct UiTaskUpdate {
     finishes_account_setup: bool,
     finishes_oauth: bool,
     /// A new setting whose save failed, to put back unless changed since.
-    close_to_tray_failed: Option<bool>,
-    show_tray_icon_failed: Option<bool>,
+    close_to_tray_failed: Option<window_controller::ToggleFailure>,
+    show_tray_icon_failed: Option<window_controller::ToggleFailure>,
 }
 
 #[derive(Clone, Default)]

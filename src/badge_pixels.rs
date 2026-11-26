@@ -5,9 +5,6 @@
 //! renderer as a coverage mask; this sizes them, centres them and lays them
 //! on the badge.
 
-// The count's digits and sizes are the Linux badge's; the macOS dot has none.
-#![cfg_attr(not(linux_desktop), allow(dead_code))]
-
 #[cfg(all(linux_desktop, not(feature = "flatpak")))]
 pub(crate) mod text;
 
@@ -19,6 +16,7 @@ pub(crate) struct Palette {
 }
 
 /// What the badge says for `count`: the number, or 99+ beyond what fits.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn label(count: u32) -> String {
     if count > 99 {
         "99+".to_owned()
@@ -30,6 +28,7 @@ pub(crate) fn label(count: u32) -> String {
 /// The height of the font for `characters` characters on a badge `height`
 /// pixels tall: 11 sixteenths of the badge for one character and 10 for
 /// more.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn font_height(height: usize, characters: usize) -> usize {
     let sixteenths = if characters > 1 { 10 } else { 11 };
     (height * sixteenths + 8) / 16
@@ -38,12 +37,14 @@ pub(crate) fn font_height(height: usize, characters: usize) -> usize {
 /// How wide a badge `height` pixels tall is for text `extent` pixels wide:
 /// wide enough that the text fills three quarters of it, from a disc up to
 /// `max_width`.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn badge_width(extent: f32, height: usize, max_width: usize) -> usize {
     ((extent * 4.0 / 3.0).ceil() as usize).clamp(height, max_width.max(height))
 }
 
 /// Whether text `extent` pixels wide fits a badge `width` pixels wide as it
 /// is, in three quarters of it.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn fits(extent: f32, width: usize) -> bool {
     extent * 4.0 <= width as f32 * 3.0
 }
@@ -51,6 +52,7 @@ pub(crate) fn fits(extent: f32, width: usize) -> bool {
 /// Whether text `extent` pixels wide fits a badge `width` pixels wide once
 /// narrowed, in thirteen sixteenths of it. Text is narrowed rather than
 /// shrunk, since 99+ on a 16 pixel disc would otherwise be 5 pixels tall.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn fits_narrowed(extent: f32, width: usize) -> bool {
     extent * 16.0 <= width as f32 * 13.0
 }
@@ -58,6 +60,7 @@ pub(crate) fn fits_narrowed(extent: f32, width: usize) -> bool {
 /// `text`, a coverage mask `width` by `height` pixels, moved by whole pixels
 /// so its ink sits in the middle. The text renderer centres the line box,
 /// whose room for descenders leaves digits low.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn centre(width: usize, height: usize, text: &[u8]) -> Vec<u8> {
     debug_assert_eq!(text.len(), width * height);
     let inked = |index: usize| text[index] > 0;
@@ -96,6 +99,7 @@ pub(crate) fn centre(width: usize, height: usize, text: &[u8]) -> Vec<u8> {
 
 /// The relative luminance of the sRGB colour `colour`, as the Web Content
 /// Accessibility Guidelines define it.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn luminance(colour: [u8; 3]) -> f32 {
     let linear = |channel: u8| {
         let value = f32::from(channel) / 255.0;
@@ -110,6 +114,7 @@ pub(crate) fn luminance(colour: [u8; 3]) -> f32 {
 }
 
 /// The contrast ratio between two colours, from 1 to 21.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn contrast(one: [u8; 3], other: [u8; 3]) -> f32 {
     let (one, other) = (luminance(one), luminance(other));
     (one.max(other) + 0.05) / (one.min(other) + 0.05)
@@ -118,7 +123,7 @@ pub(crate) fn contrast(one: [u8; 3], other: [u8; 3]) -> f32 {
 /// A badge in `accent`, with whichever of black and white text stands out
 /// more on it, by the contrast ratio of the Web Content Accessibility
 /// Guidelines.
-#[cfg_attr(not(linux_desktop), allow(dead_code))]
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn on_accent(accent: [u8; 3]) -> Palette {
     Palette {
         disc: accent,
@@ -138,7 +143,7 @@ pub(crate) fn silhouette_ink(dark: bool) -> [u8; 3] {
 }
 
 /// The desktop's colour scheme, as the settings portal reports it.
-#[cfg_attr(not(linux_desktop), allow(dead_code))]
+#[cfg(any(test, linux_desktop))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ColorScheme {
     NoPreference,
@@ -151,7 +156,7 @@ pub(crate) enum ColorScheme {
 /// GNOME's top bar is dark in both schemes, and stock GNOME reports light or
 /// no preference, so it is dark whatever the scheme says, unless KDE is named
 /// too. Other panels follow the scheme.
-#[cfg_attr(not(linux_desktop), allow(dead_code))]
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn panel_is_dark(desktop: &str, scheme: ColorScheme) -> bool {
     let named = |name: &str| {
         desktop
@@ -174,6 +179,7 @@ pub(crate) fn recolour(icon: &[u8], ink: [u8; 3]) -> Vec<u8> {
 /// pixels or more it says what `label` says. On smaller ones
 /// two digits blur into each other, so 9+ stands for more; the tooltip has
 /// the number.
+#[cfg(any(test, linux_desktop))]
 pub(crate) fn tray_label(count: u32, height: usize) -> String {
     if height >= 16 {
         label(count)
