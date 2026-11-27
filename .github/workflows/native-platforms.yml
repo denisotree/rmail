@@ -20,7 +20,7 @@ on:
         type: boolean
         default: true
       include_ios:
-        description: Build the unsigned iOS app
+        description: Build the iOS app (a v* tag uploads it to TestFlight)
         type: boolean
         default: true
   pull_request:
@@ -638,9 +638,9 @@ jobs:
           (umask 077; printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$key_path")
           {
             echo "RMAIL_MACOS_SIGN_IDENTITY=$APPLE_DEVELOPER_ID_IDENTITY"
-            echo "RMAIL_NOTARY_KEY_PATH=$key_path"
-            echo "RMAIL_NOTARY_KEY_ID=$APPLE_API_KEY_ID"
-            echo "RMAIL_NOTARY_ISSUER=$APPLE_API_ISSUER_ID"
+            echo "RMAIL_ASC_KEY_PATH=$key_path"
+            echo "RMAIL_ASC_KEY_ID=$APPLE_API_KEY_ID"
+            echo "RMAIL_ASC_ISSUER=$APPLE_API_ISSUER_ID"
           } >> "$GITHUB_ENV"
 
       - name: Create macOS app bundle
@@ -805,8 +805,12 @@ jobs:
   ios:
     needs: metadata
     if: github.event_name == 'push' || inputs.include_ios
-    name: iOS app (arm64, unsigned)
+    name: iOS app (TestFlight)
     runs-on: macos-15
+    # The App Store Connect secrets live in the same environment as the macOS
+    # ones, which only v* tags can use (docs/release-setup.md). Pull requests
+    # and manual runs from a branch go without it and build unsigned.
+    environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && 'apple-release' || '' }}
     env:
       SOURCE_DATE_EPOCH: ${{ needs.metadata.outputs.source_date_epoch }}
     steps:
@@ -823,6 +827,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install pinned Xcode project generator
+        shell: bash
         run: |
           archive="$RUNNER_TEMP/xcodegen.zip"
           curl --fail --location --silent --show-error --retry 3 \
@@ -833,18 +838,52 @@ jobs:
           test -d "$RUNNER_TEMP/xcodegen/share/xcodegen/SettingPresets"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
-      # Unsigned, so people can sideload it with their own Apple ID.
-      - name: Build the IPA
+      - name: Import the App Store Connect key
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in APPLE_TEAM_ID APPLE_API_KEY_P8_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
+            if [ -z "$(printenv "$name")" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=iOS TestFlight::Missing secrets of the apple-release environment:$missing"
+            exit 1
+          fi
+          key_path="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+          (umask 077; printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$key_path")
+          {
+            echo "RMAIL_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "RMAIL_ASC_KEY_PATH=$key_path"
+            echo "RMAIL_ASC_KEY_ID=$APPLE_API_KEY_ID"
+            echo "RMAIL_ASC_ISSUER=$APPLE_API_ISSUER_ID"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the unsigned archive
+        if: github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v')
         # Google gives iOS its own OAuth client (platform/ios/README.md).
         env:
           RMAIL_GOOGLE_IOS_CLIENT_ID: ${{ secrets.RMAIL_GOOGLE_IOS_CLIENT_ID }}
         run: bash scripts/package-ios.sh target/ios
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rmail-ios-arm64
-          path: target/ios/rmail-ios-arm64.ipa
-          if-no-files-found: error
+      - name: Build and upload to TestFlight
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          RMAIL_GOOGLE_IOS_CLIENT_ID: ${{ secrets.RMAIL_GOOGLE_IOS_CLIENT_ID }}
+        run: bash scripts/package-ios.sh target/ios --testflight
+
+      - name: Remove the App Store Connect key
+        if: always() && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8
 
   release:
     name: Publish GitHub Release
@@ -855,9 +894,11 @@ jobs:
       needs.linux.result == 'success' && needs.rpm.result == 'success' &&
       needs.rpm-release.result == 'success' && needs.rpm-test.result == 'success' &&
       needs.flatpak.result == 'success' &&
-      needs.macos.result == 'success' && needs.android.result == 'success' &&
-      needs.ios.result == 'success'
-    needs: [metadata, quality, linux, rpm, rpm-release, rpm-test, flatpak, macos, android, ios]
+      needs.macos.result == 'success' && needs.android.result == 'success'
+    # The iOS job uploads to TestFlight and stages nothing for the release, so
+    # a failed upload (for example before the app exists in App Store Connect)
+    # does not hold back the other downloads.
+    needs: [metadata, quality, linux, rpm, rpm-release, rpm-test, flatpak, macos, android]
     runs-on: ubuntu-24.04
     permissions:
       actions: read

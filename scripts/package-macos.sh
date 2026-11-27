@@ -25,12 +25,12 @@ esac
 # Connect API settings and a Developer ID identity, so a half-set group is an
 # error rather than a silent downgrade to an unnotarized release.
 sign_identity="${RMAIL_MACOS_SIGN_IDENTITY:-}"
-notary_key_path="${RMAIL_NOTARY_KEY_PATH:-}"
-notary_key_id="${RMAIL_NOTARY_KEY_ID:-}"
-notary_issuer="${RMAIL_NOTARY_ISSUER:-}"
+notary_key_path="${RMAIL_ASC_KEY_PATH:-}"
+notary_key_id="${RMAIL_ASC_KEY_ID:-}"
+notary_issuer="${RMAIL_ASC_ISSUER:-}"
 notary_set=0
 notary_missing=""
-for name in RMAIL_NOTARY_KEY_PATH RMAIL_NOTARY_KEY_ID RMAIL_NOTARY_ISSUER; do
+for name in RMAIL_ASC_KEY_PATH RMAIL_ASC_KEY_ID RMAIL_ASC_ISSUER; do
   if [[ -n "$(printenv "$name")" ]]; then
     notary_set=$((notary_set + 1))
   else
@@ -44,7 +44,7 @@ if ((notary_set == 3)); then
     exit 1
   fi
   if [[ ! -f "$notary_key_path" ]]; then
-    printf 'RMAIL_NOTARY_KEY_PATH does not name a file: %s\n' "$notary_key_path" >&2
+    printf 'RMAIL_ASC_KEY_PATH does not name a file: %s\n' "$notary_key_path" >&2
     exit 1
   fi
   notarize=1
@@ -52,7 +52,7 @@ elif ((notary_set > 0)); then
   printf 'Notarization settings are incomplete; also set:%s\n' "$notary_missing" >&2
   exit 1
 elif [[ -n "$sign_identity" ]]; then
-  printf 'Skipping notarization: RMAIL_NOTARY_KEY_PATH, RMAIL_NOTARY_KEY_ID and RMAIL_NOTARY_ISSUER are not set.\n'
+  printf 'Skipping notarization: RMAIL_ASC_KEY_PATH, RMAIL_ASC_KEY_ID and RMAIL_ASC_ISSUER are not set.\n'
 fi
 
 # Submits an archive to Apple and waits. notarytool exits 0 for a rejected

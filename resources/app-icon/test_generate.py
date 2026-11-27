@@ -469,11 +469,6 @@ class DeclarationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "AppIcon-76@2x-ipad.png"):
                 generate.check_ios_master()
 
-    def test_ios_release_tints_with_the_tile_color(self):
-        script = (generate.PROJECT / "scripts/ios-release.py").read_text(encoding="utf-8")
-        tint = re.search(r'TINT_COLOR = "(#[0-9A-Fa-f]{6})"', script).group(1)
-        self.assertEqual(tint.upper(), generate.TILE_COLOR.upper())
-
 
 if __name__ == "__main__":
     unittest.main()

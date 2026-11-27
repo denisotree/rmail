@@ -19,5 +19,5 @@ fi
 
 gh release upload "$GITHUB_REF_NAME" dist/* --clobber
 # Previews are full releases too, and each one becomes the latest, which the
-# latest-download links, such as the AltStore source's address, follow.
+# latest-download links follow.
 gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease=false --latest=true

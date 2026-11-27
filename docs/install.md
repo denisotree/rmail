@@ -181,26 +181,18 @@ installations signed with that same local key.
 
 ## iOS
 
-The iOS app runs on iPhone and iPad with iOS 17 or later. Apple only installs
-signed apps and rmail isn't on the App Store yet, so each release
-includes an unsigned `.ipa` that a sideloading tool signs with your own Apple
-ID:
+The iOS app runs on iPhone and iPad with iOS 17 or later. It is distributed
+through [TestFlight](https://testflight.apple.com), Apple's beta-testing app,
+and rmail isn't on the App Store yet. There is no public TestFlight link and
+no download on the release page: ask the owner for an invite.
 
-- [AltStore](https://altstore.io) or [SideStore](https://sidestore.io): add
-  the source
-  `https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json`
-  in the app's **Sources** and install rmail from it. Both offer each
-  new release as an update and check the download's SHA-256 before installing
-  it.
-- [Sideloadly](https://sideloadly.io) on Windows or macOS: install
-  `rmail-<version>-ios-arm64.ipa` from the
-  [release](https://github.com/denisotree/rmail/releases) with your Apple ID.
+1. Tell the owner the email address of your Apple Account.
+2. Install **TestFlight** from the App Store.
+3. Open the invitation email on your device, tap **View in TestFlight** (or
+   enter the redeem code the owner sends), and tap **Install**.
 
-After the first install, turn on **Settings > Privacy & Security > Developer
-Mode**. With a free Apple ID, sideloaded apps stop opening after 7 days unless
-AltStore or SideStore refreshes them or you install them again, and only three
-can be installed at once, counting AltStore or SideStore. A paid Apple
-Developer Program membership extends this to a year.
+TestFlight builds stop opening after 90 days; install the newest build from
+TestFlight, which also offers every new release as an update.
 
 rmail checks for new mail in the background when iOS lets it, and shows
 notifications for it, as

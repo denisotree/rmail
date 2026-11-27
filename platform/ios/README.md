@@ -6,8 +6,8 @@ binary, and the Xcode build phase that runs Cargo. `src/platform/ios.rs` is
 the application side of the host contract in
 [platform/README.md](../README.md).
 
-Releases include an unsigned IPA that people sideload with their own Apple ID;
-[docs/install.md](../../docs/install.md#ios) explains how.
+Releases ship through TestFlight, not as a download;
+[docs/install.md](../../docs/install.md#ios) explains how to get an invite.
 
 ## Building
 
@@ -25,12 +25,34 @@ Choose a simulator, or your team under **Signing & Capabilities** to run on a
 device. The **Build Rust application** phase builds `rmail` with Cargo
 for each architecture Xcode asks for and embeds PDFium as a framework.
 
-`scripts/package-ios.sh target/ios` builds what releases publish: an unsigned
-archive packaged as `target/ios/rmail-ios-arm64.ipa`, stamped with the
-`Cargo.toml` version. `CFBundleShortVersionString` takes only numbers, so
-prereleases share it, and `CFBundleVersion` follows the Android version
-sequence (`0.1.0-beta.1` is build `1001001`), which AltStore and SideStore
-compare to offer updates.
+`scripts/package-ios.sh target/ios` builds what pull requests check: an
+unsigned archive, stamped with the `Cargo.toml` version, which nothing
+publishes. Xcode does not know the version, so builds that skip the script set
+`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` themselves.
+`CFBundleShortVersionString` takes only numbers, so prereleases share it, and
+`CFBundleVersion` follows the Android version sequence (`0.1.0-beta.1` is build
+`1001001`), which keeps every TestFlight build newer than the last.
+
+## TestFlight
+
+`scripts/package-ios.sh target/ios --testflight` signs the archive
+automatically and uploads it to App Store Connect, where it appears in
+TestFlight after processing. It needs the App Store Connect API key
+(role Admin, so Xcode can create the certificate and profile) and the team:
+
+```sh
+export RMAIL_APPLE_TEAM_ID=<team id>
+export RMAIL_ASC_KEY_PATH=<path to AuthKey_<key id>.p8>
+export RMAIL_ASC_KEY_ID=<key id>
+export RMAIL_ASC_ISSUER=<issuer id>
+```
+
+`ExportOptions.plist` asks for `app-store-connect` with `destination` `upload`;
+the script adds `teamID` to a copy, so no team is committed. `Info.plist` sets
+`ITSAppUsesNonExemptEncryption` to `false`, because rmail uses only standard
+TLS, so App Store Connect asks no export-compliance question. The app must
+exist in App Store Connect first; [docs/release-setup.md](../../docs/release-setup.md)
+walks through it.
 
 ## Accounts and sign-in
 
@@ -50,30 +72,20 @@ Google's page in a system sheet and hands its redirect back to the app
   `com.googleusercontent.apps.<id>:/oauth2redirect`.
 Local builds read `RMAIL_GOOGLE_IOS_CLIENT_ID` from the environment.
 Without it, people can enter their own iOS registration in **Sign-in
-settings**. Sideloading tools may change the bundle ID when they sign the app,
-which the redirect does not depend on.
+settings**.
 
-## Releases and the AltStore source
+## Releases
 
-Tag pushes run the iOS job in `native-platforms.yml`, and the release
-publishes `rmail-<version>-ios-arm64.ipa` with its checksum and build
-provenance like every other download.
-
-Next to it, `scripts/prepare-release.py` publishes
-`rmail-altstore-source.json`, an
-[AltStore source](https://faq.altstore.io/developers/make-a-source) that
-SideStore also reads. It offers the release's IPA with its size, SHA-256 and
-permissions, which both apps check before installing. People add it once from
-`https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json`,
-and the apps read it again from there to find updates. Every release is
-published as the latest one, so that address always reaches the newest IPA.
+Tag pushes run the iOS job in `native-platforms.yml`, which uploads the build
+to TestFlight with the secrets of the `apple-release` environment, the one the
+macOS job uses. Other runs build the unsigned archive and publish nothing. The
+GitHub release has no iOS download and does not wait for this job.
 
 ## Known limitations
 
 - Mail syncs while the app is open. There is no background refresh or
   notification support yet.
-- Without an Apple Developer Program membership there is no App Store or
-  TestFlight build, and copies signed with a free Apple ID expire after 7
-  days unless they are refreshed.
+- TestFlight builds expire after 90 days, and external testers need Apple's
+  beta review for the first build of a version.
 - Mobile document transfers are capped at 512 MiB, as
   [platform/README.md](../README.md#known-gaps) describes.

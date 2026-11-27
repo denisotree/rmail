@@ -1,28 +1,13 @@
 #!/usr/bin/env python3
-"""Stage desktop and mobile downloads with checksums."""
+"""Stage desktop and Android downloads with checksums."""
 
 import hashlib
-import importlib.util
-import json
 import os
 import shutil
-import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 
-def _ios_release():
-    sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location("ios_release", Path(__file__).with_name("ios-release.py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-ios_release = _ios_release()
-
-
-def prepare(source: Path, destination: Path, version: str, repository: str, date: str) -> None:
+def prepare(source: Path, destination: Path, version: str) -> None:
     deb_version = version.replace("-", "~", 1)
     # GitHub rewrites '~' in asset filenames. Normalize before checksumming;
     # the package's internal Debian version keeps '~' for prerelease ordering.
@@ -42,7 +27,6 @@ def prepare(source: Path, destination: Path, version: str, repository: str, date
         ("rmail-macos-arm64", "rmail-macos-arm64.dmg", f"rmail-{version}-macos-arm64.dmg"),
         ("rmail-macos-x64", "rmail-macos-x64.zip", f"rmail-{version}-macos-x64.zip"),
         ("rmail-macos-x64", "rmail-macos-x64.dmg", f"rmail-{version}-macos-x64.dmg"),
-        ("rmail-ios-arm64", "rmail-ios-arm64.ipa", ios_release.ipa_name(version)),
         ("rmail-android-signed-arm64", "rmail.apk", f"rmail-{version}-android-arm64.apk"),
     )
     # Validate every input before copying anything; unrelated benchmark files
@@ -53,14 +37,9 @@ def prepare(source: Path, destination: Path, version: str, repository: str, date
         if len(matches) != 1 or not matches[0].is_file() or matches[0].stat().st_size == 0:
             raise ValueError(f"Expected exactly one nonempty {artifact}/{name}, found {len(matches)}")
         selected.append((matches[0], output_name))
-    # AltStore and SideStore read the newest IPA's description from the
-    # latest release, at a fixed address (scripts/ios-release.py).
-    ipa = next(path for path, name in selected if name == ios_release.ipa_name(version))
-    altstore_source = json.dumps(ios_release.source(ipa, version, repository, date), indent=2, ensure_ascii=False)
     destination.mkdir()  # Refuse to mix new artifacts with a stale dist folder.
     for path, name in selected:
         shutil.copyfile(path, destination / name)
-    (destination / ios_release.SOURCE_NAME).write_text(altstore_source + "\n", encoding="utf-8")
     checksums = []
     for output in sorted(destination.iterdir()):
         with output.open("rb") as stream:
@@ -102,17 +81,14 @@ def release_notes(version: str) -> str:
         "receive Flathub updates yet; close-to-tray is disabled in that package. "
         "SHA256SUMS covers every download, and GitHub "
         "records signed build-provenance attestations.\n\n"
-        "The iOS app (iOS 17 or later) is unsigned. Sideload it with AltStore, "
-        "SideStore, or Sideloadly, which sign it with your Apple ID; see "
-        "https://github.com/denisotree/rmail/blob/main/docs/install.md#ios. In AltStore "
-        "or SideStore, add the source "
-        f"{ios_release.source_address('denisotree/rmail')} to receive updates.\n\n"
+        "The iOS app (iOS 17 or later) is not a download here: it ships through "
+        "TestFlight. See "
+        "https://github.com/denisotree/rmail/blob/main/docs/install.md#ios.\n\n"
         + android
     )
 
 
 if __name__ == "__main__":
     version = os.environ["RELEASE_VERSION"]
-    published = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    prepare(Path("release-assets"), Path("dist"), version, os.environ["GITHUB_REPOSITORY"], published)
+    prepare(Path("release-assets"), Path("dist"), version)
     Path("release-notes.md").write_text(release_notes(version), encoding="utf-8")

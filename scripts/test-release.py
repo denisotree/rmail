@@ -17,7 +17,6 @@ import textwrap
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,7 +40,6 @@ android_signing = load_script("verify-android-signing")
 verify_android_signing = android_signing.verify
 android_version_code = load_script("android-version-code").version_code
 linux_metadata = load_script("stage-linux-metadata")
-ios_release = load_script("ios-release")
 stage_linux_metadata = linux_metadata.stage
 
 
@@ -797,115 +795,32 @@ output.write_text(json.dumps({
             with self.assertRaisesRegex(ValueError, "whole history"):
                 on_main(cwd=shallow)
 
-    def test_ios_app_packages_into_an_unsigned_ipa(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            app = root / "Rmail.app"
-            (app / "Frameworks/PDFium.framework").mkdir(parents=True)
-            (app / "Licenses/rmail").mkdir(parents=True)
-            info = {
-                "CFBundleExecutable": "Rmail",
-                "CFBundleIdentifier": "io.github.denisotree.rmail",
-                "CFBundleShortVersionString": "0.1.0",
-                "CFBundleVersion": "1000008",
-                "MinimumOSVersion": "17.0",
-            }
-            # Xcode writes the built Info.plist in binary form.
-            (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
-            for name, mode in (
-                ("Rmail", 0o755),
-                ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/rmail/LICENSE", 0o644),
-            ):
-                (app / name).write_bytes(name.encode())
-                (app / name).chmod(mode)
-            ipa = root / "app.ipa"
-            with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
-                ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
-                first = ipa.read_bytes()
-                (app / "Rmail").touch()
-                ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
-            # The same app always packages into the same IPA.
-            self.assertEqual(ipa.read_bytes(), first)
-            self.assertEqual(list(root.glob("*.partial")), [])
-            with zipfile.ZipFile(ipa) as archive:
-                entries = {entry.filename: entry for entry in archive.infolist()}
-                self.assertEqual(plistlib.loads(archive.read("Payload/Rmail.app/Info.plist")), info)
-            self.assertEqual(sorted(entries), [
-                "Payload/",
-                "Payload/Rmail.app/",
-                "Payload/Rmail.app/Frameworks/",
-                "Payload/Rmail.app/Frameworks/PDFium.framework/",
-                "Payload/Rmail.app/Frameworks/PDFium.framework/PDFium",
-                "Payload/Rmail.app/Info.plist",
-                "Payload/Rmail.app/Licenses/",
-                "Payload/Rmail.app/Licenses/rmail/",
-                "Payload/Rmail.app/Licenses/rmail/LICENSE",
-                "Payload/Rmail.app/Rmail",
-            ])
-            # Executables stay executable.
-            for name, mode in (
-                ("Rmail", 0o755),
-                ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/rmail/LICENSE", 0o644),
-            ):
-                self.assertEqual(entries[f"Payload/Rmail.app/{name}"].external_attr >> 16 & 0o777, mode)
-            self.assertEqual({entry.date_time for entry in entries.values()}, {(2026, 1, 1, 0, 0, 0)})
-
-            # Another identity or version, or a missing executable, is refused.
-            for key, value in (
-                ("CFBundleIdentifier", "com.example.mail"),
-                ("CFBundleShortVersionString", "1.0"),
-                ("CFBundleVersion", "1"),
-                ("MinimumOSVersion", None),
-                ("CFBundleExecutable", "Missing"),
-                ("CFBundleExecutable", None),
-            ):
-                with self.subTest(key=key, value=value):
-                    changed = {**info, key: value}
-                    (app / "Info.plist").write_bytes(plistlib.dumps({k: v for k, v in changed.items() if v is not None}))
-                    with self.assertRaises(ValueError):
-                        ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-            (app / "Info.plist").write_bytes(plistlib.dumps(info))
-            (app / "Rmail").chmod(0o644)
-            with self.assertRaises(ValueError):
-                ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-            (app / "Rmail").chmod(0o755)
-            # Sideloading tools sign the app; signing material and symbolic
-            # links would not survive that.
-            for name in ("_CodeSignature", "Frameworks/PDFium.framework/_CodeSignature", "embedded.mobileprovision"):
-                with self.subTest(name=name):
-                    (app / name).mkdir()
-                    with self.assertRaisesRegex(ValueError, "unsigned"):
-                        ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-                    (app / name).rmdir()
-            (app / "Frameworks/link").symlink_to("../Rmail")
-            with self.assertRaisesRegex(ValueError, "symbolic link"):
-                ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-            (app / "Frameworks/link").unlink()
-            self.assertFalse((root / "refused.ipa").exists())
-            ios_release.write_ipa(app, root / "accepted.ipa", "0.1.0", "1000008")
-
-    def test_ios_packaging_stamps_the_release_version(self):
-        # Run the real script with stand-ins for the Xcode tools, which only
-        # exist on macOS.
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "scripts").mkdir()
-            for name in ("package-ios.sh", "ios-release.py", "android-version-code.py"):
-                shutil.copyfile(SCRIPTS / name, root / "scripts" / name)
-            (root / "Cargo.toml").write_text('[package]\nname = "rmail"\nversion = "0.1.0-alpha.8"\n')
-            tools = root / "bin"
-            tools.mkdir()
-            calls = root / "calls.log"
-            (tools / "xcodegen").write_text(f'#!/bin/sh\necho "xcodegen $*" >> "{calls}"\n')
-            # Build an app the way Xcode would with the given settings.
-            (tools / "xcodebuild").write_text(f"""#!/usr/bin/env python3
-import os, plistlib, sys
+    def ios_fixture(self, directory):
+        """The packaging script with stand-ins for the Xcode tools, which only exist on macOS."""
+        root = Path(directory)
+        (root / "scripts").mkdir()
+        for name in ("package-ios.sh", "android-version-code.py"):
+            shutil.copyfile(SCRIPTS / name, root / "scripts" / name)
+        (root / "platform/ios").mkdir(parents=True)
+        shutil.copyfile(SCRIPTS.parent / "platform/ios/ExportOptions.plist", root / "platform/ios/ExportOptions.plist")
+        (root / "Cargo.toml").write_text('[package]\nname = "rmail"\nversion = "0.1.0-alpha.7"\n')
+        tools = root / "bin"
+        tools.mkdir()
+        calls = root / "calls.log"
+        (tools / "xcodegen").write_text(f'#!/bin/sh\necho "xcodegen $*" >> "{calls}"\n')
+        # Records its arguments and, for an archive, builds the app the way Xcode would.
+        (tools / "xcodebuild").write_text(f"""#!/usr/bin/env python3
+import json, plistlib, sys
 from pathlib import Path
-with open({str(calls)!r}, "a") as log:
-    log.write("xcodebuild " + " ".join(sys.argv[1:]) + "\\n")
 arguments = sys.argv[1:]
+with open({str(calls)!r}, "a") as log:
+    log.write("xcodebuild " + " ".join(arguments) + "\\n")
+if "-exportArchive" in arguments:
+    # An export that uploads leaves no IPA behind.
+    options = plistlib.loads(Path(arguments[arguments.index("-exportOptionsPlist") + 1]).read_bytes())
+    with open({str(calls)!r}, "a") as log:
+        log.write("export-options " + json.dumps(options) + "\\n")
+    sys.exit(0)
 settings = dict(argument.split("=", 1) for argument in arguments if "=" in argument)
 app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/Rmail.app")
 (app / "Frameworks/PDFium.framework").mkdir(parents=True)
@@ -913,33 +828,54 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     (app / name).write_bytes(b"binary")
     (app / name).chmod(0o755)
 (app / "Info.plist").write_bytes(plistlib.dumps({{
-    "CFBundleExecutable": "Rmail",
     "CFBundleIdentifier": "io.github.denisotree.rmail",
     "CFBundleShortVersionString": settings["MARKETING_VERSION"],
     "CFBundleVersion": settings["CURRENT_PROJECT_VERSION"],
-    "MinimumOSVersion": "17.0",
 }}, fmt=plistlib.FMT_BINARY))
 """)
-            # `codesign --display` fails for unsigned code.
-            (tools / "codesign").write_text('#!/bin/sh\n[ "${FAKE_SIGNED:-}" = 1 ]\n')
-            for tool in tools.iterdir():
-                tool.chmod(0o755)
-            environment = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
-            environment.pop("SOURCE_DATE_EPOCH", None)
+        # The real tool edits a plist in place: `plutil -replace|-insert key -string value file`.
+        (tools / "plutil").write_text(
+            "#!/usr/bin/env python3\n"
+            "import plistlib, sys\n"
+            "assert sys.argv[1] in ('-replace', '-insert') and sys.argv[3] == '-string', sys.argv\n"
+            "path = sys.argv[5]\n"
+            "with open(path, 'rb') as stream:\n"
+            "    document = plistlib.load(stream)\n"
+            "document[sys.argv[2]] = sys.argv[4]\n"
+            "with open(path, 'wb') as stream:\n"
+            "    plistlib.dump(document, stream)\n"
+        )
+        # `codesign --display` fails for unsigned code.
+        (tools / "codesign").write_text('#!/bin/sh\n[ "${FAKE_SIGNED:-}" = 1 ]\n')
+        for tool in tools.iterdir():
+            tool.chmod(0o755)
+        environment = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
+        for name in ("RMAIL_APPLE_TEAM_ID", "RMAIL_ASC_KEY_PATH", "RMAIL_ASC_KEY_ID", "RMAIL_ASC_ISSUER", "FAKE_SIGNED"):
+            environment.pop(name, None)
+        return root, calls, environment
+
+    def test_ios_packaging_stamps_the_release_version(self):
+        # Without --testflight the script builds what pull requests check: an
+        # unsigned archive, and nothing to publish.
+        with tempfile.TemporaryDirectory() as directory:
+            root, calls, environment = self.ios_fixture(directory)
             result = subprocess.run(
                 ["bash", "scripts/package-ios.sh", "out"], cwd=root, env=environment,
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            with zipfile.ZipFile(root / "out/rmail-ios-arm64.ipa") as archive:
-                info = plistlib.loads(archive.read("Payload/Rmail.app/Info.plist"))
+            app = root / "out/Rmail.xcarchive/Products/Applications/Rmail.app"
+            info = plistlib.loads((app / "Info.plist").read_bytes())
             # Prereleases share the numeric version; the build number orders them.
             self.assertEqual(info["CFBundleShortVersionString"], "0.1.0")
-            self.assertEqual(info["CFBundleVersion"], str(android_version_code("0.1.0-alpha.8")))
+            self.assertEqual(info["CFBundleVersion"], str(android_version_code("0.1.0-alpha.7")))
             log = calls.read_text()
             self.assertIn(f"xcodegen generate --spec {root}/platform/ios/project.yml", log)
             self.assertIn("CODE_SIGNING_ALLOWED=NO", log)
             self.assertIn(f"-archivePath {root}/out/Rmail.xcarchive", log)
+            self.assertNotIn("-exportArchive", log)
+            self.assertNotIn("-allowProvisioningUpdates", log)
+            self.assertEqual(list((root / "out").glob("*.ipa")), [])
 
             result = subprocess.run(
                 ["bash", "scripts/package-ios.sh", "signed"], cwd=root,
@@ -947,7 +883,92 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("must be unsigned", result.stderr)
-            self.assertFalse((root / "signed/rmail-ios-arm64.ipa").exists())
+
+            result = subprocess.run(
+                ["bash", "scripts/package-ios.sh", "out", "--unknown"], cwd=root, env=environment,
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--unknown", result.stderr)
+
+    def test_ios_testflight_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, calls, environment = self.ios_fixture(directory)
+            key = root / "AuthKey_TESTKEY123.p8"
+            key.write_text("key")
+            settings = {
+                "RMAIL_APPLE_TEAM_ID": "TEAM123",
+                "RMAIL_ASC_KEY_PATH": str(key),
+                "RMAIL_ASC_KEY_ID": "TESTKEY123",
+                "RMAIL_ASC_ISSUER": "00000000-0000-0000-0000-000000000000",
+            }
+            command = ["bash", "scripts/package-ios.sh", "out", "--testflight"]
+            result = subprocess.run(command, cwd=root, env={**environment, **settings}, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            archive, export = [line for line in calls.read_text().splitlines() if line.startswith("xcodebuild")]
+            signing = [
+                "-allowProvisioningUpdates", "CODE_SIGN_STYLE=Automatic", "DEVELOPMENT_TEAM=TEAM123",
+                "-authenticationKeyPath " + str(key), "-authenticationKeyID TESTKEY123",
+                "-authenticationKeyIssuerID 00000000-0000-0000-0000-000000000000",
+            ]
+            for argument in (*signing, "MARKETING_VERSION=0.1.0", "CURRENT_PROJECT_VERSION=1000007", "archive"):
+                self.assertIn(argument, archive)
+            self.assertNotIn("CODE_SIGNING_ALLOWED=NO", archive)
+            # The export signs and uploads with the same account.
+            self.assertIn("-exportArchive", export)
+            self.assertIn(f"-archivePath {root}/out/Rmail.xcarchive", export)
+            self.assertRegex(export, r"-exportOptionsPlist \S*ExportOptions\.plist")
+            for argument in ("-allowProvisioningUpdates", *signing[3:]):
+                self.assertIn(argument, export)
+            # The team comes from the environment, not from the committed file.
+            options = json.loads(calls.read_text().split("export-options ")[1].splitlines()[0])
+            self.assertEqual(options["method"], "app-store-connect")
+            self.assertEqual(options["destination"], "upload")
+            self.assertEqual(options["signingStyle"], "automatic")
+            self.assertEqual(options["teamID"], "TEAM123")
+            self.assertNotIn("teamID", plistlib.loads((root / "platform/ios/ExportOptions.plist").read_bytes()))
+            self.assertEqual(list((root / "out").glob("*.ipa")), [])
+
+            # A missing setting stops the build before any Xcode tool runs, and names itself.
+            for missing in settings:
+                with self.subTest(missing=missing):
+                    calls.unlink(missing_ok=True)
+                    present = {name: value for name, value in settings.items() if name != missing}
+                    result = subprocess.run(command, cwd=root, env={**environment, **present}, capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(missing, result.stderr)
+                    self.assertFalse(calls.exists())
+            result = subprocess.run(
+                command, cwd=root, env={**environment, **settings, "RMAIL_ASC_KEY_PATH": str(root / "missing.p8")},
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("RMAIL_ASC_KEY_PATH", result.stderr)
+
+            # A signed archive is expected here, so the unsigned check does not apply.
+            result = subprocess.run(
+                command, cwd=root, env={**environment, **settings, "FAKE_SIGNED": "1"}, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ios_export_options_and_plists(self):
+        root = SCRIPTS.parent / "platform/ios"
+        options = plistlib.loads((root / "ExportOptions.plist").read_bytes())
+        self.assertEqual(
+            options, {"method": "app-store-connect", "destination": "upload", "signingStyle": "automatic"},
+        )
+        # Only standard TLS: App Store Connect asks no export-compliance question.
+        self.assertIs(plistlib.loads((root / "Info.plist").read_bytes())["ITSAppUsesNonExemptEncryption"], False)
+        project = (root / "project.yml").read_text()
+        self.assertIn("ITSAppUsesNonExemptEncryption: false", project)
+        # The script stamps both versions on the command line.
+        self.assertNotRegex(project, r"(?m)^\s*(MARKETING_VERSION|CURRENT_PROJECT_VERSION):")
+
+    def test_ios_host_uses_no_deprecated_picker_or_window_api(self):
+        source = (SCRIPTS.parent / "platform/ios/Documents.m").read_text()
+        for deprecated in (".keyWindow", "UIDocumentPickerModeExportToService", "initWithURL:", "initWithDocumentTypes:"):
+            self.assertNotIn(deprecated, source)
+        self.assertIn("initForExportingURLs:", source)
 
     def macos_fixture(self, directory):
         """A copy of the packaging script and stand-ins for the macOS tools."""
@@ -1053,7 +1074,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         for tool in tools.iterdir():
             tool.chmod(0o755)
         environment = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
-        for name in ("RMAIL_MACOS_SIGN_IDENTITY", "RMAIL_NOTARY_KEY_PATH", "RMAIL_NOTARY_KEY_ID", "RMAIL_NOTARY_ISSUER"):
+        for name in ("RMAIL_MACOS_SIGN_IDENTITY", "RMAIL_ASC_KEY_PATH", "RMAIL_ASC_KEY_ID", "RMAIL_ASC_ISSUER"):
             environment.pop(name, None)
         command = ["bash", "scripts/package-macos.sh", str(binary), str(root / "out"), "arm64"]
         return root, calls, command, environment
@@ -1098,9 +1119,9 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             environment = {
                 **environment,
                 "RMAIL_MACOS_SIGN_IDENTITY": identity,
-                "RMAIL_NOTARY_KEY_PATH": str(key),
-                "RMAIL_NOTARY_KEY_ID": "TESTKEY123",
-                "RMAIL_NOTARY_ISSUER": "00000000-0000-0000-0000-000000000000",
+                "RMAIL_ASC_KEY_PATH": str(key),
+                "RMAIL_ASC_KEY_ID": "TESTKEY123",
+                "RMAIL_ASC_ISSUER": "00000000-0000-0000-0000-000000000000",
             }
             result = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -1181,9 +1202,9 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             key = root / "AuthKey_TESTKEY123.p8"
             key.write_text("key")
             notary = {
-                "RMAIL_NOTARY_KEY_PATH": str(key),
-                "RMAIL_NOTARY_KEY_ID": "TESTKEY123",
-                "RMAIL_NOTARY_ISSUER": "00000000-0000-0000-0000-000000000000",
+                "RMAIL_ASC_KEY_PATH": str(key),
+                "RMAIL_ASC_KEY_ID": "TESTKEY123",
+                "RMAIL_ASC_ISSUER": "00000000-0000-0000-0000-000000000000",
             }
             partial = [{name: notary[name]} for name in notary]
             partial += [{name: value for name, value in notary.items() if name != missing} for missing in notary]
@@ -1199,7 +1220,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                     self.assertFalse(calls.exists(), "Nothing is signed before the settings are checked.")
             # Empty values, as unset secrets expand to, count as unset.
             result = subprocess.run(
-                command, cwd=root, env={**environment, "RMAIL_MACOS_SIGN_IDENTITY": identity, "RMAIL_NOTARY_KEY_ID": ""},
+                command, cwd=root, env={**environment, "RMAIL_MACOS_SIGN_IDENTITY": identity, "RMAIL_ASC_KEY_ID": ""},
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -1213,20 +1234,20 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertFalse(calls.exists())
             result = subprocess.run(
                 command, cwd=root,
-                env={**environment, "RMAIL_MACOS_SIGN_IDENTITY": identity, **notary, "RMAIL_NOTARY_KEY_PATH": str(root / "missing.p8")},
+                env={**environment, "RMAIL_MACOS_SIGN_IDENTITY": identity, **notary, "RMAIL_ASC_KEY_PATH": str(root / "missing.p8")},
                 capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("missing.p8", result.stderr)
 
     @staticmethod
-    def macos_job_steps():
-        """Steps of job `macos` in native-platforms.yml as {name, shell, run}.
+    def job_steps(name):
+        """Steps of job `name` in native-platforms.yml as {name, shell, run}.
 
         A small line parser, because PyYAML is not a dependency of these scripts.
         """
         lines = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text().splitlines()
-        start = lines.index("  macos:")
+        start = lines.index(f"  {name}:")
         end = next(i for i in range(start + 1, len(lines)) if re.match(r"  \S", lines[i]))
         job = lines[start:end]
         steps, current = [], None
@@ -1245,7 +1266,9 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 if not match:
                     continue
                 key, value = match.groups()
-                if key == "run":
+                if key == "run" and value.strip() not in ("|", ">"):
+                    value = value + "\n"
+                elif key == "run":
                     body = []
                     for follow in step[i + 1:]:
                         if follow.strip() and not follow.startswith("          "):
@@ -1256,23 +1279,24 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             parsed.append(fields)
         return parsed
 
-    def test_macos_job_scripts_stop_on_a_failing_pipe(self):
+    def test_apple_job_scripts_stop_on_a_failing_pipe(self):
         # Without `shell: bash`, GitHub runs `bash -e {0}`: no pipefail, so
         # `package-macos.sh | tee` would hide a failed notarization.
         pipe = re.compile(r"(?<!\|)\|(?!\|)")
-        steps = [step for step in self.macos_job_steps() if step["run"]]
-        self.assertGreaterEqual(len(steps), 4)
-        for step in steps:
-            if pipe.search(step["run"]):
-                with self.subTest(step=step["name"]):
-                    self.assertTrue(
-                        step["shell"] == "bash" or "pipefail" in step["run"],
-                        "A pipe in this step can hide a failure.",
-                    )
+        for job, minimum in (("macos", 4), ("ios", 3)):
+            steps = [step for step in self.job_steps(job) if step["run"]]
+            self.assertGreaterEqual(len(steps), minimum)
+            for step in steps:
+                if pipe.search(step["run"]):
+                    with self.subTest(job=job, step=step["name"]):
+                        self.assertTrue(
+                            step["shell"] == "bash" or "pipefail" in step["run"],
+                            "A pipe in this step can hide a failure.",
+                        )
 
     def test_macos_packaging_step_fails_when_the_script_fails(self):
         # Run the real step text the way GitHub runs its shell.
-        step = next(step for step in self.macos_job_steps() if step["name"] == "Create macOS app bundle")
+        step = next(step for step in self.job_steps("macos") if step["name"] == "Create macOS app bundle")
         shell = ["bash", "--noprofile", "--norc", "-eo", "pipefail"] if step["shell"] == "bash" else ["bash", "-e"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1299,7 +1323,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             "    environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')"
             " && 'apple-release' || '' }}\n", job,
         )
-        steps = {step["name"]: step["run"] for step in self.macos_job_steps() if step["run"]}
+        steps = {step["name"]: step["run"] for step in self.job_steps("macos") if step["run"]}
         importing = steps["Import Developer ID certificate and notarization key"]
         # The certificate is readable by its owner only, like the notary key.
         self.assertRegex(importing, r'\(umask 077; printf .* > "\$certificate"\)')
@@ -1314,6 +1338,55 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertLess(cleanup.index("list-keychains"), cleanup.index("delete-keychain"))
         self.assertNotIn("$(security list-keychains", steps["Import Developer ID certificate and notarization key"])
 
+    def test_ios_job_uploads_to_testflight_from_the_release_environment(self):
+        workflow = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text()
+        job = workflow[workflow.index("\n  ios:"):workflow.index("\n  release:")]
+        # The same environment as macOS, and only for v* tags, never for pull requests.
+        self.assertIn(
+            "    environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')"
+            " && 'apple-release' || '' }}\n", job,
+        )
+        steps = {step["name"]: step for step in self.job_steps("ios") if step["run"]}
+        importing = steps["Import the App Store Connect key"]["run"]
+        # The key is readable by its owner only, and removed even when the build fails.
+        self.assertRegex(importing, r'\(umask 077; printf .* > "\$key_path"\)')
+        for name in ("RMAIL_APPLE_TEAM_ID", "RMAIL_ASC_KEY_PATH", "RMAIL_ASC_KEY_ID", "RMAIL_ASC_ISSUER"):
+            self.assertIn(name, importing)
+        self.assertIn('echo "::error', importing)
+        self.assertIn("always()", job[job.index("Remove the App Store Connect key"):])
+        self.assertIn("AuthKey_*.p8", steps["Remove the App Store Connect key"]["run"])
+        # A tag uploads to TestFlight; everything else builds the unsigned archive.
+        self.assertIn("package-ios.sh target/ios --testflight", steps["Build and upload to TestFlight"]["run"])
+        self.assertNotIn("--testflight", steps["Build the unsigned archive"]["run"])
+        # No IPA is published any more.
+        self.assertNotIn(".ipa", job)
+        self.assertNotIn("upload-artifact", job)
+
+    def test_no_notary_variable_names_remain(self):
+        # One App Store Connect key has one set of names: RMAIL_ASC_*.
+        old = "RMAIL_" + "NOTARY_"
+        root = SCRIPTS.parent
+        files = [*(root / "scripts").rglob("*"), *(root / ".github/workflows").rglob("*"), *(root / "docs").rglob("*")]
+        found = [
+            str(path.relative_to(root)) for path in files
+            if path.is_file() and "docs/superpowers" not in path.as_posix() and path.suffix in (".py", ".sh", ".yml", ".md")
+            and old in path.read_text(errors="replace")
+        ]
+        self.assertEqual(found, [])
+
+    def test_install_guide_describes_ios_through_testflight(self):
+        text = " ".join((SCRIPTS.parent / "docs/install.md").read_text().split())
+        ios = text[text.index("## iOS"):text.index("## Building from source")]
+        self.assertIn("TestFlight", ios)
+        self.assertIn("ask the owner for an invite", ios.lower())
+        self.assertNotRegex(ios, r"(?i)altstore|sidestore|sideloadly|\.ipa")
+        # Nothing that ships mentions the old route.
+        root = SCRIPTS.parent
+        for path in ("docs/install.md", "platform/ios/README.md", "scripts/package-ios.sh", "scripts/prepare-release.py",
+                     "scripts/publish-release.sh", ".github/workflows/native-platforms.yml"):
+            self.assertNotRegex((root / path).read_text(), r"(?i)altstore|sidestore", path)
+        self.assertFalse((root / "scripts/ios-release.py").exists())
+
     def test_install_guide_describes_notarized_macos_releases(self):
         text = " ".join((SCRIPTS.parent / "docs/install.md").read_text().split())
         self.assertNotIn("macOS previews are ad-hoc", text)
@@ -1322,79 +1395,6 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         # One environment holds the Apple secrets for the macOS and iOS jobs.
         self.assertIn("apple-release", setup)
         self.assertNotIn("macos-release", setup)
-
-    @staticmethod
-    def write_ios_ipa(path, version, **changes):
-        """A minimal IPA of `version`, as scripts/package-ios.sh stamps it."""
-        info = {
-            "CFBundleExecutable": "Rmail",
-            "CFBundleIdentifier": "io.github.denisotree.rmail",
-            "CFBundleShortVersionString": version.split("-")[0],
-            "CFBundleVersion": str(android_version_code(version)),
-            "MinimumOSVersion": "17.0",
-            "NSLocalNetworkUsageDescription": "rmail connects to mail servers on your local network.",
-            "UILaunchScreen": {},
-            **changes,
-        }
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(path, "w") as archive:
-            archive.writestr("Payload/Rmail.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
-            # A framework's Info.plist is not the app's.
-            archive.writestr(
-                "Payload/Rmail.app/Frameworks/PDFium.framework/Info.plist",
-                plistlib.dumps({"CFBundleIdentifier": "org.pdfium"}),
-            )
-        return path
-
-    def test_ios_source_describes_the_release_ipa(self):
-        with tempfile.TemporaryDirectory() as directory:
-            ipa = self.write_ios_ipa(Path(directory) / "app.ipa", "0.1.0-beta.1")
-            document = ios_release.source(ipa, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
-            app = document["apps"][0]
-            self.assertEqual(app["versions"], [{
-                "version": "0.1.0",
-                "buildVersion": str(android_version_code("0.1.0-beta.1")),
-                "marketingVersion": "0.1.0-beta.1",
-                "date": "2026-11-20T10:00:00Z",
-                "localizedDescription": "Release notes: https://github.com/denisotree/rmail/releases/tag/v0.1.0-beta.1",
-                "downloadURL": "https://github.com/denisotree/rmail/releases/download/v0.1.0-beta.1/rmail-0.1.0-beta.1-ios-arm64.ipa",
-                "size": ipa.stat().st_size,
-                "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
-                "minOSVersion": "17.0",
-            }])
-            self.assertEqual(app["bundleIdentifier"], "io.github.denisotree.rmail")
-            # The address people add once; the latest release always has it.
-            self.assertEqual(
-                document["sourceURL"],
-                "https://github.com/denisotree/rmail/releases/latest/download/rmail-altstore-source.json",
-            )
-            # AltStore and SideStore refuse apps that ask for a permission
-            # their source does not list.
-            self.assertEqual(app["appPermissions"], {
-                "entitlements": [],
-                "privacy": {"NSLocalNetworkUsageDescription": "rmail connects to mail servers on your local network."},
-            })
-            # Releases that predate version lists read the newest version here.
-            latest = app["versions"][0]
-            for key, field in (("version", "version"), ("versionDate", "date"), ("downloadURL", "downloadURL"), ("size", "size")):
-                self.assertEqual(app[key], latest[field])
-            # Images come from the release's tag, and exist there.
-            prefix = "https://raw.githubusercontent.com/denisotree/rmail/v0.1.0-beta.1/"
-            shots = [shot for device in app["screenshots"].values() for shot in device]
-            self.assertTrue(app["screenshots"]["ipad"])
-            for address in (document["iconURL"], app["iconURL"], *(shot["imageURL"] for shot in shots), *app["screenshotURLs"]):
-                self.assertTrue(address.startswith(prefix), address)
-                self.assertTrue((SCRIPTS.parent / address.removeprefix(prefix)).is_file(), address)
-            for shot in shots:
-                self.assertGreater(shot["width"], 0)
-                self.assertGreater(shot["height"], 0)
-
-            # The IPA must belong to the release it is published with.
-            for change in ({"CFBundleVersion": "1"}, {"CFBundleShortVersionString": "0.2.0"}, {"CFBundleIdentifier": "com.example"}):
-                with self.subTest(change=change):
-                    self.write_ios_ipa(ipa, "0.1.0-beta.1", **change)
-                    with self.assertRaises(ValueError):
-                        ios_release.source(ipa, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
 
     def test_staging_and_checksums(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1415,26 +1415,20 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 "rmail-macos-arm64/rmail-macos-arm64.dmg",
                 "rmail-macos-x64/rmail-macos-x64.zip",
                 "rmail-macos-x64/rmail-macos-x64.dmg",
-                "rmail-ios-arm64/rmail-ios-arm64.ipa",
                 "rmail-android-signed-arm64/rmail.apk",
             )
             for name in names:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
-            ipa = self.write_ios_ipa(source / "rmail-ios-arm64/rmail-ios-arm64.ipa", "0.1.0-beta.1")
             (source / "rmail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
             (source / "rmail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
-            prepare(source, dist, "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
-            self.assertEqual(len(list(dist.iterdir())), 16)
+            prepare(source, dist, "0.1.0-beta.1")
+            self.assertEqual(len(list(dist.iterdir())), 14)
             self.assertTrue((dist / "rmail-0.1.0-beta.1-android-arm64.apk").is_file())
-            self.assertEqual((dist / ios_release.ipa_name("0.1.0-beta.1")).read_bytes(), ipa.read_bytes())
-            # The AltStore source describes the staged IPA and is checksummed
-            # like every other download.
-            altstore = json.loads((dist / ios_release.SOURCE_NAME).read_text(encoding="utf-8"))
-            self.assertEqual(altstore["apps"][0]["versions"][0]["sha256"], hashlib.sha256(ipa.read_bytes()).hexdigest())
-            self.assertIn(f"  {ios_release.SOURCE_NAME}\n", (dist / "SHA256SUMS").read_text())
+            # iOS ships through TestFlight: no IPA and no AltStore source.
+            self.assertEqual([n for n in os.listdir(dist) if n.endswith(".ipa") or "altstore" in n], [])
             # Each download comes from its own architecture's artifact.
             for download, name in (
                 ("rmail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
@@ -1458,46 +1452,38 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             missing = source / names[-1]
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing", "0.1.0-beta.1")
             self.assertFalse((root / "missing").exists())
             missing.write_bytes(b"")
             with self.assertRaises(ValueError):
-                prepare(source, root / "empty", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "empty", "0.1.0-beta.1")
             missing.write_bytes(b"apk")
             (missing.parent / "copy").mkdir()
             (missing.parent / "copy" / missing.name).write_bytes(b"duplicate")
             with self.assertRaises(ValueError):
-                prepare(source, root / "duplicate", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "duplicate", "0.1.0-beta.1")
             shutil.rmtree(missing.parent / "copy")
 
             # A package in another architecture's artifact does not count.
             arm_rpm = source / "rmail-rpm-arm64/rmail.rpm"
             arm_rpm.rename(source / "rmail-rpm-x64/arm64.rpm")
             with self.assertRaisesRegex(ValueError, "rmail-rpm-arm64/rmail.rpm"):
-                prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "wrong-artifact", "0.1.0-beta.1")
             (source / "rmail-rpm-x64/arm64.rpm").rename(arm_rpm)
-
-            # An IPA built for another version stops the release before
-            # anything is staged.
-            self.write_ios_ipa(ipa, "0.1.0-beta.2")
-            with self.assertRaisesRegex(ValueError, "CFBundleVersion"):
-                prepare(source, root / "other-ipa", "0.1.0-beta.1", "denisotree/rmail", "2026-11-20T10:00:00Z")
-            self.assertFalse((root / "other-ipa").exists())
 
             # Stable releases also require exactly one signed Android APK.
             for artifact, arch in (("rmail-linux-x64", "amd64"), ("rmail-linux-arm64", "arm64")):
                 folder = source / artifact / "deb"
                 (folder / f"rmail_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail_0.1.0_{arch}.deb")
-            self.write_ios_ipa(source / "rmail-ios-arm64/rmail-ios-arm64.ipa", "0.1.0")
             stable_dist = root / "stable"
-            prepare(source, stable_dist, "0.1.0", "denisotree/rmail", "2026-11-20T10:00:00Z")
-            self.assertEqual(len(list(stable_dist.iterdir())), 16)
+            prepare(source, stable_dist, "0.1.0")
+            self.assertEqual(len(list(stable_dist.iterdir())), 14)
             self.assertTrue((stable_dist / "rmail_0.1.0_amd64.deb").is_file())
             self.assertTrue((stable_dist / "rmail_0.1.0_arm64.deb").is_file())
             self.assertTrue((stable_dist / "rmail-0.1.0-android-arm64.apk").is_file())
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing-stable", "0.1.0", "denisotree/rmail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing-stable", "0.1.0")
 
     def test_notes_distinguish_android_preview(self):
         for version in ("0.1.0-beta.1", "0.1.0"):
@@ -1510,8 +1496,10 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertNotIn("ad-hoc", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Linux on x64 and arm64", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("-linux-arm64.rpm", release_assets.release_notes("0.1.0-beta.1"))
-        self.assertIn("Sideload it with AltStore", release_assets.release_notes("0.1.0-beta.1"))
-        self.assertIn(ios_release.source_address("denisotree/rmail"), release_assets.release_notes("0.1.0-beta.1"))
+        notes = release_assets.release_notes("0.1.0-beta.1")
+        self.assertIn("TestFlight", notes)
+        self.assertIn("docs/install.md#ios", notes)
+        self.assertNotRegex(notes, r"(?i)altstore|sidestore|sideloadly|\.ipa")
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1582,8 +1570,7 @@ if command == "upload" and os.environ["FAIL_UPLOAD"] == "true":
             return result, calls
 
     def test_previews_and_stable_releases_publish_as_the_latest(self):
-        # The latest-download links, such as the AltStore source's address,
-        # must reach every new release.
+        # The latest-download links must reach every new release.
         for tag in ("v0.1.0-beta.1", "v0.1.0"):
             with self.subTest(tag=tag):
                 result, calls = self.publish(tag=tag)
