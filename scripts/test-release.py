@@ -1377,12 +1377,26 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         header = job[:job.index("    steps:")]
         self.assertIn("github.event_name == 'pull_request'", header[header.index("    if:"):header.index("    name:")])
         tag = "github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')"
-        self.assertEqual(steps["Import the App Store Connect key"]["if"], tag)
-        self.assertEqual(steps["Build and upload to TestFlight"]["if"], tag)
-        self.assertEqual(steps["Build the unsigned archive"]["if"], "github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v')")
-        # A tag does not upload when the quality gate fails (it is skipped only outside tags).
+        # An upload also needs a quality gate that ran and passed: a skipped one never uploads.
+        upload = f"{tag} && needs.quality.result == 'success'"
+        self.assertEqual(steps["Import the App Store Connect key"]["if"], upload)
+        self.assertEqual(steps["Build and upload to TestFlight"]["if"], upload)
+        # Everything else, including a tag whose gate was skipped, builds unsigned.
+        self.assertEqual(
+            steps["Build the unsigned archive"]["if"],
+            "github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v')"
+            " || needs.quality.result != 'success'",
+        )
+        # A tag does not upload when the quality gate fails; the job still runs
+        # for pull requests, where the gate is skipped.
         self.assertRegex(header, r"needs: \[metadata, quality\]")
-        self.assertIn("needs.quality.result == 'success' || needs.quality.result == 'skipped'", header)
+        condition = " ".join(header[header.index("    if:"):header.index("    name:")].split())
+        self.assertIn("!cancelled()", condition)
+        self.assertIn("needs.metadata.result == 'success'", condition)
+        self.assertIn("(needs.quality.result == 'success' || needs.quality.result == 'skipped')", condition)
+        # Host changes (platform/ios) start the workflow on pull requests.
+        paths = workflow[workflow.index("  pull_request:"):workflow.index("  push:")]
+        self.assertIn('      - "platform/**"\n', paths)
         # No IPA is published any more.
         self.assertNotIn(".ipa", job)
         self.assertNotIn("upload-artifact", job)

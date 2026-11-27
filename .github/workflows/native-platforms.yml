@@ -30,6 +30,7 @@ on:
       - "Cargo.toml"
       - "build.rs"
       - "packaging/**"
+      - "platform/**"
       - "resources/**"
       - "scripts/**"
   push:
@@ -844,7 +845,7 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Import the App Store Connect key
-        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && needs.quality.result == 'success'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
@@ -873,14 +874,14 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build the unsigned archive
-        if: github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v') || needs.quality.result != 'success'
         # Google gives iOS its own OAuth client (platform/ios/README.md).
         env:
           RMAIL_GOOGLE_IOS_CLIENT_ID: ${{ secrets.RMAIL_GOOGLE_IOS_CLIENT_ID }}
         run: bash scripts/package-ios.sh target/ios
 
       - name: Build and upload to TestFlight
-        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && needs.quality.result == 'success'
         env:
           RMAIL_GOOGLE_IOS_CLIENT_ID: ${{ secrets.RMAIL_GOOGLE_IOS_CLIENT_ID }}
         run: bash scripts/package-ios.sh target/ios --testflight
