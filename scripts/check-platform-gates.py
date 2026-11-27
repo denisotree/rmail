@@ -8,6 +8,7 @@ definitions and its own module instead of every call site. See
 platform/README.md.
 """
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -68,12 +69,15 @@ def alias_drift(root):
 
 
 def main():
-    found = list(alias_drift(ROOT))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT)
+    root = parser.parse_args().root
+    found = list(alias_drift(root))
     for entry in SCANNED:
-        base = ROOT / entry
+        base = root / entry
         paths = [base] if base.is_file() else sorted(base.rglob("*.rs"))
         for path in paths:
-            relative = path.relative_to(ROOT).as_posix()
+            relative = path.relative_to(root).as_posix()
             found.extend(violations(relative, path.read_text(encoding="utf-8")))
     if found:
         print("Platform gate violations:", file=sys.stderr)
