@@ -219,16 +219,8 @@ pub(crate) fn restart_cpu(error: &dyn std::error::Error) -> Result<(), Box<dyn s
     if let Some((variable, token)) = crate::window_chrome::launch_activation_variable() {
         command.env(variable, token);
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        Err(command.exec().into())
-    }
-    #[cfg(not(unix))]
-    {
-        command.spawn()?;
-        Ok(())
-    }
+    use std::os::unix::process::CommandExt;
+    Err(command.exec().into())
 }
 
 #[cfg(test)]

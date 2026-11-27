@@ -242,7 +242,6 @@ pub(crate) fn publish_directory(staging: &Path, destination: &Path) -> Result<()
 }
 
 /// Limit a directory and the listed files in it to their owner.
-#[cfg(unix)]
 pub(crate) fn restrict_permissions(directory: &Path, files: &[&Path]) -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
 
@@ -250,11 +249,6 @@ pub(crate) fn restrict_permissions(directory: &Path, files: &[&Path]) -> Result<
     for file in files {
         std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))?;
     }
-    Ok(())
-}
-
-#[cfg(not(unix))]
-pub(crate) fn restrict_permissions(_directory: &Path, _files: &[&Path]) -> Result<()> {
     Ok(())
 }
 

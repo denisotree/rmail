@@ -520,10 +520,7 @@ impl Launch {
             // A host app starts the Flatpak, which finds the running one only
             // in the same runtime directory. Hosts often leave the variable
             // out, so it's spelled out.
-            #[cfg(unix)]
             let runtime_dir = format!("/run/user/{}", unsafe { libc::geteuid() });
-            #[cfg(not(unix))]
-            let runtime_dir = String::new();
             return Self {
                 command: "flatpak".into(),
                 args: vec![

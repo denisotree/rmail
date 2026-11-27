@@ -15,6 +15,8 @@ FL = "Flect" + "ar"
 FILES = {
     "src/a.rs": f'#[cfg(target_os = "{WIN}")]\n',
     "src/b.rs": f"Provider::{MS}\n",
+    # Every supported platform is unix, so a non-unix arm is a removed-platform branch.
+    "src/n.rs": "#[cfg(not(" + "unix))]\n",
     "ui/c.slint": f'@tr("{FL} Mail")\n',
     "ui/d.slint": f'@tr("rmail is based on {FL} Mail. {FL} does not produce or support rmail.")\n',
     "patches/x.patch": f'target_os = "{WIN}"\n',
@@ -68,7 +70,7 @@ def main():
     git("init", "-q")
     git("add", "-A")
 
-    assert run("platforms") == (1, ["crates/rmail-core/win.rs:1", "src/a.rs:1"]), run("platforms")
+    assert run("platforms") == (1, ["crates/rmail-core/win.rs:1", "src/a.rs:1", "src/n.rs:1"]), run("platforms")
     assert run("microsoft") == (1, ["crates/renderer-probe/old.rs:1", "src/b.rs:1"]), run("microsoft")
     assert run(FL.lower()) == (
         1,
@@ -86,7 +88,7 @@ def main():
     # multiple --check combine
     assert run("platforms", "microsoft")[0] == 1
 
-    for name in ("src/a.rs", "src/b.rs", "ui/c.slint", "crates/rmail-core/win.rs",
+    for name in ("src/a.rs", "src/b.rs", "src/n.rs", "ui/c.slint", "crates/rmail-core/win.rs",
                  "crates/renderer-probe/old.rs", "src/x.rs", "crates/rmail-spell/src/z.rs", "lang/es/LC_MESSAGES/rmail.po",
                  ".github/workflows/bad.yml", ".github/workflows/chain.yml"):
         (WORK / name).write_text("clean\n")

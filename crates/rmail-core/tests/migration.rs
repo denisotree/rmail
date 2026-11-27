@@ -268,13 +268,8 @@ fn thunderbird_signature_paths_cannot_leave_the_profile() {
     let secret = outside.path().join("secret.txt");
     std::fs::write(&secret, "secret").unwrap();
     // A link inside the profile that leads outside it.
-    #[cfg(unix)]
-    let linked = {
-        std::os::unix::fs::symlink(&secret, profile.path().join("signatures/linked.txt")).unwrap();
-        "[ProfD]signatures/linked.txt"
-    };
-    #[cfg(not(unix))]
-    let linked = "[ProfD]../secret.txt";
+    std::os::unix::fs::symlink(&secret, profile.path().join("signatures/linked.txt")).unwrap();
+    let linked = "[ProfD]signatures/linked.txt";
     let mut prefs = std::fs::read_to_string(profile.path().join("prefs.js")).unwrap();
     prefs.push_str(&format!(
         "user_pref(\"mail.identity.id1.attach_signature\", true);\n\

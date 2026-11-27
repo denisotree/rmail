@@ -11,6 +11,8 @@ BRAND = "Flect" + "ar"
 CHECKS = {
     "platforms": re.compile(
         r'target_os\s*=\s*"windows"|cfg\(windows\)|cfg!\(windows\)|target_env\s*=\s*"ohos"'
+        # Every supported platform is unix, so a non-unix arm only ever built for Windows.
+        r"|not\(unix\)"
     ),
     # Built from fragments so this file does not match its own check.
     "microsoft": re.compile(
