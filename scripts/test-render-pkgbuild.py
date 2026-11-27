@@ -442,7 +442,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("github.ref_type == 'tag'", condition)
         self.assertIn("needs.release.result == 'success'", condition)
         self.assertRegex(job, r"needs: \[[^\]]*\brelease\b")
-        self.assertIn("image: archlinux:latest", job)
+        # Pinned by digest like every other container; the tag only names it.
+        self.assertRegex(job, r"\n      image: archlinux:base-devel@sha256:[0-9a-f]{64}\n")
 
     def test_job_only_verifies(self):
         job = self.job()

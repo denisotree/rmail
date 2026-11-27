@@ -878,7 +878,8 @@ jobs:
       needs.release.result == 'success'
     runs-on: ubuntu-24.04
     container:
-      image: archlinux:latest
+      # Pinned by digest like the other containers; update it with them.
+      image: archlinux:base-devel@sha256:949ecb1661609ab7e8f6854ba03efd62792e7a796313738e94b040c095c20d91
     permissions:
       contents: read
     steps:
