@@ -2914,8 +2914,11 @@ mod tests {
             .expect("email should parse");
         renderer.set_email(prepared);
 
+        // The decode runs on a blocking thread, which a loaded host can hold
+        // up; stop as soon as the image is in.
         let mut loaded = false;
-        for _ in 0..20 {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while std::time::Instant::now() < deadline {
             runtime.block_on(async { tokio::time::sleep(Duration::from_millis(5)).await });
             renderer.poll_resources();
             let email = renderer.email.as_ref().expect("email retained");

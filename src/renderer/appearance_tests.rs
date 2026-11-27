@@ -199,8 +199,11 @@ fn image_pixels_and_text_over_background_images_keep_authored_colors() {
         .configure_resources(runtime.handle().clone(), false)
         .unwrap();
     renderer.set_email(renderer.prepare_email_html(&html, false).unwrap());
+    // The decodes run on blocking threads, which a loaded host can hold up;
+    // stop as soon as both images are in.
     let mut loaded = false;
-    for _ in 0..100 {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while std::time::Instant::now() < deadline {
         runtime.block_on(async { tokio::time::sleep(std::time::Duration::from_millis(5)).await });
         renderer.poll_resources();
         let document = &renderer.email.as_ref().unwrap().document;
