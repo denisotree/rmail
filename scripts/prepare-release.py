@@ -19,6 +19,8 @@ def prepare(source: Path, destination: Path, version: str) -> None:
         ("rmail-linux-x64", f"rmail_{deb_version}_amd64.deb", f"rmail_{deb_filename_version}_amd64.deb"),
         ("rmail-linux-arm64", "rmail.AppImage", f"rmail-{version}-linux-arm64.AppImage"),
         ("rmail-linux-arm64", f"rmail_{deb_version}_arm64.deb", f"rmail_{deb_filename_version}_arm64.deb"),
+        ("rmail-linux-x64", f"rmail-{version}-linux-x64.tar.gz", f"rmail-{version}-linux-x64.tar.gz"),
+        ("rmail-linux-arm64", f"rmail-{version}-linux-arm64.tar.gz", f"rmail-{version}-linux-arm64.tar.gz"),
         ("rmail-rpm-x64", "rmail.rpm", f"rmail-{version}-linux-x64.rpm"),
         ("rmail-rpm-arm64", "rmail.rpm", f"rmail-{version}-linux-arm64.rpm"),
         ("rmail-flatpak-x64", "rmail.flatpak", f"rmail-{version}-linux-x64.flatpak"),
@@ -50,26 +52,28 @@ def prepare(source: Path, destination: Path, version: str) -> None:
 
 def release_notes(version: str) -> str:
     android = (
-        "An Android arm64 APK (Android 8.0+) is included. "
-        "Starting with beta 1, previews and stable releases share one signing "
+        "An Android arm64 APK (Android 8.0+) is included. Every Android build "
+        "is signed with one key, and previews and stable releases share one signing "
         "identity, so newer versions can update the app without uninstalling it. "
-        "Alpha 6 and alpha 7 used different keys and cannot update to this identity. "
         "Android OAuth requires separate registrations tied to the APK signing "
         "identity; desktop keys alone do not enable it.\n"
     )
     return (
-        "Desktop builds for Linux on x64 and arm64, and macOS Apple "
-        "silicon and Intel. Linux testers can choose AppImage, Debian, RPM, or "
-        "Flatpak on either architecture.\n\n"
+        "rmail is a native email, calendar and contacts client. This release has "
+        "desktop builds for Linux on x64 and arm64, and macOS Apple "
+        "silicon and Intel. Linux testers can choose AppImage, Debian, RPM, "
+        "Flatpak or a tarball on either architecture, and Arch Linux users can "
+        "install the `rmail-bin` package from the AUR.\n\n"
         "The RPMs support Fedora 43 and 44, openSUSE Tumbleweed and Leap 16.0, and "
         "Red Hat Enterprise Linux 10 and its rebuilds, on x86_64 and aarch64. Each "
         "package is built on Fedora 43 and tested in clean containers on all of "
-        "them, including PDF rendering and startup. They are signed, and the "
-        "repository at https://denisotree.github.io/rmail/rpm/ serves the same files "
-        "and keeps them updated; docs/install.md has the commands. To install a "
-        f"download directly, use `sudo dnf install ./rmail-{version}-linux-x64.rpm` "
+        "them, including PDF rendering and startup. They are not signed; "
+        "SHA256SUMS and the attestations cover them. Install a download with "
+        f"`sudo dnf install ./rmail-{version}-linux-x64.rpm` "
         "(or `-linux-arm64.rpm`), or `sudo zypper install` on openSUSE; if a graphical "
         "installer reports a conflict, this command shows the dependency details.\n\n"
+        f"`rmail-{version}-linux-x64.tar.gz` (and `-linux-arm64.tar.gz`) unpack to an "
+        "`rmail/` folder that runs from wherever it is unpacked: start `bin/rmail`.\n\n"
         "Gmail sign-in requires a bundled OAuth registration or your own "
         "keys in **Sign-in settings** on the welcome screen. IMAP/SMTP and JMAP "
         "do not require Google app keys. Provider policies still apply.\n\n"
@@ -77,8 +81,8 @@ def release_notes(version: str) -> str:
         "Gatekeeper opens them without extra steps. "
         "macOS requires version 14 or later. Updates are installed manually.\n\n"
         "Download the installer for your platform, or use a ZIP for manual "
-        "installation. The preview Flatpak is a sideloaded bundle and does not "
-        "receive Flathub updates yet; close-to-tray is disabled in that package. "
+        "installation. The Flatpak is a sideloaded bundle; close-to-tray is "
+        "disabled in that package. "
         "SHA256SUMS covers every download, and GitHub "
         "records signed build-provenance attestations.\n\n"
         "The iOS app (iOS 17 or later) is not a download here: it ships through "

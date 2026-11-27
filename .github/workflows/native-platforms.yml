@@ -165,7 +165,7 @@ jobs:
         run: |
           desktop-file-validate resources/io.github.denisotree.rmail.desktop
           # Network checks make private pre-publication repositories look like
-          # broken URLs. Flathub performs its own online validation on submit.
+          # broken URLs.
           appstreamcli validate --no-net resources/io.github.denisotree.rmail.metainfo.xml
 
       - name: Make room for the release build
@@ -213,6 +213,13 @@ jobs:
           RMAIL_SKIP_BUILD: "1"
         run: ./scripts/build-deb.sh
 
+      # The tarball is what the AUR package unpacks, and a download for any
+      # distribution (scripts/build-linux-tarball.sh).
+      - name: Build tarball
+        env:
+          RMAIL_SKIP_BUILD: "1"
+        run: ./scripts/build-linux-tarball.sh
+
       - name: Benchmark startup and idle resources
         run: |
           xvfb-run -a ./scripts/benchmark-startup.py \
@@ -227,6 +234,7 @@ jobs:
           path: |
             target/appimage/*.AppImage
             target/deb/*.deb
+            target/tarball/*.tar.gz
             target/startup-benchmark/*.json
           if-no-files-found: error
 
@@ -318,107 +326,9 @@ jobs:
           path: target/rpm/rmail.rpm
           if-no-files-found: error
 
-  # One job signs both architectures with one key, builds the dnf and zypper
-  # repository and replaces the RPM artifacts with the signed files, so the
-  # release attaches what the repository serves. Pull requests and every
-  # other run that publishes nothing use rpm-repo, which never gets the
-  # signing key and signs with a throwaway one. Release tags use rpm-release.
-  rpm-repo:
-    needs: [metadata, rpm]
-    if: github.event_name != 'push' || github.ref_type != 'tag'
-    name: RPM repository (throwaway key)
-    runs-on: ubuntu-24.04
-    container:
-      image: fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
-    steps:
-      - name: Install signing and repository tools
-        run: dnf install -y createrepo_c gnupg2 rpm-sign
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: rmail-rpm-*
-          path: target/rpm-unsigned
-      - name: Sign the RPMs with a throwaway key and build the repository
-        run: |
-          ./scripts/build-rpm-repo.sh target/rpm-repo \
-            target/rpm-unsigned/rmail-rpm-x64/rmail.rpm \
-            target/rpm-unsigned/rmail-rpm-arm64/rmail.rpm
-          mkdir -p target/rpm-signed/x64 target/rpm-signed/arm64
-          cp target/rpm-repo/*.x86_64.rpm target/rpm-signed/x64/rmail.rpm
-          cp target/rpm-repo/*.aarch64.rpm target/rpm-signed/arm64/rmail.rpm
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rmail-rpm-x64
-          path: target/rpm-signed/x64/rmail.rpm
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rmail-rpm-arm64
-          path: target/rpm-signed/arm64/rmail.rpm
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rpm-repository
-          path: target/rpm-repo
-          if-no-files-found: error
-
-  rpm-release:
-    needs: [metadata, rpm]
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    name: Signed RPM repository
-    runs-on: ubuntu-24.04
-    # The signing key is a secret of this environment alone, which deploys
-    # only release tags, and only once a maintainer approves.
-    environment: rpm-release
-    container:
-      image: fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
-    steps:
-      - name: Install signing and repository tools
-        run: dnf install -y createrepo_c gnupg2 rpm-sign
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: rmail-rpm-*
-          path: target/rpm-unsigned
-      - name: Sign the RPMs and build the repository
-        env:
-          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
-          RPM_SIGNING_PASSPHRASE: ${{ secrets.RPM_SIGNING_PASSPHRASE }}
-          # A release must carry the real key.
-          RMAIL_REQUIRE_SIGNING_KEY: "1"
-        run: |
-          ./scripts/build-rpm-repo.sh target/rpm-repo \
-            target/rpm-unsigned/rmail-rpm-x64/rmail.rpm \
-            target/rpm-unsigned/rmail-rpm-arm64/rmail.rpm
-          mkdir -p target/rpm-signed/x64 target/rpm-signed/arm64
-          cp target/rpm-repo/*.x86_64.rpm target/rpm-signed/x64/rmail.rpm
-          cp target/rpm-repo/*.aarch64.rpm target/rpm-signed/arm64/rmail.rpm
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rmail-rpm-x64
-          path: target/rpm-signed/x64/rmail.rpm
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rmail-rpm-arm64
-          path: target/rpm-signed/arm64/rmail.rpm
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rpm-repository
-          path: target/rpm-repo
-          if-no-files-found: error
-
   rpm-test:
-    # Installs from whichever of the two built this run's repository.
-    needs: [rpm-repo, rpm-release]
-    if: >-
-      !cancelled() &&
-      (needs.rpm-repo.result == 'success' || needs.rpm-release.result == 'success')
+    # Installs the RPM that the rpm job built, byte for byte as it is released.
+    needs: rpm
     name: RPM runtime (${{ matrix.distro.name }}, ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -443,9 +353,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: rpm-repository
-          path: target/rpm-repo
-      - name: Install from the signed repository in a clean container
+          name: rmail-rpm-${{ matrix.arch }}
+          path: target/rpm-package
+      - name: Install the RPM in a clean container
         shell: bash
         env:
           IMAGE: ${{ matrix.distro.image }}
@@ -455,7 +365,7 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/work,readonly" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/target/rpm-test,target=/results" \
             "$IMAGE" \
-            bash /work/scripts/test-rpm.sh /work/target/rpm-repo /results \
+            bash /work/scripts/test-rpm.sh /work/target/rpm-package/rmail.rpm /results \
             2>&1 | tee target/rpm-test/transaction.log
       - name: Preserve RPM runtime diagnostics
         if: always()
@@ -903,13 +813,12 @@ jobs:
       !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
       needs.metadata.result == 'success' && needs.quality.result == 'success' &&
       needs.linux.result == 'success' && needs.rpm.result == 'success' &&
-      needs.rpm-release.result == 'success' && needs.rpm-test.result == 'success' &&
-      needs.flatpak.result == 'success' &&
+      needs.rpm-test.result == 'success' && needs.flatpak.result == 'success' &&
       needs.macos.result == 'success' && needs.android.result == 'success'
     # The iOS job uploads to TestFlight and stages nothing for the release, so
     # a failed upload (for example before the app exists in App Store Connect)
     # does not hold back the other downloads.
-    needs: [metadata, quality, linux, rpm, rpm-release, rpm-test, flatpak, macos, android]
+    needs: [metadata, quality, linux, rpm, rpm-test, flatpak, macos, android]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -943,25 +852,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: bash scripts/publish-release.sh
-
-  rpm-pages:
-    name: Publish the RPM repository
-    needs: release
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.release.result == 'success'
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}rpm/
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: rpm-repository
-          path: site/rpm
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

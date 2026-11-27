@@ -1,5 +1,5 @@
 //! Tells people who installed rmail from a release file that a newer
-//! release is out. App stores, Flathub and package managers update the app
+//! release is out. App stores and package managers update the app
 //! themselves, so only builds made for direct download ask (see
 //! [`offered`]).
 

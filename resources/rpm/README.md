@@ -58,27 +58,7 @@ Keep RPM's automatic ELF requirements enabled. Removing a requirement or
 using `--nodeps` hides an incompatible binary instead of fixing it. The public
 RPM filename remains stable, and checksums/attestations cover the tested bytes.
 
-## Signed repository
-
-`scripts/build-rpm-repo.sh` signs both architectures' RPMs with one key,
-builds the dnf and zypper repository with signed metadata, and writes
-`rmail.repo`. In `.github/workflows/native-platforms.yml` it runs
-after the builds, and the signed files replace the RPM artifacts, so the
-release attaches exactly what the repository serves. The runtime matrix
-installs from that repository through its `.repo` file, with package and
-metadata signature checks on. Release tags publish it to GitHub Pages at
-https://denisotree.github.io/rmail/rpm/, holding the latest release only.
-
-Only release tags sign with the real key, in the `rpm-release` job. That job
-runs in the `rpm-release` environment, which holds the key as its
-`RPM_SIGNING_KEY` secret, an ASCII-armored private key, with the passphrase
-in `RPM_SIGNING_PASSPHRASE`. The environment deploys only `v*` tags and
-waits for a maintainer's approval, and the job fails without the key. Keep
-both out of repository secrets, which any branch's workflows can read, pull
-requests from this repository's branches included. Pull requests and every
-other run use the `rpm-repo` job instead. It never gets the key and signs
-with a throwaway one, so every run still exercises signing, the repository
-and signed installs. The packages and metadata are held in one place because
-zypper downloads packages relative to the repository and ignores
-`xml:base`, so the RPMs can't stay on the GitHub release alone.
-
+The RPM is not signed and there is no repository: users install the
+downloaded file directly (`docs/install.md`). The runtime job downloads the
+`rmail-rpm-<arch>` artifact the build job uploaded and installs that file,
+so the bytes tested are the bytes released.

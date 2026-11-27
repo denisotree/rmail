@@ -47,17 +47,28 @@ the preview.
 
 ### Installing a package
 
-Each Linux package has an x64 build and an arm64 build for 64-bit Arm
+Each Linux download has an x64 build and an arm64 build for 64-bit Arm
 computers. Run `uname -m` to see which one you need (`x86_64` or `aarch64`).
 The commands below install the x64 files, and the arm64 files install the same
-way.
+way. The file names carry the release's version; the `.deb` file name writes a
+prerelease's `-` as `.`.
 
 ```bash
 sudo dnf install ./rmail-<version>-linux-x64.rpm
 sudo zypper install ./rmail-<version>-linux-x64.rpm
+sudo apt install ./rmail_<version>_amd64.deb
 flatpak install --user ./rmail-<version>-linux-x64.flatpak
 flatpak run io.github.denisotree.rmail
+chmod +x rmail-<version>-linux-x64.AppImage && ./rmail-<version>-linux-x64.AppImage
 ```
+
+The tarball (`rmail-<version>-linux-x64.tar.gz`) unpacks to an `rmail/` folder
+that runs from wherever you put it: start `rmail/bin/rmail`. The PDF library
+is in `rmail/lib/rmail/`, and the desktop entry, icons and licenses are in
+`rmail/share/`, so a distribution package can copy the folder into `/usr`.
+
+On Arch Linux, install the [`rmail-bin`](https://aur.archlinux.org/packages/rmail-bin)
+package from the AUR, which unpacks that tarball.
 
 ### Raspberry Pi
 
@@ -70,45 +81,26 @@ instead.
 
 ### RPM
 
-The RPM repository keeps rmail up to date with the rest of the
-system. On Fedora and Enterprise Linux:
-
-```bash
-sudo curl -fsSLo /etc/yum.repos.d/rmail.repo https://denisotree.github.io/rmail/rpm/rmail.repo
-sudo dnf install rmail
-```
-
-On openSUSE:
-
-```bash
-sudo zypper addrepo https://denisotree.github.io/rmail/rpm/rmail.repo
-sudo zypper install rmail
-```
-
-The first install asks you to trust the repository's signing key. Its
-packages and metadata are signed, and the RPM on each GitHub release is the
-same signed file.
-
 The RPMs support Fedora 43 and 44, openSUSE Tumbleweed and Leap 16.0, and Red
 Hat Enterprise Linux 10 and its rebuilds, on x86_64 and aarch64. Use `dnf` on
-Fedora and Enterprise Linux, and `zypper` on openSUSE. Release builds use
-Fedora 43 as their compatibility baseline; each RPM must pass installation, PDF
-rendering, startup, and removal checks in clean containers of every one of
-them before publication, with AlmaLinux 10 standing in for Enterprise Linux.
-Startup is checked on X11 and Wayland, and on Wayland only for Enterprise Linux
-10, which no longer ships an X server. Enterprise Linux 9 is not supported,
-because its C library is older than the one the app needs; use the Flatpak
-there. If Discover reports a generic conflict, run the install command above
-and include its dependency error in your bug report.
+Fedora and Enterprise Linux, and `zypper` on openSUSE. They are not signed:
+`SHA256SUMS` and the attestations in [Verifying a download](#verifying-a-download)
+cover them, and a new release is a new download, because there is no
+repository to update from. Release builds use Fedora 43 as their compatibility
+baseline; each RPM must pass installation, PDF rendering, startup, and removal
+checks in clean containers of every one of them before publication, with
+AlmaLinux 10 standing in for Enterprise Linux. Startup is checked on X11 and
+Wayland, and on Wayland only for Enterprise Linux 10, which no longer ships an
+X server. Enterprise Linux 9 is not supported, because its C library is older
+than the one the app needs; use the Flatpak there. If Discover reports a
+generic conflict, run the install command above and include its dependency
+error in your bug report. On openSUSE, `zypper` warns that a local file has no
+signature; choose to continue.
 
-The older `0.1.0-alpha.7` RPM was built on Fedora 44 and cannot install on
-Fedora 43 because it requires glibc 2.43. Its Flatpak bundle is an alternative
-while waiting for an RPM release built with the compatibility checks above.
+### Flatpak
 
-### Flatpak preview
-
-The Flatpak preview is provided as a standalone test bundle. It is not yet a
-Flathub package and therefore does not receive automatic Flathub updates. It has
+The Flatpak is provided as a standalone bundle: it has no repository to update
+from, so install a newer bundle to update. It has
 no tray icon, because the tray backend can't use a sandbox-safe D-Bus name yet.
 Instead, **Keep running in the background** in Settings → General keeps it
 checking for new mail after you close the window, once the desktop's Background
@@ -160,10 +152,9 @@ attestations. With GitHub CLI installed, verify a download with
 
 ## Android
 
-Starting with beta 1, Android alpha, beta, release-candidate, and stable builds
-use one package (`io.github.denisotree.rmail`) and one persistent signing identity. Later
-versions can update the app in place and retain local data. Alpha 6 and alpha 7
-used different keys and cannot update to this signing identity.
+Android alpha, beta, release-candidate, and stable builds use one package
+(`io.github.denisotree.rmail`) and one persistent signing identity. Later
+versions can update the app in place and retain local data.
 
 Both Android release workflows use the `android-release` GitHub environment.
 They require the same keystore and password secrets, verify the public
@@ -173,8 +164,8 @@ key blocks publication. **Do not generate a replacement key or change the
 pinned fingerprint for a routine release.** Password changes preserve the
 identity when the original private key and certificate are retained.
 
-See [Android signing setup and recovery](android-signing.md) for the one-time
-migration command, required secrets, backups, and Play App Signing.
+See [Android signing setup and recovery](android-signing.md) for creating the
+first key, the required secrets, backups, and Play App Signing.
 
 Local developer builds can still generate a local test key. They only update
 installations signed with that same local key.

@@ -323,7 +323,7 @@ jobs:
     if: github.event_name != 'schedule'
     # The Flatpak keeps credentials in a file sealed with a key from the
     # Secret portal (src/flatpak_secrets.rs). Only a real portal backend shows
-    # that this works without keyring access, as on Flathub, and that older
+    # that this works without keyring access, as in a stricter sandbox, and that older
     # keyring credentials move into the file.
     name: Flatpak credentials through the Secret portal
     runs-on: ubuntu-24.04

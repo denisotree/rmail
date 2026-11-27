@@ -23,7 +23,7 @@ expect() {
 # An earlier bundle with keyring access stored a credential there.
 expect "OK seeded" --talk-name=org.freedesktop.secrets io.github.denisotree.rmail seed-keyring
 expect "OK old-keyring-secret" --talk-name=org.freedesktop.secrets io.github.denisotree.rmail keyring-load
-# Flathub's build: no keyring access, so this works only through the Secret portal.
+# Without keyring access, this works only through the Secret portal.
 expect "OK stored" io.github.denisotree.rmail store
 expect "OK e2e-portal-secret" io.github.denisotree.rmail load
 sealed=$(find ~/.var/app/io.github.denisotree.rmail -name credentials.sealed)

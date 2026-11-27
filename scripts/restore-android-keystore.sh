@@ -10,7 +10,10 @@ fi
 : "${RUNNER_TEMP:?RUNNER_TEMP is required}"
 : "${GITHUB_ENV:?GITHUB_ENV is required}"
 umask 077
-keystore="$(mktemp "$RUNNER_TEMP/rmail-app-signing.XXXXXX.keystore")"
+# BSD mktemp needs the X's last, so the suffix is added afterwards.
+keystore="$(mktemp "$RUNNER_TEMP/rmail-app-signing.XXXXXX")"
+mv "$keystore" "$keystore.keystore"
+keystore="$keystore.keystore"
 trap 'rm -f "$keystore"' EXIT
 printf '%s' "$RMAIL_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
 export RMAIL_ANDROID_KEYSTORE="$keystore"

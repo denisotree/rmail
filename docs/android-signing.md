@@ -2,84 +2,76 @@
 
 Every published APK uses `io.github.denisotree.rmail` and the certificate pinned in
 `platform/android/app-signing-certificate.sha256`. This includes alpha, beta,
-release-candidate, and stable versions, starting with beta 1. Keep the original
-private key **and certificate** for the lifetime of this update path. Alpha 6
-and alpha 7 used different identities and cannot update to this one.
+release-candidate, and stable versions. Keep the original private key **and
+certificate** for the lifetime of this update path: Android refuses to update an
+app that a different key signed.
 
-The certificate's historical subject (`rmail Test`) and alias
-(`androiddebugkey`) are names, not a measure of key security. The pin identifies
-the actual certificate. Re-encrypting the existing keystore with a strong
-password keeps the certificate and private key unchanged.
+The pin identifies the certificate, not its subject name. Until the owner
+creates rmail's own key (below), the pin file holds a value inherited from the
+code rmail was forked from, no keystore matches it, and a tagged release stops
+at the Android job. Do not replace it with anything but the real certificate's
+digest.
 
-## One-time setup from the existing alpha key
+## Creating the first key (the owner, once)
 
 Requirements: Python 3.11+, a JDK with `keytool` (Java 21 recommended), and
 authenticated GitHub CLI access with permission to manage repository
 environments and secrets. Keep keystores outside the checkout.
 
-From the repository root:
+1. Create a PKCS12 keystore. The store and key passwords must be equal and at
+   least 16 characters; keep them in a password manager:
 
-```bash
-python3 scripts/configure-android-signing.py \
-  "$HOME/.local/share/rmail/android/alpha-signing.keystore" \
-  --output "$HOME/.local/share/rmail/android/app-signing.p12" \
-  --upload
-```
+   ```bash
+   mkdir -p ~/keys/<project>
+   keytool -genkeypair -v -storetype PKCS12 \
+     -keystore ~/keys/<project>/android-release.p12 -alias rmail \
+     -keyalg RSA -keysize 4096 -validity 10000 \
+     -dname "CN=rmail, O=denisotree"
+   ```
 
-Use the path to your **existing backup** if it is elsewhere. The current
-legacy keystore password is `android`; press Enter for the same key password.
-Choose and save a new password of at least 16 characters in your password
-manager. The script does not display or save passwords in plaintext.
+2. Pin the certificate: its SHA-256, lowercase and without colons, goes in
+   `platform/android/app-signing-certificate.sha256`.
 
-The script verifies the original certificate and access to its private key,
-imports that same entry into a new PKCS12 file with the new password, and
-verifies it again. It refuses to overwrite an existing destination. The
-original file is retained until you have verified your secure backup.
+   ```bash
+   keytool -exportcert -keystore ~/keys/<project>/android-release.p12 -alias rmail \
+     | shasum -a 256 | cut -d' ' -f1 > platform/android/app-signing-certificate.sha256
+   ```
 
-With `--upload`, it creates the `android-release` environment if absent,
-restricts that environment to the repository's default branch and `v*` tags,
-and sets these four **environment secrets**:
+3. Upload the key. The script verifies the keystore against the pin and the
+   private key, creates the `android-release` environment if absent, restricts
+   it to the repository's default branch and `v*` tags, and sets the four
+   **environment secrets**:
 
-| Secret | Value |
-| --- | --- |
-| `RMAIL_ANDROID_KEYSTORE_BASE64` | Base64 encoding of the re-encrypted keystore |
-| `RMAIL_ANDROID_KEYSTORE_PASSWORD` | New keystore password |
-| `RMAIL_ANDROID_KEY_ALIAS` | Existing alias, normally `androiddebugkey` |
-| `RMAIL_ANDROID_KEY_PASSWORD` | New private-key password; same as the store password for this PKCS12 file |
+   ```bash
+   python3 scripts/configure-android-signing.py ~/keys/<project>/android-release.p12 \
+     --alias rmail --upload --repo denisotree/rmail --environment android-release
+   ```
+
+   | Secret | Value |
+   | --- | --- |
+   | `RMAIL_ANDROID_KEYSTORE_BASE64` | Base64 encoding of the keystore |
+   | `RMAIL_ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+   | `RMAIL_ANDROID_KEY_ALIAS` | `rmail` |
+   | `RMAIL_ANDROID_KEY_PASSWORD` | Private-key password; the same as the store password for PKCS12 |
+
+4. Commit the pin. Add the certificate's SHA-1
+   (`keytool -list -v -keystore ~/keys/<project>/android-release.p12 -alias rmail`)
+   to the Android OAuth client in Google Cloud, as
+   [Setting up Google sign-in](google-oauth-setup.md) describes.
 
 An existing environment's protection rules are preserved. An environment with
-no branch restrictions is rejected. Review the environment's allowed branches
-and tags when configuring a different repository. An empty edit field on
-GitHub does not show whether a stored secret has a value: saved secret values
-are not returned for inspection. Base64 is encoding, not encryption.
+no branch restrictions is rejected. An empty edit field on GitHub does not show
+whether a stored secret has a value: saved secret values are not returned for
+inspection. Base64 is encoding, not encryption.
 
-The old repository secret `RMAIL_ANDROID_TEST_KEYSTORE_BASE64` belongs to
-older workflow revisions. After the four environment secrets are configured
-and the new workflows are merged, remove the old repository secret so the
-same private key is no longer available outside the protected environment:
-
-```bash
-gh secret delete RMAIL_ANDROID_TEST_KEYSTORE_BASE64 --repo denisotree/rmail
-```
-
-Do not dispatch releases from older workflow revisions after this migration;
-some of those revisions could generate a replacement key when a secret was
-missing. The setup script leaves the old secret in place so it can be run
-before merging without breaking the workflow currently on `main`.
-
-If upload fails after the new file was created, retry without re-encrypting:
-
-```bash
-python3 scripts/configure-android-signing.py \
-  "$HOME/.local/share/rmail/android/app-signing.p12" --upload
-```
-
-Enter the **new** password this time. To update the secrets manually after
-configuring the environment:
+To change a password later without changing the key, pass `--output` to
+`configure-android-signing.py`; it re-encrypts the same private key and
+certificate into a new file and refuses to overwrite one. To update the secrets
+manually after configuring the environment:
 
 ```bash
 set -o pipefail
-base64 < "$HOME/.local/share/rmail/android/app-signing.p12" |
+base64 < "$HOME/keys/<project>/android-release.p12" |
   gh secret set RMAIL_ANDROID_KEYSTORE_BASE64 --repo denisotree/rmail --env android-release
 gh secret set RMAIL_ANDROID_KEYSTORE_PASSWORD --repo denisotree/rmail --env android-release
 gh secret set RMAIL_ANDROID_KEY_ALIAS --repo denisotree/rmail --env android-release
@@ -124,9 +116,9 @@ the pinned release builder, and no published workflow uses the developer key.
 
 ## Backups, recovery, and Google Play
 
-Store the re-encrypted keystore in a secure backup outside this machine and
-GitHub, and store its password in your password manager. Test the backup with
-the verification/setup command before retiring the legacy copy. GitHub
+Store the keystore in a secure backup outside this machine and GitHub, and
+store its password in your password manager. Test the backup with the
+verification/setup command. GitHub
 secrets are not a downloadable backup. If a secret is deleted, restore the
 same keystore and credentials. Never regenerate the key or change the pin to
 make a failed release pass.

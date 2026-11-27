@@ -1476,6 +1476,231 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("apple-release", setup)
         self.assertNotIn("macos-release", setup)
 
+    def test_linux_tarball_layout(self):
+        # Run the real packager with a stand-in executable and stand-in helpers.
+        # test_linux_package_metadata does the same for the other packagers.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in (
+                "scripts/build-linux-tarball.sh", "scripts/stage-linux-metadata.py",
+                "LICENSE", "THIRD_PARTY_NOTICES.md",
+                "resources/io.github.denisotree.rmail.desktop", "resources/io.github.denisotree.rmail.metainfo.xml",
+                "resources/app-icon/rmail-masked-512.png", "resources/app-icon/rmail-masked.svg",
+                "resources/fonts/google-sans-flex/OFL.txt", "resources/fonts/google-sans-flex/README.md",
+            ):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(SCRIPTS.parent / name, root / name)
+            shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
+            (root / "Cargo.toml").write_text('[package]\nversion = "0.1.0-alpha.1"\n')
+            (root / "target/release").mkdir(parents=True)
+            binary = root / "target/release/rmail"
+            binary.write_text("#!/bin/sh\nexit 0\n")
+            binary.chmod(0o755)
+            (root / "scripts/stage-pdfium.py").write_text(
+                "import pathlib, sys\n"
+                "with open('pdfium-targets.txt', 'a') as output:\n"
+                "    output.write(sys.argv[1] + '\\n')\n"
+                "destination = pathlib.Path(sys.argv[2])\n"
+                "(destination / 'pdfium-licenses').mkdir(parents=True)\n"
+                "(destination / 'libpdfium.so').write_text('pdfium')\n"
+                "(destination / 'pdfium-licenses/LICENSE').write_text('BSD')\n"
+            )
+            (root / "scripts/test-pdf-preview.py").write_text("import pathlib, sys\nassert pathlib.Path(sys.argv[1]).is_file()\n")
+            (root / "scripts/linux-elf.py").write_text(
+                "import pathlib, sys\n"
+                "if sys.argv[1] == 'arch':\n"
+                "    print(pathlib.Path('fixture-architecture').read_text())\n"
+            )
+            environment = {**os.environ, "RMAIL_SKIP_BUILD": "1", "SOURCE_DATE_EPOCH": "1700000000"}
+            first = None
+            for machine, short, pdfium in (("x86_64", "x64", "linux-x64"), ("aarch64", "arm64", "linux-arm64")):
+                with self.subTest(machine=machine):
+                    (root / "fixture-architecture").write_text(f"{machine} {short if short == 'arm64' else 'amd64'} {pdfium}")
+                    (root / "pdfium-targets.txt").unlink(missing_ok=True)
+                    result = subprocess.run(
+                        ["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
+                        env=environment, capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual((root / "pdfium-targets.txt").read_text(), pdfium + "\n")
+                    archive = root / f"target/tarball/rmail-0.1.0-alpha.1-linux-{short}.tar.gz"
+                    self.assertEqual([p.name for p in archive.parent.glob("*.tar.gz")], [archive.name])
+                    with tarfile.open(archive) as tar:
+                        files = {m.name: m for m in tar.getmembers() if m.isfile()}
+                        names = {m.name for m in tar.getmembers()}
+                        desktop = tar.extractfile("rmail/share/applications/io.github.denisotree.rmail.desktop").read().decode()
+                    expected = {
+                        "rmail/bin/rmail",
+                        "rmail/lib/rmail/libpdfium.so",
+                        "rmail/lib/rmail/pdfium-licenses/LICENSE",
+                        "rmail/share/applications/io.github.denisotree.rmail.desktop",
+                        "rmail/share/metainfo/io.github.denisotree.rmail.metainfo.xml",
+                        "rmail/share/icons/hicolor/512x512/apps/io.github.denisotree.rmail.png",
+                        "rmail/share/icons/hicolor/scalable/apps/io.github.denisotree.rmail.svg",
+                        "rmail/share/licenses/rmail/LICENSE",
+                        "rmail/share/licenses/rmail/THIRD_PARTY_NOTICES.md",
+                        # The bundled font's license, as the deb, RPM and Flatpak carry it.
+                        "rmail/share/licenses/rmail/google-sans-flex/OFL.txt",
+                        "rmail/share/licenses/rmail/google-sans-flex/README.md",
+                        *(f"rmail/share/licenses/rmail/LICENSES/{p.relative_to(SCRIPTS.parent / 'LICENSES')}"
+                          for p in (SCRIPTS.parent / "LICENSES").rglob("*") if p.is_file()),
+                    }
+                    self.assertEqual(set(files), expected)
+                    # Everything sits under one rmail/ root, never ./ or an absolute path.
+                    self.assertTrue(all(n == "rmail" or n.startswith("rmail/") for n in names), names)
+                    self.assertEqual(files["rmail/bin/rmail"].mode & 0o777, 0o755)
+                    self.assertEqual(files["rmail/lib/rmail/libpdfium.so"].mode & 0o777, 0o755)
+                    self.assertEqual(files["rmail/share/licenses/rmail/LICENSE"].mode & 0o777, 0o644)
+                    for member in files.values():
+                        self.assertEqual((member.uid, member.gid, member.uname, member.gname), (0, 0, "", ""))
+                        self.assertEqual(member.mtime, 1700000000)
+                    # A desktop entry that runs from PATH, without the AppImage keys.
+                    self.assertIn("\nExec=rmail %U\n", desktop)
+                    self.assertIn("\nIcon=io.github.denisotree.rmail\n", desktop)
+                    self.assertNotIn("X-AppImage", desktop)
+                    # The same inputs give the same bytes.
+                    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+                    shutil.rmtree(root / "target/tarball")
+                    subprocess.run(["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
+                                   env=environment, check=True, capture_output=True)
+                    self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), digest)
+            # Without an executable the packager says so instead of building.
+            binary.unlink()
+            result = subprocess.run(["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
+                                    env=environment, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("RMAIL_SKIP_BUILD=1 requires an existing release executable", result.stderr)
+
+    @staticmethod
+    def job_block(name, workflow="native-platforms.yml"):
+        """The text of job `name` in a workflow, from its key to the next job's."""
+        lines = (SCRIPTS.parent / ".github/workflows" / workflow).read_text().splitlines()
+        start = lines.index(f"  {name}:")
+        end = next((i for i in range(start + 1, len(lines)) if re.match(r"  [\w-]+:", lines[i])), len(lines))
+        return "\n".join(lines[start:end]) + "\n"
+
+    @staticmethod
+    def job_names(workflow="native-platforms.yml"):
+        text = (SCRIPTS.parent / ".github/workflows" / workflow).read_text()
+        return re.findall(r"(?m)^  ([\w-]+):\n(?:    (?:needs|if|name|uses|runs-on):)", text)
+
+    def test_rpm_repository_and_flathub_submission_are_gone(self):
+        root = SCRIPTS.parent
+        jobs = self.job_names()
+        for job in ("rpm-repo", "rpm-release", "rpm-pages", "flathub"):
+            self.assertNotIn(job, jobs)
+        self.assertFalse((root / "scripts/build-rpm-repo.sh").exists())
+        # Nothing that ships names the repository, its signing key, its Pages
+        # site, or the Flathub submission. The Flatpak bundle itself still
+        # ships, and builds against runtimes that Flathub serves.
+        gone = re.compile(
+            r"RPM_SIGNING|rpm[- ]repo|rpm-pages|rpm-release|rmail\.repo|build-rpm-repo|denisotree\.github\.io|"
+            r"(?i:flathub (?:package|submission|updates|review))|(?i:not (?:yet )?a flathub)"
+        )
+        found = []
+        for base in ("docs", "scripts", ".github", "resources", "packaging", "platform"):
+            for path in (root / base).rglob("*"):
+                if (
+                    path.is_file() and path.suffix in (".md", ".py", ".sh", ".yml", ".in", ".spec")
+                    and "docs/superpowers" not in path.as_posix() and path.name != "test-release.py"
+                    and "/node_modules/" not in path.as_posix() and "/target/" not in path.as_posix()
+                    and gone.search(path.read_text(errors="replace"))
+                ):
+                    found.append(str(path.relative_to(root)))
+        for path in root.glob("README*.md"):
+            if gone.search(path.read_text()):
+                found.append(path.name)
+        self.assertEqual(found, [])
+        # Every remaining mention of Flathub in the workflows is the runtime remote.
+        for workflow in ("native-platforms.yml", "quality.yml"):
+            for line in (root / ".github/workflows" / workflow).read_text().splitlines():
+                if re.search("(?i)flathub", line) and not line.strip().startswith("#"):
+                    self.assertRegex(line, r"flatpak (remote-add|install)|^\s+(org\.freedesktop|flathub)|-y flathub", line)
+
+    def test_rpm_test_installs_the_unsigned_rpm_artifact(self):
+        root = SCRIPTS.parent
+        job = self.job_block("rpm-test")
+        # It waits for the RPM build alone and installs what that built.
+        self.assertRegex(job, r"(?m)^    needs: rpm$")
+        self.assertIn("name: rmail-rpm-${{ matrix.arch }}", job)
+        self.assertNotIn("rpm-repository", job)
+        self.assertNotRegex(job, r"!cancelled\(\)")
+        self.assertIn("bash /work/scripts/test-rpm.sh /work/target/rpm-package/rmail.rpm /results", job)
+        script = (root / "scripts/test-rpm.sh").read_text()
+        self.assertNotRegex(script, r"gpgcheck|gpgkey|\.repo\b|RSAHEADER|pgpsig")
+        self.assertIn('rpm -qip "$package"', script)
+        # The RPM job's artifacts are the unsigned package, and nothing replaces them.
+        rpm = self.job_block("rpm")
+        self.assertIn("name: rmail-rpm-${{ matrix.arch }}", rpm)
+        self.assertNotIn("overwrite", (root / ".github/workflows/native-platforms.yml").read_text())
+
+    def test_release_waits_for_the_remaining_jobs_and_no_ios_package(self):
+        job = self.job_block("release")
+        needs = re.search(r"(?m)^    needs: \[(.*)\]$", job).group(1).split(", ")
+        self.assertEqual(needs, ["metadata", "quality", "linux", "rpm", "rpm-test", "flatpak", "macos", "android"])
+        condition = job[job.index("    if: >-"):job.index("    needs:")]
+        for name in needs:
+            self.assertIn(f"needs.{name}.result == 'success'", condition)
+        self.assertEqual(sorted(set(re.findall(r"needs\.([\w-]+)\.result", condition))), sorted(needs))
+
+    def test_linux_job_ships_the_tarball(self):
+        job = self.job_block("linux")
+        steps = self.job_steps("linux")
+        names = [step["name"] for step in steps]
+        build = next(step for step in steps if step["run"] and "build-linux-tarball.sh" in step["run"])
+        self.assertLess(names.index("Build release executable"), names.index(build["name"]))
+        self.assertIn('RMAIL_SKIP_BUILD: "1"', job[job.index(f"name: {build['name']}"):])
+        artifact = job[job.index("name: rmail-linux-${{ matrix.arch }}"):]
+        self.assertIn("target/tarball/*.tar.gz", artifact)
+
+    def test_android_signing_follows_the_release_environment_pattern(self):
+        root = SCRIPTS.parent
+        for workflow, job in (("native-platforms.yml", "android"), ("android-production.yml", "build")):
+            with self.subTest(workflow=workflow):
+                block = self.job_block(job, workflow)
+                # The protected environment holds the key; pull requests never reach it.
+                self.assertIn("    environment: android-release\n", block)
+                if workflow == "native-platforms.yml":
+                    self.assertNotIn("pull_request", block[block.index("    if:"):block.index("    name:")])
+                steps = self.job_steps(job, workflow)
+                text = (root / ".github/workflows" / workflow).read_text()
+                for step in steps:
+                    # Secrets reach scripts through env only, never through a script body.
+                    self.assertNotIn("secrets.", step["run"] or "", step["name"])
+                restore = block[block.index("      - name: Restore shared app signing key"):]
+                restore = restore[:restore.index("      - uses:")]
+                for key in ("RMAIL_ANDROID_KEYSTORE_BASE64", "RMAIL_ANDROID_KEYSTORE_PASSWORD",
+                            "RMAIL_ANDROID_KEY_ALIAS", "RMAIL_ANDROID_KEY_PASSWORD"):
+                    self.assertIn(f"{key}: ${{{{ secrets.{key} }}}}\n", restore)
+                self.assertIn("run: bash scripts/restore-android-keystore.sh\n", restore)
+                # The restored key is deleted even when the build fails, before any emulator test.
+                cleanup = next(step for step in steps if step["name"] == "Remove restored signing key")
+                self.assertEqual(cleanup["if"], "always()")
+                self.assertLess(
+                    [step["name"] for step in steps].index("Remove restored signing key"),
+                    [step["name"] for step in steps].index("Exercise packaged JNI callbacks"),
+                )
+                self.assertNotRegex(text, r"(?m)^\s+run:.*\bset -x\b|echo .*secrets\.")
+        restore_script = (root / "scripts/restore-android-keystore.sh").read_text()
+        self.assertIn("umask 077", restore_script)
+        self.assertIn("$RUNNER_TEMP", restore_script)
+        self.assertIn("trap 'rm -f \"$keystore\"' EXIT", restore_script)
+        self.assertIn("denisotree/rmail", (root / "scripts/configure-android-signing.py").read_text())
+
+    def test_install_guide_matches_the_release_downloads(self):
+        root = SCRIPTS.parent
+        text = " ".join((root / "docs/install.md").read_text().split())
+        linux = text[text.index("## Linux"):text.index("## Verifying a download")]
+        # Every Linux download the release ships, by its real name.
+        for download in (
+            "rmail-<version>-linux-x64.AppImage", "rmail_<version>_amd64.deb", "rmail-<version>-linux-x64.rpm",
+            "rmail-<version>-linux-x64.flatpak", "rmail-<version>-linux-x64.tar.gz",
+        ):
+            self.assertIn(download, linux)
+        self.assertIn("rmail-bin", text)
+        self.assertNotRegex(text, r"(?i)flathub|rpm repository|rmail\.repo|dnf install rmail\b|zypper addrepo")
+        self.assertNotRegex(text, r"(?i)alpha 6|alpha 7|beta 1")
+
     def test_staging_and_checksums(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1487,6 +1712,8 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 "rmail-linux-x64/deb/rmail_0.1.0~beta.1_amd64.deb",
                 "rmail-linux-arm64/appimage/rmail.AppImage",
                 "rmail-linux-arm64/deb/rmail_0.1.0~beta.1_arm64.deb",
+                "rmail-linux-x64/tarball/rmail-0.1.0-beta.1-linux-x64.tar.gz",
+                "rmail-linux-arm64/tarball/rmail-0.1.0-beta.1-linux-arm64.tar.gz",
                 "rmail-rpm-x64/rmail.rpm",
                 "rmail-rpm-arm64/rmail.rpm",
                 "rmail-flatpak-x64/rmail.flatpak",
@@ -1505,7 +1732,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             (source / "rmail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
             prepare(source, dist, "0.1.0-beta.1")
-            self.assertEqual(len(list(dist.iterdir())), 14)
+            self.assertEqual(len(list(dist.iterdir())), 16)
             self.assertTrue((dist / "rmail-0.1.0-beta.1-android-arm64.apk").is_file())
             # iOS ships through TestFlight: no IPA and no AltStore source.
             self.assertEqual([n for n in os.listdir(dist) if n.endswith(".ipa") or "altstore" in n], [])
@@ -1513,10 +1740,12 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             for download, name in (
                 ("rmail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
                 ("rmail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
-                ("rmail-0.1.0-beta.1-linux-x64.rpm", names[4]),
-                ("rmail-0.1.0-beta.1-linux-arm64.rpm", names[5]),
-                ("rmail-0.1.0-beta.1-linux-x64.flatpak", names[6]),
-                ("rmail-0.1.0-beta.1-linux-arm64.flatpak", names[7]),
+                ("rmail-0.1.0-beta.1-linux-x64.tar.gz", names[4]),
+                ("rmail-0.1.0-beta.1-linux-arm64.tar.gz", names[5]),
+                ("rmail-0.1.0-beta.1-linux-x64.rpm", names[6]),
+                ("rmail-0.1.0-beta.1-linux-arm64.rpm", names[7]),
+                ("rmail-0.1.0-beta.1-linux-x64.flatpak", names[8]),
+                ("rmail-0.1.0-beta.1-linux-arm64.flatpak", names[9]),
                 # GitHub must not rewrite a download name after we checksum it.
                 ("rmail_0.1.0.beta.1_amd64.deb", names[1]),
                 ("rmail_0.1.0.beta.1_arm64.deb", names[3]),
@@ -1544,6 +1773,14 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 prepare(source, root / "duplicate", "0.1.0-beta.1")
             shutil.rmtree(missing.parent / "copy")
 
+            # The tarball is one of the downloads: without it nothing is staged.
+            tarball = source / names[4]
+            tarball.rename(tarball.with_name("elsewhere.tar.gz"))
+            with self.assertRaisesRegex(ValueError, "rmail-linux-x64/rmail-0.1.0-beta.1-linux-x64.tar.gz"):
+                prepare(source, root / "no-tarball", "0.1.0-beta.1")
+            self.assertFalse((root / "no-tarball").exists())
+            tarball.with_name("elsewhere.tar.gz").rename(tarball)
+
             # A package in another architecture's artifact does not count.
             arm_rpm = source / "rmail-rpm-arm64/rmail.rpm"
             arm_rpm.rename(source / "rmail-rpm-x64/arm64.rpm")
@@ -1555,9 +1792,12 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             for artifact, arch in (("rmail-linux-x64", "amd64"), ("rmail-linux-arm64", "arm64")):
                 folder = source / artifact / "deb"
                 (folder / f"rmail_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail_0.1.0_{arch}.deb")
+                short = "x64" if arch == "amd64" else "arm64"
+                tarballs = source / artifact / "tarball"
+                (tarballs / f"rmail-0.1.0-beta.1-linux-{short}.tar.gz").rename(tarballs / f"rmail-0.1.0-linux-{short}.tar.gz")
             stable_dist = root / "stable"
             prepare(source, stable_dist, "0.1.0")
-            self.assertEqual(len(list(stable_dist.iterdir())), 14)
+            self.assertEqual(len(list(stable_dist.iterdir())), 16)
             self.assertTrue((stable_dist / "rmail_0.1.0_amd64.deb").is_file())
             self.assertTrue((stable_dist / "rmail_0.1.0_arm64.deb").is_file())
             self.assertTrue((stable_dist / "rmail-0.1.0-android-arm64.apk").is_file())
@@ -1568,7 +1808,6 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     def test_notes_distinguish_android_preview(self):
         for version in ("0.1.0-beta.1", "0.1.0"):
             self.assertIn("previews and stable releases share one signing", release_assets.release_notes(version))
-        self.assertIn("does not receive Flathub updates", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("build-provenance attestations", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Apple silicon and Intel", release_assets.release_notes("0.1.0-beta.1"))
         # Tag builds fail without the Apple secrets, so every release's macOS downloads are notarized.
@@ -1580,6 +1819,15 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("TestFlight", notes)
         self.assertIn("docs/install.md#ios", notes)
         self.assertNotRegex(notes, r"(?i)altstore|sidestore|sideloadly|\.ipa")
+
+    def test_release_notes_describe_rmail(self):
+        for version in ("0.1.0-beta.1", "0.1.0"):
+            notes = release_assets.release_notes(version)
+            for word in ("notarized", "TestFlight", "AUR", "rmail", "tar.gz", f"rmail-{version}-linux-x64.rpm"):
+                self.assertIn(word, notes)
+            # Releases ship no Flathub package, Windows build, AltStore source or
+            # RPM repository, and say nothing of the inherited alpha identities.
+            self.assertNotRegex(notes, r"(?i)flathub|windows|altstore|alpha 6|alpha 7|github\.io|rpm repository")
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:

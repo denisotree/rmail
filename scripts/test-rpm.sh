@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run only in a disposable container of a supported RPM distribution (Fedora,
 # openSUSE or an Enterprise Linux rebuild): installs packages and a test user.
-# Installs rmail from the signed repository scripts/build-rpm-repo.sh
-# builds, through its published .repo file pointed at the local copy, with
-# package and metadata signature checks on.
-# Usage: bash scripts/test-rpm.sh /absolute/path/rpm-repo /results
+# Installs the release RPM directly, as users do (`dnf install ./rmail.rpm`).
+# The RPM is unsigned, so the install skips the signature check; the checksums
+# and attestations of the release cover the bytes.
+# Usage: bash scripts/test-rpm.sh /absolute/path/rmail.rpm /results
 set -euo pipefail
 
 # shellcheck disable=SC1091
@@ -25,6 +25,14 @@ install_packages() {
     dnf install -y --setopt=install_weak_deps=False "$@"
   fi
 }
+# zypper refuses an unsigned local RPM unless told to go on; dnf accepts one.
+install_rpm_file() {
+  if [[ "$family" == suse ]]; then
+    zypper --non-interactive --no-gpg-checks install --no-recommends "$1"
+  else
+    install_packages "$1"
+  fi
+}
 remove_packages() {
   if [[ "$family" == suse ]]; then
     zypper --non-interactive remove "$@"
@@ -35,44 +43,23 @@ remove_packages() {
 printf 'Testing on %s\n' "${PRETTY_NAME:-$ID}"
 
 project_dir="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
-repo="$(realpath "${1:?Repository directory is required}")"
+package="$(realpath "${1:?The RPM file is required}")"
 results="$(realpath "${2:?Results directory is required}")"
 mkdir -p "$results"
 if rpm -q rmail; then
   printf 'Expected a clean container without rmail installed.\n' >&2
   exit 1
 fi
-# openSUSE's base image has no find, so pick the package with a glob.
-packages=("$repo"/rmail-*."$(uname -m)".rpm)
-package=${packages[0]}
 test -f "$package"
+# The artifact for this architecture must be the one this container runs.
+test "$(rpm -qp --queryformat '%{ARCH}' "$package")" = "$(uname -m)"
 
 rpm -qip "$package"
 rpm -qp --requires "$package" | tee "$results/requires.txt"
-# The published .repo file, served from the local copy instead.
-sed -e "s|^baseurl=.*|baseurl=file://$repo|" \
-  -e "s|^gpgkey=.*|gpgkey=file://$repo/RPM-GPG-KEY-rmail|" \
-  "$repo/rmail.repo" >"$results/rmail.repo"
-grep -qx 'gpgcheck=1' "$results/rmail.repo"
-grep -qx 'repo_gpgcheck=1' "$results/rmail.repo"
-if [[ "$family" == suse ]]; then
-  cp "$results/rmail.repo" /etc/zypp/repos.d/rmail.repo
-  zypper --non-interactive --gpg-auto-import-keys refresh rmail
-else
-  cp "$results/rmail.repo" /etc/yum.repos.d/rmail.repo
-fi
 # Resolve dependencies before adding any test tools. Build packages and weak
 # dependencies must not hide missing runtime requirements.
-install_packages rmail
+install_rpm_file "$package"
 rpm -V rmail
-# Installed through signature checks, by the repository's key.
-# rpmsign signs the header alone on current rpm, the whole package on older.
-rpm -q --queryformat '%|RSAHEADER?{%{RSAHEADER:pgpsig}}:{%|SIGPGP?{%{SIGPGP:pgpsig}}:{(none)}|}|\n' \
-  rmail | tee "$results/signature.txt"
-if grep -q '(none)' "$results/signature.txt"; then
-  printf 'Installed an unsigned package.\n' >&2
-  exit 1
-fi
 test -x /usr/bin/rmail
 test -f /usr/lib64/rmail/libpdfium.so
 rpm -qa | sort > "$results/installed-packages.txt"
@@ -151,11 +138,6 @@ runuser -u rmail-rpm-test -- env -u DISPLAY \
   dbus-run-session -- "${startup[@]}" --output "$results/wayland.json"
 
 remove_packages rmail
-if [[ "$family" == suse ]]; then
-  rm /etc/zypp/repos.d/rmail.repo
-else
-  rm /etc/yum.repos.d/rmail.repo
-fi
 if rpm -q rmail; then exit 1; fi
 test ! -e /usr/bin/rmail
 test ! -e /usr/lib64/rmail
