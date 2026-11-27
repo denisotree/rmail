@@ -205,6 +205,7 @@ pub struct GpuEmailRenderer {
     active_document: Arc<AtomicUsize>,
     resources: crate::remote::ResourceLedger,
     resource_priorities: crate::remote::ResourcePriorities,
+    image_queue: crate::remote::ImageQueue,
     image_priority_window: Option<(usize, u64, u32, u32)>,
     pub(crate) press_link: Option<(f32, f32, String)>,
     /// Where a press on a section's summary began, and that section.
@@ -272,6 +273,7 @@ impl Default for GpuEmailRenderer {
             active_document: Arc::new(AtomicUsize::new(usize::MAX)),
             resources: Arc::default(),
             resource_priorities: Arc::default(),
+            image_queue: crate::remote::ImageQueue::default(),
             image_priority_window: None,
             press_link: None,
             press_section: None,
@@ -346,6 +348,7 @@ impl GpuEmailRenderer {
             allow_remote,
             self.resources.clone(),
             self.resource_priorities.clone(),
+            &self.image_queue,
         )?);
         self.net_waker = Some(waker);
         self.remote_resources_enabled = allow_remote;
@@ -371,6 +374,7 @@ impl GpuEmailRenderer {
                         true,
                         self.resources.clone(),
                         self.resource_priorities.clone(),
+                        &self.image_queue,
                     )
                 })
                 .transpose()?
@@ -777,7 +781,7 @@ impl GpuEmailRenderer {
         if *current != priorities {
             *current = priorities;
             drop(current);
-            crate::remote::reprioritize_images();
+            self.image_queue.reprioritize();
         }
     }
 

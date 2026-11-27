@@ -17,8 +17,24 @@ use std::{
 use std::{net::SocketAddr, time::Duration};
 mod scheduler;
 pub type ResourcePriorities = Arc<Mutex<std::collections::HashSet<(usize, u64)>>>;
-pub fn reprioritize_images() {
-    scheduler::shared().reprioritize();
+
+/// The queue a renderer's images wait in, taken once when the renderer is
+/// made, so its providers and its reprioritizing use the same queue from
+/// whichever thread they run on.
+#[derive(Clone)]
+pub struct ImageQueue(Arc<scheduler::Scheduler>);
+
+impl Default for ImageQueue {
+    fn default() -> Self {
+        Self(scheduler::shared())
+    }
+}
+
+impl ImageQueue {
+    /// Let waiting images see the priorities the renderer set.
+    pub fn reprioritize(&self) {
+        self.0.reprioritize();
+    }
 }
 
 #[cfg(feature = "remote-content")]
@@ -112,7 +128,13 @@ pub fn email_image_provider_tracked(
     allow_remote: bool,
     ledger: ResourceLedger,
 ) -> Result<Arc<dyn NetProvider>, String> {
-    email_image_provider_prioritized(waker, allow_remote, ledger, ResourcePriorities::default())
+    email_image_provider_prioritized(
+        waker,
+        allow_remote,
+        ledger,
+        ResourcePriorities::default(),
+        &ImageQueue::default(),
+    )
 }
 
 pub fn email_image_provider_prioritized(
@@ -120,6 +142,7 @@ pub fn email_image_provider_prioritized(
     allow_remote: bool,
     ledger: ResourceLedger,
     priorities: ResourcePriorities,
+    queue: &ImageQueue,
 ) -> Result<Arc<dyn NetProvider>, String> {
     #[cfg(not(feature = "remote-content"))]
     let _ = allow_remote;
@@ -128,7 +151,7 @@ pub fn email_image_provider_prioritized(
         #[cfg(feature = "remote-content")]
         allow_remote: allow_remote && cfg!(feature = "remote-content"),
         waker,
-        scheduler: scheduler::shared(),
+        scheduler: queue.0.clone(),
         priorities,
         budgets: Arc::new(Mutex::new(HashMap::new())),
     }))

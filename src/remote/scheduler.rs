@@ -42,7 +42,8 @@ pub(super) struct Slot {
 /// runtime always runs, but each test drives its own only while it waits,
 /// so in tests a queue shared across test threads held one test's images
 /// behind another test's queued ones until that test waited again. Each
-/// test thread gets its own queue, as each app does.
+/// test thread gets its own queue, as each app does. Take it once, as
+/// `ImageQueue` does, so work on other threads stays in the same queue.
 #[cfg(not(test))]
 pub(super) fn shared() -> Arc<Scheduler> {
     static INSTANCE: std::sync::OnceLock<Arc<Scheduler>> = std::sync::OnceLock::new();
@@ -190,6 +191,23 @@ impl Drop for Slot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A renderer made on one thread may reprioritize from another; its
+    /// queue must hear it.
+    #[tokio::test]
+    async fn a_queue_reprioritized_from_another_thread_wakes_its_waiters() {
+        let queue = crate::remote::ImageQueue::default();
+        let changed = queue.0.changed.notified();
+        tokio::pin!(changed);
+        changed.as_mut().enable();
+        let elsewhere = queue.clone();
+        std::thread::spawn(move || elsewhere.reprioritize())
+            .join()
+            .unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(1), changed)
+            .await
+            .expect("the queue's waiters are woken");
+    }
     #[tokio::test]
     async fn cancelling_a_waiter_releases_its_queue_entry() {
         let scheduler = Scheduler::new(1, 1);
