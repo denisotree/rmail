@@ -98,6 +98,11 @@ apply_series() {
     local retain_rejects=$2
     local patch
 
+    # The trees live under the checkout's .tmp. Without this, git finds the
+    # checkout's repository above them and applies nothing outside its index.
+    export GIT_CEILING_DIRECTORIES
+    GIT_CEILING_DIRECTORIES=$(dirname -- "$patched_root")
+
     while IFS= read -r patch || [[ -n "$patch" ]]; do
         [[ -z "$patch" || "$patch" == \#* ]] && continue
         if ! git -C "$patched_root" apply --check "$PATCH_DIR/$patch"; then
@@ -264,7 +269,8 @@ case "$command" in
             exit 1
         fi
         verify_manifest_wiring "$version"
-        work_root=$(mktemp -d "${TMPDIR:-/tmp}/rmail-blitz-verify.XXXXXX")
+        mkdir -p "$REPO_ROOT/.tmp"
+        work_root=$(mktemp -d "$REPO_ROOT/.tmp/rmail-blitz-verify.XXXXXX")
         trap 'rm -rf -- "$work_root"' EXIT
         prepare_trees "$version" verify "$work_root"
         verify_revision "$work_root/upstream" "$revision"
@@ -279,7 +285,8 @@ case "$command" in
             printf 'Invalid crate version: %s\n' "$version" >&2
             exit 2
         fi
-        work_root=$(mktemp -d "${TMPDIR:-/tmp}/rmail-blitz-stage.XXXXXX")
+        mkdir -p "$REPO_ROOT/.tmp"
+        work_root=$(mktemp -d "$REPO_ROOT/.tmp/rmail-blitz-stage.XXXXXX")
         printf 'Staging Blitz %s in %s\n' "$version" "$work_root"
         prepare_trees "$version" stage "$work_root"
         if ! apply_series "$work_root/patched" true; then

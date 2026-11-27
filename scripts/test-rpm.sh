@@ -117,6 +117,7 @@ if ((x11)); then
     "${startup[@]}" --output "$results/x11.json"
 fi
 
+# system-temp-ok: a disposable container; the test user owns this directory, as its XDG_RUNTIME_DIR.
 runtime_dir="$(mktemp -d)"
 chown rmail-rpm-test:rmail-rpm-test "$runtime_dir"
 runuser -u rmail-rpm-test -- env XDG_RUNTIME_DIR="$runtime_dir" \

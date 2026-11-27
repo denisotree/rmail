@@ -5,7 +5,8 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$repo_dir/resources/screenshots/demo-data.json"
 ui="$repo_dir/ui/app.slint"
 output_dir="$repo_dir/resources/screenshots"
-temporary_dir="$(mktemp -d)"
+mkdir -p "$repo_dir/.tmp"
+temporary_dir="$(mktemp -d "$repo_dir/.tmp/screenshots.XXXXXX")"
 temporary_ui=""
 trap 'rm -rf "$temporary_dir"; test -z "$temporary_ui" || rm -f "$temporary_ui"' EXIT
 

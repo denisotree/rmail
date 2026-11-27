@@ -19,7 +19,8 @@ desktop-file-validate resources/io.github.denisotree.rmail.desktop
 "$appstream" validate --no-net resources/io.github.denisotree.rmail.metainfo.xml
 
 # Validate the metadata that packaging will embed, as well as its source files.
-metadata_dir="$(mktemp -d)"
+mkdir -p "$project_dir/.tmp"
+metadata_dir="$(mktemp -d "$project_dir/.tmp/release-metadata.XXXXXX")"
 trap 'rm -rf "$metadata_dir"' EXIT
 for arch in x86_64 aarch64; do
   python3 scripts/stage-linux-metadata.py --arch "$arch" "$metadata_dir/$arch"

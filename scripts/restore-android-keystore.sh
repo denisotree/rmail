@@ -11,6 +11,7 @@ fi
 : "${GITHUB_ENV:?GITHUB_ENV is required}"
 umask 077
 # BSD mktemp needs the X's last, so the suffix is added afterwards.
+# system-temp-ok: a signing key stays out of the checkout, in the runner's own directory.
 keystore="$(mktemp "$RUNNER_TEMP/rmail-app-signing.XXXXXX")"
 mv "$keystore" "$keystore.keystore"
 keystore="$keystore.keystore"

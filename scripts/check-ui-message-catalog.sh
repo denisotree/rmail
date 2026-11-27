@@ -2,11 +2,13 @@
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-raw_keys=$(mktemp)
-source_keys=$(mktemp)
-catalog_keys=$(mktemp)
-missing_keys=$(mktemp)
-trap 'rm -f -- "$raw_keys" "$source_keys" "$catalog_keys" "$missing_keys"' EXIT
+mkdir -p "$repo_root/.tmp"
+work_dir=$(mktemp -d "$repo_root/.tmp/ui-message-catalog.XXXXXX")
+trap 'rm -rf -- "$work_dir"' EXIT
+raw_keys="$work_dir/raw"
+source_keys="$work_dir/source"
+catalog_keys="$work_dir/catalog"
+missing_keys="$work_dir/missing"
 
 find "$repo_root/src" -type f -name '*.rs' -print0 \
   | xargs -0 perl -0777 -ne '

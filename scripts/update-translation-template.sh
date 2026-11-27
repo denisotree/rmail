@@ -11,7 +11,8 @@ command -v slint-tr-extractor >/dev/null || {
   exit 1
 }
 
-work_dir=$(mktemp -d)
+mkdir -p "$repo_root/.tmp"
+work_dir=$(mktemp -d "$repo_root/.tmp/template.XXXXXX")
 trap 'rm -rf -- "$work_dir"' EXIT
 cd "$repo_root"
 

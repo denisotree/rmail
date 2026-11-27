@@ -16,8 +16,10 @@
 # overlay filesystem, and a container job needs --privileged to turn it on.
 set -euo pipefail
 
+# system-temp-ok: CI only; the runner's disk, not the checkout, holds the swap file.
 swapfile="${RUNNER_TEMP:-/tmp}/swapfile-release-build"
 # Names the zram device "on" added, for "off".
+# system-temp-ok: as above.
 zram_record="${RUNNER_TEMP:-/tmp}/zram-release-build"
 
 as_root() {
