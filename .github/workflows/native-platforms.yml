@@ -565,7 +565,69 @@ jobs:
           RMAIL_UPDATE_CHECKS: github
         run: cargo build --locked --release --no-default-features --features remote-content,gpu-renderer --bin rmail
 
-      - name: Create ad-hoc signed app bundle
+      # Only tag pushes and manual runs see the Apple secrets; pull requests
+      # run scripts from the proposed change, so they build ad-hoc signed.
+      - name: Import Developer ID certificate and notarization key
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_DEVELOPER_ID_IDENTITY: ${{ secrets.APPLE_DEVELOPER_ID_IDENTITY }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          names="APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD APPLE_DEVELOPER_ID_IDENTITY APPLE_API_KEY_P8_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID"
+          set_count=0
+          missing=""
+          for name in $names; do
+            if [ -n "$(printenv "$name")" ]; then
+              set_count=$((set_count + 1))
+            else
+              missing="$missing $name"
+            fi
+          done
+          if [ "$set_count" -eq 0 ] && [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::warning title=macOS signing::No Apple secrets are set; building an ad-hoc signed app."
+            exit 0
+          fi
+          if [ "$set_count" -ne 6 ]; then
+            echo "::error title=macOS signing::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+          keychain="$RUNNER_TEMP/rmail-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          echo "::add-mask::$keychain_password"
+          security create-keychain -p "$keychain_password" "$keychain"
+          echo "RMAIL_KEYCHAIN_PATH=$keychain" >> "$GITHUB_ENV"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          certificate="$RUNNER_TEMP/developer-id.p12"
+          printf '%s' "$APPLE_DEVELOPER_ID_P12_BASE64" | base64 --decode > "$certificate"
+          security import "$certificate" -k "$keychain" -P "$APPLE_DEVELOPER_ID_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$certificate"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          # Put the keychain first in the search list so codesign finds it.
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          if ! grep -Fq -- "$APPLE_DEVELOPER_ID_IDENTITY" <<< "$identities"; then
+            echo "::error title=macOS signing::The certificate does not provide the APPLE_DEVELOPER_ID_IDENTITY signing identity."
+            exit 1
+          fi
+
+          key_path="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+          (umask 077; printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$key_path")
+          {
+            echo "RMAIL_MACOS_SIGN_IDENTITY=$APPLE_DEVELOPER_ID_IDENTITY"
+            echo "RMAIL_NOTARY_KEY_PATH=$key_path"
+            echo "RMAIL_NOTARY_KEY_ID=$APPLE_API_KEY_ID"
+            echo "RMAIL_NOTARY_ISSUER=$APPLE_API_ISSUER_ID"
+          } >> "$GITHUB_ENV"
+
+      - name: Create macOS app bundle
         run: |
           mkdir -p target/macos
           if ./scripts/package-macos.sh \
@@ -588,6 +650,14 @@ jobs:
             target/macos/rmail-macos-${{ matrix.architecture }}.zip
             target/macos/rmail-macos-${{ matrix.architecture }}.dmg
           if-no-files-found: error
+
+      - name: Remove signing material
+        if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          if [ -n "${RMAIL_KEYCHAIN_PATH:-}" ]; then
+            security delete-keychain "$RMAIL_KEYCHAIN_PATH" || true
+          fi
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/developer-id.p12"
 
   android:
     needs: metadata

@@ -20,6 +20,57 @@ case "$architecture" in
     exit 1
     ;;
 esac
+# A Developer ID identity signs for distribution; without one the app is signed
+# ad hoc (pull requests, local builds). Notarization needs all three App Store
+# Connect API settings and a Developer ID identity, so a half-set group is an
+# error rather than a silent downgrade to an unnotarized release.
+sign_identity="${RMAIL_MACOS_SIGN_IDENTITY:-}"
+notary_key_path="${RMAIL_NOTARY_KEY_PATH:-}"
+notary_key_id="${RMAIL_NOTARY_KEY_ID:-}"
+notary_issuer="${RMAIL_NOTARY_ISSUER:-}"
+notary_set=0
+notary_missing=""
+for name in RMAIL_NOTARY_KEY_PATH RMAIL_NOTARY_KEY_ID RMAIL_NOTARY_ISSUER; do
+  if [[ -n "$(printenv "$name")" ]]; then
+    notary_set=$((notary_set + 1))
+  else
+    notary_missing="$notary_missing $name"
+  fi
+done
+notarize=0
+if ((notary_set == 3)); then
+  if [[ -z "$sign_identity" ]]; then
+    printf 'Notarization needs RMAIL_MACOS_SIGN_IDENTITY: an ad-hoc signature cannot be notarized.\n' >&2
+    exit 1
+  fi
+  if [[ ! -f "$notary_key_path" ]]; then
+    printf 'RMAIL_NOTARY_KEY_PATH does not name a file: %s\n' "$notary_key_path" >&2
+    exit 1
+  fi
+  notarize=1
+elif ((notary_set > 0)); then
+  printf 'Notarization settings are incomplete; also set:%s\n' "$notary_missing" >&2
+  exit 1
+elif [[ -n "$sign_identity" ]]; then
+  printf 'Skipping notarization: RMAIL_NOTARY_KEY_PATH, RMAIL_NOTARY_KEY_ID and RMAIL_NOTARY_ISSUER are not set.\n'
+fi
+
+# Submits an archive to Apple and waits. notarytool exits 0 for a rejected
+# submission too, so the status decides.
+notarize_and_wait() {
+  local output
+  if ! output="$(xcrun notarytool submit "$1" --key "$notary_key_path" \
+    --key-id "$notary_key_id" --issuer "$notary_issuer" --wait 2>&1)"; then
+    printf '%s\n' "$output" >&2
+    return 1
+  fi
+  printf '%s\n' "$output"
+  if ! grep -Eq '^[[:space:]]*status: Accepted' <<<"$output"; then
+    printf 'Notarization was not accepted for %s\n' "$1" >&2
+    return 1
+  fi
+}
+
 app_dir="$output_dir/rmail.app"
 archive_path="$output_dir/rmail-macos-$asset_architecture"
 
@@ -72,9 +123,9 @@ sed \
   -e "s/@VERSION@/$native_version/g" \
   "$project_dir/platform/macos/Info.plist.in" > "$app_dir/Contents/Info.plist"
 
-# Sign nested code before the containing app. Distribution signing and
-# notarization replace these ad-hoc identities when Apple credentials exist.
-codesign --force --sign - "$app_dir/Contents/Frameworks/libpdfium.dylib"
+# Sign nested code before the containing app. Without a Developer ID identity
+# the signatures are ad hoc; with one they carry a secure timestamp, which
+# notarization requires.
 # The hardened runtime ignores DYLD_ variables, so other programs can't load
 # code into the app to read its keychain items. Its library validation would
 # refuse the PDFium library that the PDF worker loads with dlopen()
@@ -84,7 +135,15 @@ codesign --force --sign - "$app_dir/Contents/Frameworks/libpdfium.dylib"
 # load command that points outside the app and the system.
 entitlements="$project_dir/platform/macos/rmail.entitlements"
 plutil -lint "$entitlements"
-codesign --force --options runtime --entitlements "$entitlements" --sign - "$app_dir"
+if [[ -n "$sign_identity" ]]; then
+  codesign --force --timestamp --options runtime --sign "$sign_identity" \
+    "$app_dir/Contents/Frameworks/libpdfium.dylib"
+  codesign --force --timestamp --options runtime --entitlements "$entitlements" \
+    --sign "$sign_identity" "$app_dir"
+else
+  codesign --force --sign - "$app_dir/Contents/Frameworks/libpdfium.dylib"
+  codesign --force --options runtime --entitlements "$entitlements" --sign - "$app_dir"
+fi
 signature="$(codesign --display --verbose=2 "$app_dir" 2>&1)"
 runtime_flag='flags=0x[0-9a-f]+\([a-z,-]*runtime'
 if [[ ! "$signature" =~ $runtime_flag ]]; then
@@ -97,6 +156,12 @@ python3 "$project_dir/scripts/test-pdf-preview.py" "$app_dir/Contents/MacOS/rmai
 
 mkdir -p "$output_dir"
 ditto -c -k --sequesterRsrc --keepParent "$app_dir" "$archive_path.zip"
+if ((notarize)); then
+  notarize_and_wait "$archive_path.zip"
+  xcrun stapler staple "$app_dir"
+  # The download carries the stapled ticket, so it works offline.
+  ditto -c -k --sequesterRsrc --keepParent "$app_dir" "$archive_path.zip"
+fi
 printf 'Built %s\n' "$archive_path.zip"
 
 # Use a separate source folder so the disk image contains only the app and the
@@ -111,4 +176,15 @@ hdiutil create -volname "rmail" -srcfolder "$staging" -ov -format UDZO \
 hdiutil verify "$archive_path.dmg"
 codesign --verify --deep --strict "$app_dir"
 rm -rf "$staging"
+if [[ -n "$sign_identity" ]]; then
+  codesign --timestamp --sign "$sign_identity" "$archive_path.dmg"
+fi
+if ((notarize)); then
+  notarize_and_wait "$archive_path.dmg"
+  xcrun stapler staple "$archive_path.dmg"
+  xcrun stapler validate "$archive_path.dmg"
+  xcrun stapler validate "$app_dir"
+  spctl --assess --type open --context context:primary-signature -v "$archive_path.dmg"
+  spctl --assess --type execute -v "$app_dir"
+fi
 printf 'Built %s\n' "$archive_path.dmg"
