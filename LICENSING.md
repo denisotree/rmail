@@ -23,6 +23,20 @@ decisions cannot revoke the rights already granted for that version.
 
 rmail is not a Flectar product. Flectar does not produce or support it.
 
+## iOS builds through TestFlight
+
+The iOS app is distributed only through Apple's TestFlight. TestFlight and the
+App Store deliver apps under Apple's own terms, which are widely held to impose
+"further restrictions" that the GPL and AGPL forbid (section 10 of each). rmail
+contains code that is copyright Flectar and its contributors under
+`AGPL-3.0-only`, and Slint under its `GPL-3.0-only` option. Neither copyright
+holder has granted rmail an exception for Apple's terms. This is a known licence
+risk, and the rmail maintainer accepts it.
+
+The complete corresponding source of every release, including the iOS build, is
+published in this repository under the release's tag. Anyone who receives the
+app through TestFlight may take that source and use it under the AGPL.
+
 ## Contributions
 
 Outside contributions are accepted under the license that applies to the files
