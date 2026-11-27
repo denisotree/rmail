@@ -6821,7 +6821,8 @@ msgstr "En üst düzeyde oluştur"
 msgid "Inside “{}”"
 msgstr "“{}” içinde"
 
-#: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
+#: ui/dialogs/folder-dialog.slint:133
+msgctxt "button"
 msgid "Create label"
 msgstr "Etiket oluştur"
 
@@ -11801,6 +11802,10 @@ msgstr "İleti seçilmedi"
 #: ui/views/mail-reading-pane.slint:2433
 msgid "Choose an email to read it here."
 msgstr "Burada okumak için bir e-posta seçin."
+
+#: ui/views/mail-reading-pane.slint:2468
+msgid "Create label"
+msgstr "Etiket oluştur"
 
 #: ui/views/mail-reading-pane.slint:2477 ui/views/mail-reading-pane.slint:2482
 msgid "Label name"

@@ -6744,7 +6744,8 @@ msgstr "在顶层创建"
 msgid "Inside “{}”"
 msgstr "在“{}”内"
 
-#: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
+#: ui/dialogs/folder-dialog.slint:133
+msgctxt "button"
 msgid "Create label"
 msgstr "创建标签"
 
@@ -11622,6 +11623,10 @@ msgstr "未选择邮件"
 #: ui/views/mail-reading-pane.slint:2433
 msgid "Choose an email to read it here."
 msgstr "选择一封邮件即可在此阅读。"
+
+#: ui/views/mail-reading-pane.slint:2468
+msgid "Create label"
+msgstr "创建标签"
 
 #: ui/views/mail-reading-pane.slint:2477 ui/views/mail-reading-pane.slint:2482
 msgid "Label name"

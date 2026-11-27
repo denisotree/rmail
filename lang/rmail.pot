@@ -7055,7 +7055,8 @@ msgstr ""
 msgid "Inside “{}”"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
+#: ui/dialogs/folder-dialog.slint:133
+msgctxt "button"
 msgid "Create label"
 msgstr ""
 
@@ -11984,6 +11985,10 @@ msgstr ""
 
 #: ui/views/mail-reading-pane.slint:2433
 msgid "Choose an email to read it here."
+msgstr ""
+
+#: ui/views/mail-reading-pane.slint:2468
+msgid "Create label"
 msgstr ""
 
 #: ui/views/mail-reading-pane.slint:2477 ui/views/mail-reading-pane.slint:2482

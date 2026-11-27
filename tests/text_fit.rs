@@ -986,15 +986,21 @@ fn load_catalog(language: &str) -> BTreeMap<String, String> {
     };
     let mut catalog = BTreeMap::new();
     let (mut id, mut text, mut field) = (String::new(), String::new(), "");
-    // Slint skips fuzzy entries, so the app shows their source text.
+    // Slint skips fuzzy entries, so the app shows their source text. An
+    // entry with a context is not what `translate` looks up.
     let (mut fuzzy, mut next_fuzzy) = (false, false);
+    let (mut context, mut next_context) = (false, false);
     for line in std::fs::read_to_string(path).unwrap().lines() {
         if let Some(rest) = line.strip_prefix("msgid ") {
-            if !id.is_empty() && !text.is_empty() && !fuzzy {
+            if !id.is_empty() && !text.is_empty() && !fuzzy && !context {
                 catalog.insert(std::mem::take(&mut id), std::mem::take(&mut text));
             }
             (id, text, field) = (unquote(rest), String::new(), "id");
             fuzzy = std::mem::take(&mut next_fuzzy);
+            context = std::mem::take(&mut next_context);
+        } else if line.starts_with("msgctxt ") {
+            next_context = true;
+            field = "";
         } else if let Some(flags) = line.strip_prefix("#,") {
             next_fuzzy = flags.split(',').any(|flag| flag.trim() == "fuzzy");
             field = "";
@@ -1010,7 +1016,7 @@ fn load_catalog(language: &str) -> BTreeMap<String, String> {
             field = "";
         }
     }
-    if !id.is_empty() && !text.is_empty() && !fuzzy {
+    if !id.is_empty() && !text.is_empty() && !fuzzy && !context {
         catalog.insert(id, text);
     }
     catalog
@@ -1118,6 +1124,21 @@ fn states() -> Vec<State> {
         State {
             desktop_only: true,
             ..state("mail labels", |app| press(app, "Manage labels"))
+        },
+        State {
+            dismiss: Some("Cancel"),
+            desktop_only: true,
+            ..state("mail label editor", |app| {
+                press(app, "Manage labels");
+                press(app, "Create label…");
+                // The folder dialog's button may say only the verb; this
+                // title must still name what it creates.
+                assert_ne!(
+                    translate("Create label"),
+                    translate("Create"),
+                    "the label editor's title reads like its Create button"
+                );
+            })
         },
         // The tab strip with the sidebar closed, its pill before the tabs.
         State {

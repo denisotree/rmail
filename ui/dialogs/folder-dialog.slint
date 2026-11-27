@@ -130,7 +130,7 @@ export component FolderDialog inherits Rectangle {
             }
             Button {
                 text: root.mode == "delete" ? @tr("Delete")
-                    : root.mode == "create" && root.item-kind == "label" ? @tr("Create label")
+                    : root.mode == "create" && root.item-kind == "label" ? @tr("button" => "Create label")
                     : root.mode == "create" ? @tr("Create folder")
                     : @tr("Save");
                 destructive: root.mode == "delete";

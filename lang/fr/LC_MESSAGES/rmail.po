@@ -7492,8 +7492,9 @@ msgstr "Créer à la racine"
 msgid "Inside “{}”"
 msgstr "Dans « {} »"
 
-#: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
+#: ui/dialogs/folder-dialog.slint:133
 #, fuzzy
+msgctxt "button"
 msgid "Create label"
 msgstr "Créer une étiquette"
 
@@ -12947,6 +12948,11 @@ msgstr "Aucun message sélectionné"
 #, fuzzy
 msgid "Choose an email to read it here."
 msgstr "Choisissez un e-mail pour le lire ici."
+
+#: ui/views/mail-reading-pane.slint:2468
+#, fuzzy
+msgid "Create label"
+msgstr "Créer une étiquette"
 
 #: ui/views/mail-reading-pane.slint:2477 ui/views/mail-reading-pane.slint:2482
 #, fuzzy
