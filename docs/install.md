@@ -32,11 +32,11 @@ creating the project and building with your keys.
 ## macOS
 
 Tagged releases are signed with a Developer ID certificate and notarized by
-Apple, so Gatekeeper opens them without extra steps. Builds you make locally
-or start by hand from a branch are ad-hoc signed and not notarized, so macOS
-shows a security prompt for them. Install updates manually. On macOS, move
-rmail to the Applications folder and open it from there: macOS may not show notifications from a copy anywhere else, such as
-one in a temporary folder.
+Apple, so Gatekeeper opens them without extra steps. Builds you make locally or
+start by hand from a branch are ad-hoc signed and not notarized, so macOS shows
+a security prompt for them. Install updates manually. On macOS, move rmail to
+the Applications folder and open it from there: macOS may not show
+notifications from a copy anywhere else, such as one in a temporary folder.
 
 On macOS, the PDF preview runs in a sandbox that can't read the installed
 fonts. PDFs that don't embed their fonts are drawn with built-in fonts
