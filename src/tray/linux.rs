@@ -69,7 +69,7 @@ pub(super) fn follow_desktop(runtime: &tokio::runtime::Handle) {
     });
 }
 
-async fn follow_accent(settings: &Settings) {
+async fn follow_accent(settings: &Settings<'_>) {
     if let Ok(Ok(accent)) = tokio::time::timeout(PORTAL_TIMEOUT, settings.accent_color()).await {
         accent_changed(&accent);
     }
@@ -83,7 +83,7 @@ async fn follow_accent(settings: &Settings) {
     }
 }
 
-async fn follow_colour_scheme(settings: &Settings) {
+async fn follow_colour_scheme(settings: &Settings<'_>) {
     if let Ok(Ok(scheme)) = tokio::time::timeout(PORTAL_TIMEOUT, settings.color_scheme()).await {
         scheme_changed(scheme);
     }
