@@ -136,7 +136,7 @@ fn drag(app: &AppWindow, from: LogicalPosition, by: f32) {
 
 /// The key that trashes mail: Shortcuts.trash is Backspace, labelled "delete",
 /// on Apple keyboards, as in Apple Mail, and Delete elsewhere.
-const TRASH_KEY: Key = if cfg!(target_vendor = "apple") {
+const TRASH_KEY: Key = if cfg!(apple_keys) {
     Key::Backspace
 } else {
     Key::Delete

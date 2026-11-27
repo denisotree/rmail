@@ -225,7 +225,7 @@ fn shortcuts_format_what_the_message_has_selected() {
     // And on a selection made with the keyboard. The message's text input
     // goes to the end of the line with End, and on Apple platforms, where
     // End only scrolls, with Command+Right, which Slint reports as Control.
-    if cfg!(target_vendor = "apple") {
+    if cfg!(apple_keys) {
         harness.control(Key::RightArrow);
     } else {
         harness.key(Key::End);

@@ -27,9 +27,14 @@ MOBILE_OS = re.compile(r'target_os\s*=\s*"(android|ios)"')
 # Application code uses the `linux_desktop` (or `glibc`) alias, not the OS name.
 LINUX = re.compile(r'target_os\s*=\s*"linux"')
 
+# Apple platforms share behaviour by what they provide (`apple_keys`,
+# `core_text`, `user_notifications`), not by vendor.
+VENDOR = re.compile(r'target_vendor\s*=')
+
 RULES = [
     (MOBILE_OS, None, "use the `mobile`/`desktop` aliases or move this into src/platform"),
     (LINUX, ["src", "tests", "examples"], "use the `linux_desktop` or `glibc` alias"),
+    (VENDOR, ["src", "tests", "examples"], "use a capability alias such as `apple_keys` or `core_text`"),
 ]
 
 

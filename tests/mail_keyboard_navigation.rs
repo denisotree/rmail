@@ -233,7 +233,7 @@ fn targets_follow_visible_message_order_and_identity() {
 
 /// The key that trashes mail: Shortcuts.trash is Backspace, labelled "delete",
 /// on Apple keyboards, as in Apple Mail, and Delete elsewhere.
-const TRASH_KEY: slint::platform::Key = if cfg!(target_vendor = "apple") {
+const TRASH_KEY: slint::platform::Key = if cfg!(apple_keys) {
     slint::platform::Key::Backspace
 } else {
     slint::platform::Key::Delete
@@ -706,11 +706,7 @@ fn mail_shortcuts_act_on_what_has_focus() {
     key(ui.window(), TRASH_KEY);
     assert!(take().is_empty(), "the trash key edits the query");
     // Backspace takes the b before the caret; Delete has nothing after it.
-    let edited = if cfg!(target_vendor = "apple") {
-        ""
-    } else {
-        "b"
-    };
+    let edited = if cfg!(apple_keys) { "" } else { "b" };
     assert_eq!(searched.borrow().as_str(), edited);
     chord(ui.window(), Key::Control, "n");
     assert_eq!(composed.get(), 1);

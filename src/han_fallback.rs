@@ -163,7 +163,7 @@ impl HanFonts {
     /// Heiti SC for every Chinese language: it picks the substitute by
     /// script, and the script of Han text is never Traditional. Heiti TC is
     /// installed alongside and draws the Traditional forms.
-    #[cfg(target_vendor = "apple")]
+    #[cfg(core_text)]
     fn use_traditional_heiti(&mut self, collection: &mut Collection) {
         let Some(heiti_sc) = collection.family_id("Heiti SC") else {
             return;
@@ -179,7 +179,7 @@ impl HanFonts {
         }
     }
 
-    #[cfg(not(target_vendor = "apple"))]
+    #[cfg(not(core_text))]
     fn use_traditional_heiti(&mut self, _collection: &mut Collection) {}
 
     fn family(&self, language: HanLanguage) -> Option<FamilyId> {
@@ -286,7 +286,7 @@ fn current_order() -> Vec<HanLanguage> {
 /// for its first answer: on a Mac whose disk cache was emptied the five took
 /// 75 to 90 ms. DirectWrite and Fontconfig answer in well under a
 /// millisecond, so other systems skip this.
-#[cfg(target_vendor = "apple")]
+#[cfg(core_text)]
 pub(crate) fn warm_up() {
     use objc2_core_foundation::{CFDictionary, CFRange, CFString};
     use objc2_core_text::{CTFont, CTFontDescriptor};
@@ -333,7 +333,7 @@ pub(crate) fn warm_up() {
     drop(spawned);
 }
 
-#[cfg(not(target_vendor = "apple"))]
+#[cfg(not(core_text))]
 pub(crate) fn warm_up() {}
 
 /// A collection whose Han fallback follows the UI language.

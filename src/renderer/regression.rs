@@ -894,7 +894,7 @@ fn modified_arrows_move_the_caret_as_the_platform_does() {
     // Slint reports Command as control on Apple platforms, where it moves
     // to the end of the line, or with Down of the text. Control moves by
     // word elsewhere.
-    if cfg!(target_vendor = "apple") {
+    if cfg!(apple_keys) {
         assert_eq!(select("\u{f703}", true, false).as_deref(), Some(line));
         assert_eq!(select("\u{f701}", true, false).as_deref(), Some(line));
     } else {

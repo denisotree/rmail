@@ -571,7 +571,7 @@ impl CosmicComposeEditor {
         alt: bool,
         meta: bool,
     ) -> Option<ComposeSelection> {
-        let motion = navigation_motion(cfg!(target_vendor = "apple"), key, control, alt, meta)?;
+        let motion = navigation_motion(cfg!(apple_keys), key, control, alt, meta)?;
         let scale_factor = scale_factor.max(1.0);
         self.ensure_layout(
             document,

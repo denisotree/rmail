@@ -28,6 +28,8 @@ these aliases with [`cfg_aliases`](https://crates.io/crates/cfg_aliases):
 | `user_notifications` | New-mail notifications through Apple's User Notifications framework (macOS, iOS). |
 | `background_checks` | The system suspends the app in the background and wakes it to check for new mail (iOS, Android). |
 | `background_engine` | The system may start the app without its window, for a check for new mail or a button on a notification (Android). |
+| `apple_keys` | Apple keyboard conventions: Slint reports Command as control, Command and Option move the caret by line and word, and Backspace (labelled "delete") trashes mail (macOS, iOS). Code that maps keys takes this as an `apple: bool` argument, so tests cover both conventions on every host. |
+| `core_text` | System fonts come from Core Text, whose Han fallback rmail adjusts and warms up (macOS, iOS). |
 | `rename_noreplace` | Core only: kernels with an atomic no-replace directory rename. |
 | `secret_service` | Core only: desktops where `keyring` stores secrets through the freedesktop Secret Service (Linux, FreeBSD and OpenBSD). |
 
@@ -39,7 +41,8 @@ alias. Keep the two in step.
 
 `scripts/check-platform-gates.py` runs in CI and rejects `target_os =
 "android"` or `"ios"` outside the build scripts and
-`src/platform/`, and a bare `target_os = "linux"` anywhere in the application.
+`src/platform/`, and a bare `target_os = "linux"` or any `target_vendor`
+anywhere in the application.
 macOS conditions are allowed where code really is specific to it,
 such as native window chrome or keyboard shortcut conventions.
 

@@ -230,7 +230,7 @@ impl GpuEmailRenderer {
             return;
         };
         let selection = Selection::from_byte_index(&inline.layout, offset, Affinity::Downstream);
-        let (key, word) = caret_key(cfg!(target_vendor = "apple"), key, mods);
+        let (key, word) = caret_key(cfg!(apple_keys), key, mods);
         let next = match key {
             NamedKey::ArrowLeft if word => selection.previous_visual_word(&inline.layout, false),
             NamedKey::ArrowRight if word => selection.next_visual_word(&inline.layout, false),

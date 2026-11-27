@@ -18,6 +18,11 @@ fn main() {
         // The system may start the app without its window, for a check for
         // new mail or a button on a notification.
         background_engine: { target_os = "android" },
+        // Apple keyboard conventions: Slint reports Command as control, and
+        // Command and Option move the caret by line and word.
+        apple_keys: { target_vendor = "apple" },
+        // System fonts come from Core Text.
+        core_text: { target_vendor = "apple" },
     }
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
