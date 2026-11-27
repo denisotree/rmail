@@ -42,7 +42,6 @@
 use parley::fontique::{Collection, FallbackKey, FamilyId, Language, Script};
 use std::cell::RefCell;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 const HAN: Script = Script::from_bytes(*b"Hani");
 
@@ -240,17 +239,43 @@ fn push_new<T: PartialEq>(mut families: Vec<T>, family: T) -> Vec<T> {
     families
 }
 
-/// The app's UI language, once known.
-static UI_LANGUAGE: Mutex<Option<String>> = Mutex::new(None);
-/// Bumped when the UI language changes the order, so collections built
-/// earlier follow it.
-static GENERATION: AtomicU64 = AtomicU64::new(0);
+/// What the UI language decides for every collection and composer.
+#[derive(Default)]
+struct UiState {
+    /// The app's UI language, once known.
+    language: Option<String>,
+    /// Bumped when the UI language changes the order, so collections built
+    /// earlier follow it.
+    generation: u64,
+    /// The UI's Han fallback families by name, for the composer, whose
+    /// cosmic-text font database is separate.
+    names: Vec<&'static str>,
+}
+
+/// The UI state, one for the app.
+#[cfg(not(test))]
+fn ui_state<R>(f: impl FnOnce(&mut UiState) -> R) -> R {
+    static STATE: Mutex<UiState> = Mutex::new(UiState {
+        language: None,
+        generation: 0,
+        names: Vec::new(),
+    });
+    f(&mut STATE.lock().unwrap_or_else(|error| error.into_inner()))
+}
+
+/// One per test thread, as each app has one: a test that sets the UI
+/// language must not change the fonts of renderers and composers other
+/// tests make meanwhile.
+#[cfg(test)]
+fn ui_state<R>(f: impl FnOnce(&mut UiState) -> R) -> R {
+    thread_local! {
+        static STATE: RefCell<UiState> = RefCell::default();
+    }
+    STATE.with(|state| f(&mut state.borrow_mut()))
+}
 
 fn current_order() -> Vec<HanLanguage> {
-    let ui = UI_LANGUAGE
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .clone();
+    let ui = ui_state(|state| state.language.clone());
     let system: Vec<String> = sys_locale::get_locales().collect();
     han_order(ui.iter().chain(&system).map(String::as_str))
 }
@@ -329,7 +354,7 @@ impl HanFallback {
 
     /// Install families [`HanFonts::discover`] found in `collection`.
     pub(crate) fn install_discovered(fonts: HanFonts, collection: &mut Collection) -> Self {
-        let generation = GENERATION.load(Ordering::Acquire);
+        let generation = ui_state(|state| state.generation);
         let chain = fonts.install(collection, &current_order());
         Self {
             fonts,
@@ -341,7 +366,7 @@ impl HanFallback {
     /// Reinstall when the UI language changed the order since the last
     /// install.
     pub(crate) fn follow(&mut self, collection: &mut Collection) {
-        let generation = GENERATION.load(Ordering::Acquire);
+        let generation = ui_state(|state| state.generation);
         if generation != self.generation {
             self.chain = self.fonts.install(collection, &current_order());
             self.generation = generation;
@@ -364,19 +389,18 @@ pub(crate) fn install_ui(collection: &mut Collection) {
 /// Put the UI language's fonts first. `collection` is the UI's, which is
 /// only asked for when the order changed.
 pub(crate) fn set_ui_language(language: &str, collection: impl FnOnce() -> Collection) {
-    let changed = {
-        let mut ui = UI_LANGUAGE
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let previous = ui.as_deref().and_then(HanLanguage::from_locale);
+    let changed = ui_state(|state| {
+        let previous = state.language.as_deref().and_then(HanLanguage::from_locale);
         let changed = previous != HanLanguage::from_locale(language);
-        *ui = Some(language.to_owned());
+        state.language = Some(language.to_owned());
+        if changed {
+            state.generation += 1;
+        }
         changed
-    };
+    });
     if !changed {
         return;
     }
-    GENERATION.fetch_add(1, Ordering::AcqRel);
     UI_FALLBACK.with(|ui| {
         if let Some(fallback) = ui.borrow_mut().as_mut() {
             let mut collection = collection();
@@ -386,16 +410,12 @@ pub(crate) fn set_ui_language(language: &str, collection: impl FnOnce() -> Colle
     });
 }
 
-/// The UI's Han fallback families by name, for the composer, whose
-/// cosmic-text font database is separate.
-static UI_NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-
 fn remember_ui_names(collection: &mut Collection, chain: &[FamilyId]) {
     let names = chain
         .iter()
         .filter_map(|family| collection.family_name(*family).map(intern))
         .collect();
-    *UI_NAMES.lock().unwrap_or_else(|error| error.into_inner()) = names;
+    ui_state(|state| state.names = names);
 }
 
 /// cosmic-text takes fallback names as `&'static str`. The few Han family
@@ -421,11 +441,7 @@ pub(crate) struct ComposeFallback {
 
 impl ComposeFallback {
     pub(crate) fn new(locale: &str) -> Self {
-        let ui = UI_NAMES
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone();
-        Self::with_ui_names(ui, locale)
+        Self::with_ui_names(ui_state(|state| state.names.clone()), locale)
     }
 
     fn with_ui_names(ui: Vec<&'static str>, locale: &str) -> Self {
@@ -603,12 +619,8 @@ mod tests {
     fn the_composer_tries_the_ui_families_first_for_han_only() {
         use cosmic_text::Fallback;
         use unicode_script::Script;
-        // Not through UI_NAMES: composers other tests create meanwhile
-        // would take these families for Han text.
-        let fallback = ComposeFallback::with_ui_names(
-            vec![intern("Heiti SC"), intern("Hiragino Sans")],
-            "ja-JP",
-        );
+        ui_state(|state| state.names = vec![intern("Heiti SC"), intern("Hiragino Sans")]);
+        let fallback = ComposeFallback::new("ja-JP");
         let platform = cosmic_text::PlatformFallback;
         let han = fallback.script_fallback(Script::Han, "ja-JP");
         assert_eq!(&han[..2], ["Heiti SC", "Hiragino Sans"]);
@@ -625,15 +637,40 @@ mod tests {
 
     #[test]
     fn only_a_new_cjk_ui_language_reorders() {
-        let generation = GENERATION.load(Ordering::Acquire);
+        let generation = || ui_state(|state| state.generation);
+        let start = generation();
         set_ui_language("en", || unreachable!("no UI collection in tests"));
         set_ui_language("es", || unreachable!());
-        assert_eq!(GENERATION.load(Ordering::Acquire), generation);
+        assert_eq!(generation(), start);
         set_ui_language("zh_Hans", || unreachable!());
-        assert_eq!(GENERATION.load(Ordering::Acquire), generation + 1);
+        assert_eq!(generation(), start + 1);
         set_ui_language("zh_Hans", || unreachable!());
         set_ui_language("en", || unreachable!());
-        assert_eq!(GENERATION.load(Ordering::Acquire), generation + 2);
+        assert_eq!(generation(), start + 2);
+    }
+
+    /// Renderers and composers other tests make read the UI state, so what
+    /// a test sets must not reach them, as it once did mid-render.
+    #[test]
+    fn ui_state_another_test_thread_sets_stays_on_that_thread() {
+        let state = || {
+            ui_state(|state| {
+                (
+                    state.language.clone(),
+                    state.generation,
+                    state.names.clone(),
+                )
+            })
+        };
+        let (before, order) = (state(), current_order());
+        std::thread::spawn(|| {
+            set_ui_language("ja", || unreachable!("no UI collection in tests"));
+            ui_state(|state| state.names = vec![intern("Hiragino Sans")]);
+        })
+        .join()
+        .unwrap();
+        assert_eq!(state(), before);
+        assert_eq!(current_order(), order);
     }
 
     #[test]
