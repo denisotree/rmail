@@ -351,7 +351,7 @@ msgstr "Eliminar"
 
 #: ui/ai.slint:276 ui/translation.slint:253
 msgid "Remove {}"
-msgstr "Quitar {}"
+msgstr "Eliminar {}"
 
 #: ui/ai.slint:286
 msgid "Add a prompt"
@@ -2088,7 +2088,7 @@ msgstr "Evento eliminado."
 
 #: ui/app.slint:649
 msgid "Removed from your calendar."
-msgstr "Eliminado de tu calendario."
+msgstr "Quitado de tu calendario."
 
 #: ui/app.slint:650
 msgid "Could not answer: {}"
@@ -2096,7 +2096,7 @@ msgstr "No se pudo responder: {}"
 
 #: ui/app.slint:651
 msgid "Could not remove the event: {}"
-msgstr "No se pudo eliminar el evento: {}"
+msgstr "No se pudo quitar el evento: {}"
 
 #: ui/app.slint:652
 msgid "Could not add the event: {}"
@@ -2947,7 +2947,7 @@ msgstr ""
 
 #: ui/app.slint:864
 msgid "Attachment removed."
-msgstr "Archivo adjunto eliminado."
+msgstr "Archivo adjunto quitado."
 
 #: ui/app.slint:865
 msgid "Insert images in this email"
@@ -9928,7 +9928,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:4159
 msgid "https://calendar.example.com/"
-msgstr "https://calendario.example.com/"
+msgstr "https://calendar.example.com/"
 
 #: ui/dialogs/settings-dialog.slint:4168
 msgid ""
