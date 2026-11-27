@@ -412,6 +412,8 @@ jobs:
           EXPECTED_VERSION: ${{ needs.metadata.outputs.version }}
         run: |
           flatpak install --user --noninteractive -y target/flatpak/rmail.flatpak
+          # The single quotes are deliberate: the shell inside the sandbox expands $EXPECTED_VERSION.
+          # shellcheck disable=SC2016
           flatpak run --command=sh --env=EXPECTED_VERSION="$EXPECTED_VERSION" io.github.denisotree.rmail -c '
             test -x /app/bin/rmail
             test -f /app/lib/rmail/libpdfium.so
@@ -903,7 +905,7 @@ jobs:
           cd aur-build
           # Warnings are fine, errors are not. A library the executable links
           # without a matching entry in depends is a missing dependency.
-          namcap PKGBUILD *.pkg.tar.zst | tee namcap.txt
+          namcap PKGBUILD ./*.pkg.tar.zst | tee namcap.txt
           if grep -E ' E: |detected and not included' namcap.txt; then
             echo "::error::namcap reported errors or a missing dependency."
             exit 1

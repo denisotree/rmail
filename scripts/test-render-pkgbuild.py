@@ -458,7 +458,7 @@ class WorkflowTests(unittest.TestCase):
             "--sha256sums",
             "makepkg --printsrcinfo | diff - .SRCINFO",
             "makepkg -s --noconfirm",
-            "namcap PKGBUILD *.pkg.tar.zst",
+            "namcap PKGBUILD ./*.pkg.tar.zst",
             "vercmp",
             "detected and not included",
         ):
