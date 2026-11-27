@@ -32,7 +32,7 @@ CHECKS = {
     ),
     BRAND.lower(): re.compile("(?i)" + BRAND),
 }
-SKIP_PREFIXES = ("patches/", "docs/superpowers/", ".git/")
+SKIP_PREFIXES = ("patches/", ".git/")
 # Applied migrations are history and never change.
 SKIP_PARTS = ("/db/migrations/",)
 # Every other crate is vendored.

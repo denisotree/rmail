@@ -1469,7 +1469,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         files = [*(root / "scripts").rglob("*"), *(root / ".github/workflows").rglob("*"), *(root / "docs").rglob("*")]
         found = [
             str(path.relative_to(root)) for path in files
-            if path.is_file() and "docs/superpowers" not in path.as_posix() and path.suffix in (".py", ".sh", ".yml", ".md")
+            if path.is_file() and path.suffix in (".py", ".sh", ".yml", ".md")
             and old in path.read_text(errors="replace")
         ]
         self.assertEqual(found, [])
@@ -1637,7 +1637,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             for path in (root / base).rglob("*"):
                 if (
                     path.is_file() and path.suffix in (".md", ".py", ".sh", ".yml", ".in", ".spec")
-                    and "docs/superpowers" not in path.as_posix() and path.name != "test-release.py"
+                    and path.name != "test-release.py"
                     and "/node_modules/" not in path.as_posix() and "/target/" not in path.as_posix()
                     and gone.search(path.read_text(errors="replace"))
                 ):
