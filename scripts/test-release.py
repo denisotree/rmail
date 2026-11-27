@@ -961,14 +961,29 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIs(plistlib.loads((root / "Info.plist").read_bytes())["ITSAppUsesNonExemptEncryption"], False)
         project = (root / "project.yml").read_text()
         self.assertIn("ITSAppUsesNonExemptEncryption: false", project)
-        # The script stamps both versions on the command line.
-        self.assertNotRegex(project, r"(?m)^\s*(MARKETING_VERSION|CURRENT_PROJECT_VERSION):")
+        # Defaults for builds started from Xcode; the script overrides both.
+        self.assertRegex(project, r'(?m)^\s*MARKETING_VERSION: "0\.1\.0"$')
+        self.assertRegex(project, r'(?m)^\s*CURRENT_PROJECT_VERSION: "1"$')
+        self.assertIn("package-ios.sh overrides both", project)
+        script = (SCRIPTS / "package-ios.sh").read_text()
+        self.assertEqual(script.count('MARKETING_VERSION="$short_version"'), 2)
+        self.assertEqual(script.count('CURRENT_PROJECT_VERSION="$build_version"'), 2)
 
     def test_ios_host_uses_no_deprecated_picker_or_window_api(self):
         source = (SCRIPTS.parent / "platform/ios/Documents.m").read_text()
-        for deprecated in (".keyWindow", "UIDocumentPickerModeExportToService", "initWithURL:", "initWithDocumentTypes:"):
+        for deprecated in ("UIApplication.sharedApplication.keyWindow", "UIDocumentPickerModeExportToService",
+                           "initWithURL:", "initWithDocumentTypes:"):
             self.assertNotIn(deprecated, source)
         self.assertIn("initForExportingURLs:", source)
+        self.assertIn("initForOpeningContentTypes:", source)
+        # The picker also opens from a scene that is visible but not active
+        # (a system sheet over the app), using the scene's own key window.
+        self.assertIn("UISceneActivationStateForegroundInactive", source)
+        self.assertRegex(source, r"[sS]cene\.keyWindow")
+        # UTType needs its framework, linked in the iOS block of build.rs.
+        build = (SCRIPTS.parent / "build.rs").read_text()
+        ios_block = build[build.index('== Ok("ios")'):]
+        self.assertIn("framework=UniformTypeIdentifiers", ios_block[:ios_block.index("rerun-if-changed=platform/ios/Documents.m")])
 
     def macos_fixture(self, directory):
         """A copy of the packaging script and stand-ins for the macOS tools."""
@@ -1260,9 +1275,9 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 current.append(line)
         parsed = []
         for step in steps:
-            fields = {"name": None, "shell": None, "run": None}
+            fields = {"name": None, "shell": None, "run": None, "if": None}
             for i, line in enumerate(step):
-                match = re.match(r"        (name|shell|run): (.*)$", line)
+                match = re.match(r"        (name|shell|run|if): (.*)$", line)
                 if not match:
                     continue
                 key, value = match.groups()
@@ -1358,6 +1373,16 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         # A tag uploads to TestFlight; everything else builds the unsigned archive.
         self.assertIn("package-ios.sh target/ios --testflight", steps["Build and upload to TestFlight"]["run"])
         self.assertNotIn("--testflight", steps["Build the unsigned archive"]["run"])
+        # Pull requests build the unsigned archive; only a v* tag signs.
+        header = job[:job.index("    steps:")]
+        self.assertIn("github.event_name == 'pull_request'", header[header.index("    if:"):header.index("    name:")])
+        tag = "github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')"
+        self.assertEqual(steps["Import the App Store Connect key"]["if"], tag)
+        self.assertEqual(steps["Build and upload to TestFlight"]["if"], tag)
+        self.assertEqual(steps["Build the unsigned archive"]["if"], "github.event_name == 'pull_request' || !startsWith(github.ref, 'refs/tags/v')")
+        # A tag does not upload when the quality gate fails (it is skipped only outside tags).
+        self.assertRegex(header, r"needs: \[metadata, quality\]")
+        self.assertIn("needs.quality.result == 'success' || needs.quality.result == 'skipped'", header)
         # No IPA is published any more.
         self.assertNotIn(".ipa", job)
         self.assertNotIn("upload-artifact", job)
@@ -1379,6 +1404,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         ios = text[text.index("## iOS"):text.index("## Building from source")]
         self.assertIn("TestFlight", ios)
         self.assertIn("ask the owner for an invite", ios.lower())
+        self.assertIn("https://github.com/denisotree/rmail/issues", ios)
         self.assertNotRegex(ios, r"(?i)altstore|sidestore|sideloadly|\.ipa")
         # Nothing that ships mentions the old route.
         root = SCRIPTS.parent

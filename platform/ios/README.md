@@ -27,8 +27,9 @@ for each architecture Xcode asks for and embeds PDFium as a framework.
 
 `scripts/package-ios.sh target/ios` builds what pull requests check: an
 unsigned archive, stamped with the `Cargo.toml` version, which nothing
-publishes. Xcode does not know the version, so builds that skip the script set
-`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` themselves.
+publishes. `project.yml` holds default versions for builds started from Xcode;
+the script overrides `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on the
+command line.
 `CFBundleShortVersionString` takes only numbers, so prereleases share it, and
 `CFBundleVersion` follows the Android version sequence (`0.1.0-beta.1` is build
 `1001001`), which keeps every TestFlight build newer than the last.

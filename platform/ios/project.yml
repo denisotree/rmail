@@ -5,8 +5,10 @@ settings:
   base:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     PRODUCT_BUNDLE_IDENTIFIER: io.github.denisotree.rmail
-    # scripts/package-ios.sh sets MARKETING_VERSION and CURRENT_PROJECT_VERSION
+    # Defaults for builds started from Xcode; package-ios.sh overrides both
     # from Cargo.toml on the command line.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
     # resources/app-icon/generate.py writes the icon set and checks this name.
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:

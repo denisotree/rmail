@@ -803,8 +803,13 @@ jobs:
           if-no-files-found: error
 
   ios:
-    needs: metadata
-    if: github.event_name == 'push' || inputs.include_ios
+    # A failed quality gate on a tag stops the upload; the gate is skipped
+    # only outside tags, where nothing is uploaded.
+    needs: [metadata, quality]
+    if: >-
+      !cancelled() && needs.metadata.result == 'success' &&
+      (needs.quality.result == 'success' || needs.quality.result == 'skipped') &&
+      (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.include_ios)
     name: iOS app (TestFlight)
     runs-on: macos-15
     # The App Store Connect secrets live in the same environment as the macOS

@@ -186,7 +186,9 @@ through [TestFlight](https://testflight.apple.com), Apple's beta-testing app,
 and rmail isn't on the App Store yet. There is no public TestFlight link and
 no download on the release page: ask the owner for an invite.
 
-1. Tell the owner the email address of your Apple Account.
+1. Open an [issue](https://github.com/denisotree/rmail/issues) asking for a
+   TestFlight invite. The owner will tell you where to send the email address
+   of your Apple Account.
 2. Install **TestFlight** from the App Store.
 3. Open the invitation email on your device, tap **View in TestFlight** (or
    enter the redeem code the owner sends), and tap **Install**.

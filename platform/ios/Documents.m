@@ -217,16 +217,20 @@ void rmail_cancel_document(long long requestId) {
 // of `path`, or an import.
 static void presentPicker(RmailDocumentDelegate *delegate, NSString *path) {
     if (!requests) requests = [NSMutableDictionary dictionary];
-    // The key window of the foreground active scene. The application's own
-    // key window answers for no scene in particular.
+    // The key window of a foreground scene, which may be inactive while a
+    // system sheet covers the app. The application's own key window answers
+    // for no scene in particular.
     UIWindow *window = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:UIWindowScene.class]) {
-            for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-                if (candidate.isKeyWindow) { window = candidate; break; }
-            }
-        }
-        if (window) break;
+        BOOL foreground = scene.activationState == UISceneActivationStateForegroundActive ||
+                          scene.activationState == UISceneActivationStateForegroundInactive;
+        if (!foreground || ![scene isKindOfClass:UIWindowScene.class]) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        UIWindow *candidate = windowScene.keyWindow ?: windowScene.windows.firstObject;
+        if (!candidate) continue;
+        // An active scene wins over an inactive one seen earlier.
+        if (!window || scene.activationState == UISceneActivationStateForegroundActive) window = candidate;
+        if (scene.activationState == UISceneActivationStateForegroundActive) break;
     }
     UIViewController *presenter = window.rootViewController;
     while (presenter.presentedViewController) presenter = presenter.presentedViewController;

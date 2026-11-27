@@ -7,8 +7,7 @@
 //! release build's ad-hoc bundle signature is enough (Telegram measured
 //! authorization and delivery for such bundles on macOS 27). Outside a
 //! bundle the framework aborts the process, so a build run from the command
-//! line shows none. An iOS app always runs from its bundle, whose id a
-//! sideloading store rewrites.
+//! line shows none. An iOS app always runs from its bundle, whose id is fixed.
 //!
 //! The delegate is installed before the app finishes launching, as Apple
 //! requires, so the click that launched the app reaches it. The system asks
