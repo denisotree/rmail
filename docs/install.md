@@ -143,9 +143,9 @@ using the keyring directly once you allow it:
 flatpak override --user --talk-name=org.freedesktop.secrets io.github.denisotree.rmail
 ```
 
-The Flatpak bundle from GitHub can still reach the keyring, so accounts added
-with an earlier bundle move into the sealed file the first time they are used,
-and leave the keyring.
+The Flatpak bundle from GitHub can still reach the keyring, so accounts whose
+secrets are stored in the keyring move into the sealed file the first time
+they are used, and leave the keyring.
 
 ### Desktop portal
 
