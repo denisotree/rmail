@@ -16,7 +16,8 @@
 use i_slint_core::accessibility::{
     AccessibilityAction, AccessibleStringProperty, SupportedAccessibilityAction,
 };
-use i_slint_core::item_rendering::{PlainOrStyledText, RenderString, RenderText};
+use i_slint_core::graphics::FontRequest;
+use i_slint_core::item_rendering::{HasFont, PlainOrStyledText, RenderString, RenderText};
 use i_slint_core::item_tree::{ItemRc, ParentItemTraversalMode};
 use i_slint_core::items::{
     AccessibleRole, BasicBorderRectangle, BorderRectangle, Clip, ComplexText, Flickable, Opacity,
@@ -26,6 +27,8 @@ use i_slint_core::items::{
 use i_slint_core::layout::Orientation;
 use i_slint_core::lengths::{LogicalLength, LogicalPoint, LogicalRect, LogicalSize};
 use i_slint_core::window::WindowInner;
+use parley::fontique::{Blob, Collection, CollectionOptions, FamilyId, GenericFamily};
+use parley::{FontFamily, FontWeight, StyleProperty};
 use rmail::{
     AccountImport, AccountRow, AppIcon, AppTheme, AppWindow, CalendarAgendaRow, CalendarBar,
     CalendarConnectionRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarTimedBlock,
@@ -45,16 +48,18 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 // Slint's fallback, then KDE 10pt, GNOME 11pt and a 12pt desktop font.
 const BASE_FONT_SIZES: [f32; 4] = [12.0, 40.0 / 3.0, 44.0 / 3.0, 16.0];
 const WINDOWS: [(&str, u32, u32); 2] = [("desktop", 1320, 800), ("phone", 390, 844)];
 // Catalogs checked at the fallback and the largest size; their longer strings
-// mostly test widths. The bundled font has no Cyrillic, so Russian uses the
-// test font registered by `use_cyrillic_test_font`. Chinese text falls back to
-// system fonts, which differ between machines, so it is not checked.
-const TRANSLATIONS: [&str; 5] = ["de", "es", "fr", "ru", "tr"];
+// mostly test widths. The bundled font has no Cyrillic, so Russian runs last,
+// with `CyrillicTestFont` standing in for the system UI font. Chinese text
+// falls back to system fonts, which differ between machines, so it is not
+// checked.
+const TRANSLATIONS: [&str; 5] = ["de", "es", "fr", "tr", "ru"];
 // DejaVu Sans is among the widest common Cyrillic faces (wider than Noto Sans,
 // Cantarell, Roboto, Arial and the macOS and Windows UI fonts), so a Russian
 // text that fits it fits what users see. Subset to Cyrillic and punctuation;
@@ -85,25 +90,139 @@ impl Platform for Headless {
     }
 }
 
-// Makes Cyrillic text come from the test font on every machine, instead of
-// from whichever system font fontconfig or CoreText would pick.
-fn use_cyrillic_test_font() {
-    use parley::fontique::{Blob, FallbackKey, Language, Script};
-    use std::sync::Arc;
-    let mut collection = slint::fontique_012::shared_collection();
-    let families: Vec<_> = CYRILLIC_FONTS
-        .into_iter()
-        .flat_map(|data| collection.register_fonts(Blob::new(Arc::new(data)), None))
-        .map(|(family, _)| family)
-        .collect();
-    assert!(!families.is_empty(), "the Cyrillic test font registers");
-    let cyrillic = Script::from_bytes(*b"Cyrl");
-    collection.set_fallbacks(FallbackKey::new(cyrillic, None), families.iter().copied());
-    let russian = Language::parse("ru").unwrap();
-    collection.set_fallbacks(
-        FallbackKey::new(cyrillic, Some(&russian)),
-        families.iter().copied(),
-    );
+// Slint's font list is the bundled UI font, then `system-ui`, then
+// `sans-serif`; the bundled font has no Cyrillic, so a Russian glyph comes from
+// the first generic family that has it, which is the host's own font (Helvetica
+// on macOS, whatever fontconfig picks on Linux). A script fallback is reached
+// only after those, so it cannot pin the font. `select` points the generic
+// families at DejaVu Sans instead, the way Slint's `SLINT_FONT_PATH` does, and
+// `probe` measures real Cyrillic words to prove the layout uses it.
+struct CyrillicTestFont {
+    families: Vec<FamilyId>,
+    host: Vec<(GenericFamily, Vec<FamilyId>)>,
+    measuring: (parley::FontContext, parley::LayoutContext<()>),
+    probed: usize,
+}
+
+const GENERIC_UI_FAMILIES: [GenericFamily; 3] = [
+    GenericFamily::SystemUi,
+    GenericFamily::SansSerif,
+    GenericFamily::UiSansSerif,
+];
+
+impl CyrillicTestFont {
+    // Needs the platform set: the shared collection starts the backend.
+    fn register() -> Self {
+        let mut collection = slint::fontique_012::shared_collection();
+        let host = GENERIC_UI_FAMILIES
+            .map(|generic| (generic, collection.generic_families(generic).collect()))
+            .to_vec();
+        let families: Vec<_> = CYRILLIC_FONTS
+            .into_iter()
+            .flat_map(|data| collection.register_fonts(Blob::new(Arc::new(data)), None))
+            .map(|(family, _)| family)
+            .collect();
+        assert!(!families.is_empty(), "the Cyrillic test font registers");
+        // A collection of its own, to measure what DejaVu alone gives.
+        let mut measuring = parley::FontContext {
+            collection: Collection::new(CollectionOptions {
+                shared: false,
+                system_fonts: false,
+            }),
+            source_cache: Default::default(),
+        };
+        for data in CYRILLIC_FONTS {
+            measuring
+                .collection
+                .register_fonts(Blob::new(Arc::new(data)), None);
+        }
+        Self {
+            families,
+            host,
+            measuring: (measuring, parley::LayoutContext::new()),
+            probed: 0,
+        }
+    }
+
+    // The test font for the Russian run, the host's own fonts for the others.
+    fn select(&self, test_font: bool) {
+        let mut collection = slint::fontique_012::shared_collection();
+        for (generic, host) in &self.host {
+            let families = if test_font { &self.families } else { host };
+            collection.set_generic_families(*generic, families.iter().copied());
+        }
+    }
+
+    fn dejavu_width(&mut self, text: &str, size: f32, weight: f32) -> f32 {
+        let (font_context, layout_context) = &mut self.measuring;
+        let mut builder = layout_context.ranged_builder(font_context, text, 1.0, false);
+        builder.push_default(StyleProperty::FontFamily(FontFamily::Source(
+            "DejaVu Sans".into(),
+        )));
+        builder.push_default(StyleProperty::FontSize(size));
+        builder.push_default(StyleProperty::FontWeight(FontWeight::new(weight)));
+        let mut layout = builder.build(text);
+        layout.break_all_lines(None);
+        layout.full_width()
+    }
+
+    // Every Cyrillic word on screen must measure what DejaVu Sans gives, not
+    // what the host's font gives (Helvetica is about a fifth narrower).
+    fn probe(&mut self, app: &AppWindow) {
+        let adapter = WindowInner::from_pub(app.window()).window_adapter();
+        let window = window_area(app);
+        let mut words = Vec::new();
+        for root in roots(app) {
+            root.visit_descendants(|item| {
+                fn read<T: RenderText>(
+                    text: std::pin::Pin<&T>,
+                    item: &ItemRc,
+                ) -> (String, FontRequest) {
+                    (
+                        plain(RenderString::text(text)),
+                        HasFont::font_request(text, item),
+                    )
+                }
+                let request = if let Some(text) = item.downcast::<SimpleText>() {
+                    Some(read(text.as_pin_ref(), item))
+                } else {
+                    item.downcast::<ComplexText>()
+                        .map(|text| read(text.as_pin_ref(), item))
+                };
+                if let Some((text, request)) = request
+                    && text.chars().count() >= 4
+                    && text.chars().all(|c| ('\u{410}'..='\u{44f}').contains(&c))
+                    && paint_area(item, window).is_some()
+                    && let Some(size) = request.pixel_size
+                {
+                    let width = item
+                        .borrow()
+                        .as_ref()
+                        .layout_info(Orientation::Horizontal, -1.0, &adapter, item)
+                        .preferred;
+                    let spacing = request.letter_spacing.map_or(0.0, |spacing| spacing.get());
+                    words.push((
+                        text,
+                        size.get(),
+                        request.weight.unwrap_or(400),
+                        spacing,
+                        width,
+                    ));
+                }
+                ControlFlow::<()>::Continue(())
+            });
+        }
+        for (text, size, weight, spacing, measured) in words {
+            let expected = self.dejavu_width(&text, size, weight as f32)
+                + spacing * text.chars().count() as f32;
+            assert!(
+                (measured - expected).abs() <= expected * 0.03 + 1.5,
+                "\"{text}\" at {size}px, weight {weight} measures {measured}px, but DejaVu Sans \
+                 gives {expected}px: Russian text is not using the test font"
+            );
+            self.probed += 1;
+        }
+    }
 }
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
@@ -1707,7 +1826,7 @@ struct Occurrence {
 fn text_fits_at_desktop_font_sizes() {
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
-    use_cyrillic_test_font();
+    let mut cyrillic = CyrillicTestFont::register();
     let app = AppWindow::new().unwrap();
     apply_fixture(&app);
     app.show().unwrap();
@@ -1729,6 +1848,7 @@ fn text_fits_at_desktop_font_sizes() {
     );
     for (language, base) in runs {
         slint::select_bundled_translation(language).unwrap();
+        cyrillic.select(language == "ru");
         CATALOG.set(load_catalog(language));
         context.set_platform_default_font_size(Some(LogicalLength::new(base)));
         for (window_name, width, height) in WINDOWS {
@@ -1751,6 +1871,9 @@ fn text_fits_at_desktop_font_sizes() {
                         state.name.replace(' ', "-")
                     );
                     frame.save(snapshots.as_ref().unwrap().join(name)).unwrap();
+                }
+                if language == "ru" {
+                    cyrillic.probe(&app);
                 }
                 let (mut findings, placements, overlapping) = check(&app);
                 // English at the fallback size runs first.
@@ -1851,6 +1974,12 @@ fn text_fits_at_desktop_font_sizes() {
         }
     }
     slint::select_bundled_translation("").unwrap();
+    cyrillic.select(false);
+    assert!(
+        cyrillic.probed >= 20,
+        "only {} Russian words were measured against the test font",
+        cyrillic.probed
+    );
 
     let lines: Vec<String> = report
         .iter()

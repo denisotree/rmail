@@ -58,22 +58,36 @@ DejaVu licence (see `DEJAVU-LICENSE.txt`: DejaVu changes are public domain, the
 Bitstream Vera and Arev parts are permissive). They are not bundled into the
 application. The family name stays "DejaVu Sans" (the licence only forbids
 "Bitstream" and "Vera" in a modified font's name).
-`tests/text_fit.rs` registers them as the Cyrillic fallback so the Russian
-catalog is measured against the same glyphs on every machine; the bundled UI
-font has no Cyrillic. DejaVu Sans is wider than the Cyrillic faces users
-normally get (Noto Sans, Cantarell, Roboto, Arial, system UI fonts), so a
-text that fits it fits there too.
+
+The bundled UI font has no Cyrillic, and Slint's font list is that font, then
+`system-ui`, then `sans-serif`, so without help a Russian glyph comes from the
+host's own font (Helvetica on macOS, fontconfig's choice on Linux). For the
+Russian run, `tests/text_fit.rs` points Slint's `system-ui`, `sans-serif` and
+`ui-sans-serif` generic families at these faces (as Slint's `SLINT_FONT_PATH`
+does), so every machine measures the same glyphs, and it checks that every
+Cyrillic word on screen measures what DejaVu Sans gives. The other languages
+run with the host's fonts as before. DejaVu Sans is wider than the Cyrillic
+faces users normally get (Helvetica is about a fifth narrower, and Noto Sans,
+Cantarell, Roboto, Arial and the Windows UI fonts are narrower too), so a text
+that fits it fits there as well.
 
 Source: https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2
 (archive SHA-256 `fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7`;
 `DejaVuSans.ttf` `7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954`;
 `DejaVuSans-Bold.ttf` `e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724`).
+Subset SHA-256: `DejaVuSans-Cyrillic.ttf`
+`2dc5af06ac90ef7a1eb5914f5b12c3938c7907fcb29adcd2c8f958ccd9af856f`,
+`DejaVuSans-Bold-Cyrillic.ttf`
+`d1a83a52871200533b50bb9d2c0950bb948d15471a1ce74b60d40cdb2c816ad0`
+(fonttools 4.69.1; other versions may differ in bytes).
 
 ```sh
 for w in "" -Bold; do
   pyftsubset DejaVuSans$w.ttf \
-    --unicodes=U+0020-007E,U+00A0,U+00AB,U+00BB,U+2010-2015,U+2018-201E,U+2026,U+2116,U+0400-04FF \
+    --unicodes=U+0020,U+00A0,U+00AB,U+00BB,U+2010-2015,U+2018-201E,U+2026,U+2116,U+0400-04FF \
     --layout-features='kern,liga' --no-hinting --desubroutinize \
     --output-file=DejaVuSans$w-Cyrillic.ttf
 done
 ```
+
+The subset has no Basic Latin: the UI font supplies every Latin glyph first.
