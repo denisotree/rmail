@@ -22,11 +22,15 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-# The packaging tests run scripts by a relative path from `cwd=root`, so the
-# scripts' `cd ... && pwd` reports the kernel's resolved working directory.
-# Resolve the temporary root too (macOS's /var links to /private/var), or the
-# expected and the logged paths spell the same files differently.
-tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
+# Temporary files stay in the checkout's ignored .tmp, for these tests and
+# for the scripts they run. The packaging tests run scripts by a relative
+# path from `cwd=root`, so the scripts' `cd ... && pwd` reports the kernel's
+# resolved working directory. Resolve the temporary root too (.tmp may be a
+# link), or the expected and the logged paths spell the same files
+# differently.
+TEMPORARY = SCRIPTS.parent / ".tmp/test-release"
+TEMPORARY.mkdir(parents=True, exist_ok=True)
+tempfile.tempdir = os.environ["TMPDIR"] = os.path.realpath(TEMPORARY)
 
 
 def load_script(name):
