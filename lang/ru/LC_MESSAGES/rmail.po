@@ -5907,7 +5907,7 @@ msgstr "Профили"
 
 #: ui/components/profile-controls.slint:410
 msgid "No profile"
-msgstr "Не выбран"
+msgstr "Без профиля"
 
 #: ui/components/profile-controls.slint:411
 msgid "Own color"
