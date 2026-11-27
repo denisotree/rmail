@@ -80,10 +80,26 @@ def dict_search(pattern, text, what, flags=re.M):
 
 
 def scratch(prefix):
-    """Temporary directories live under the project, never in the system temp folder."""
+    """Temporary directories live under the project, never in the system temp
+    folder, and go when the tests finish."""
     base = ROOT / ".tmp"
     base.mkdir(exist_ok=True)
-    return Path(tempfile.mkdtemp(prefix=prefix, dir=base))
+    path = Path(tempfile.mkdtemp(prefix=prefix, dir=base))
+    unittest.addModuleCleanup(shutil.rmtree, path, ignore_errors=True)
+    return path
+
+
+def setUpModule():
+    # The suite leaves nothing behind in .tmp. Module cleanups run last in,
+    # first out, so this check runs after every scratch directory is removed.
+    base = ROOT / ".tmp"
+    before = set(base.iterdir()) if base.is_dir() else set()
+
+    def nothing_left():
+        left = sorted(str(p.relative_to(ROOT)) for p in set(base.iterdir()) - before) if base.is_dir() else []
+        assert not left, f"the tests left scratch directories behind: {left}"
+
+    unittest.addModuleCleanup(nothing_left)
 
 
 class RenderTests(unittest.TestCase):
@@ -93,7 +109,6 @@ class RenderTests(unittest.TestCase):
 
     def rendered(self, version=VERSION, sha=SHA):
         out = scratch("render-")
-        self.addCleanup(shutil.rmtree, out)
         subprocess.run(
             [sys.executable, str(SCRIPTS / "render-pkgbuild.py"), "--version", version, "--sha256", sha, "--out", str(out)],
             check=True, capture_output=True, text=True,
@@ -255,7 +270,6 @@ class RenderTests(unittest.TestCase):
 
     def test_sha256sums_file_supplies_the_hash_or_names_the_missing_asset(self):
         out = scratch("sums-")
-        self.addCleanup(shutil.rmtree, out)
         sums = out / "SHA256SUMS"
         sums.write_text(f"{'cd' * 32}  rmail-{VERSION}-linux-arm64.tar.gz\n{SHA}  {ASSET}\n")
         subprocess.run(
@@ -290,7 +304,6 @@ def fake_project(version="0.1.0-alpha.7", metainfo_version="0.1.0-alpha.7"):
 class PublishTests(unittest.TestCase):
     def publish(self, version=VERSION, cargo=VERSION, metainfo=VERSION, sums=None, dirty=False, cloned=False, gh_fail=False):
         root = fake_project(cargo, metainfo)
-        self.addCleanup(shutil.rmtree, root)
         stubs = root / "stubs"
         stubs.mkdir()
         log = root / "calls.log"
@@ -403,7 +416,6 @@ class PublishTests(unittest.TestCase):
 class ReleaseCheckTests(unittest.TestCase):
     def check(self, cargo, metainfo, version=VERSION):
         root = fake_project(cargo, metainfo)
-        self.addCleanup(shutil.rmtree, root)
         return subprocess.run(
             [sys.executable, str(root / "scripts/render-pkgbuild.py"), "--check-release", version],
             capture_output=True, text=True,
