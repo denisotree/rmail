@@ -174,6 +174,7 @@ class PackagingTests(unittest.TestCase):
             root = pathlib.Path(directory)
             for name in (
                 "scripts/package-macos.sh",
+                "scripts/android-version-code.py",
                 "platform/macos/Info.plist.in",
                 "platform/macos/io.github.denisotree.rmail.login.plist",
                 "platform/macos/rmail.entitlements",

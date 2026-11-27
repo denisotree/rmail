@@ -1010,7 +1010,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         """A copy of the packaging script and stand-ins for the macOS tools."""
         root = Path(directory)
         for name in (
-            "scripts/package-macos.sh", "platform/macos/Info.plist.in",
+            "scripts/package-macos.sh", "scripts/android-version-code.py", "platform/macos/Info.plist.in",
             "platform/macos/io.github.denisotree.rmail.login.plist", "platform/macos/rmail.entitlements",
             "LICENSE", "THIRD_PARTY_NOTICES.md",
             "resources/fonts/google-sans-flex/OFL.txt", "resources/fonts/google-sans-flex/README.md",
@@ -1137,6 +1137,13 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # Dynamic linker variables, JIT and unsigned memory stay off.
             with open(entitlements, "rb") as stream:
                 self.assertEqual(plistlib.load(stream), {"com.apple.security.cs.disable-library-validation": True})
+            # The short version takes only numbers; the build number follows the
+            # Android sequence, so every prerelease is newer than the last.
+            with open(root / "out/rmail.app/Contents/Info.plist", "rb") as stream:
+                info = plistlib.load(stream)
+            self.assertEqual(info["CFBundleShortVersionString"], "0.1.0")
+            self.assertEqual(info["CFBundleVersion"], str(android_version_code("0.1.0-beta.1")))
+            self.assertNotEqual(android_version_code("0.1.0-beta.1"), android_version_code("0.1.0-beta.2"))
 
             calls.unlink()
             result = subprocess.run(

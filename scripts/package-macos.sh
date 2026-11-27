@@ -126,9 +126,14 @@ cp "$project_dir/resources/fonts/noto-emoji/README.md" \
   "$app_dir/Contents/Resources/Licenses/Noto Emoji/README.md"
 
 version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' "$project_dir/Cargo.toml" | head -1)"
+# CFBundleShortVersionString takes only numbers, so prereleases share it.
+# CFBundleVersion follows the Android version sequence (alpha < beta < rc <
+# release), as on iOS, so every build is newer than the last.
 native_version="${version%%-*}"
+build_version="$(python3 "$project_dir/scripts/android-version-code.py" "$version")"
 sed \
   -e "s/@VERSION@/$native_version/g" \
+  -e "s/@BUILD_VERSION@/$build_version/g" \
   "$project_dir/platform/macos/Info.plist.in" > "$app_dir/Contents/Info.plist"
 
 # Sign nested code before the containing app. Without a Developer ID identity
