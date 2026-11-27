@@ -38,6 +38,9 @@ fn main() {
         // Apple's DNS-SD, or the C library's res_query.
         android_resolver: { target_os = "android" },
         apple_resolver: { target_vendor = "apple" },
+        // The system certificate store is a file (SSL_CERT_FILE), not the
+        // Keychain or the Android trust store.
+        cert_file_store: { all(desktop, unix, not(target_os = "macos")) },
         res_query: { all(unix, not(any(android_resolver, apple_resolver))) },
     }
 

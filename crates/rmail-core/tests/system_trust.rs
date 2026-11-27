@@ -5,7 +5,7 @@
 //! On Linux and the BSDs the system store honours SSL_CERT_FILE. The verifier
 //! reads the store once per process, so each case runs in a child process
 //! with its own store.
-#![cfg(all(desktop, unix, not(target_vendor = "apple")))]
+#![cfg(cert_file_store)]
 
 use rmail_core::net;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};

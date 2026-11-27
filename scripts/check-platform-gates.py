@@ -34,7 +34,7 @@ VENDOR = re.compile(r'target_vendor\s*=')
 RULES = [
     (MOBILE_OS, None, "use the `mobile`/`desktop` aliases or move this into src/platform"),
     (LINUX, ["src", "tests", "examples"], "use the `linux_desktop` or `glibc` alias"),
-    (VENDOR, ["src", "tests", "examples"], "use a capability alias such as `apple_keys` or `core_text`"),
+    (VENDOR, ["src", "tests", "examples", "crates/rmail-core"], "use a capability alias such as `apple_keys`, `core_text` or `apple_resolver`"),
 ]
 
 
