@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +74,7 @@ time.sleep(10)
             with self.assertRaisesRegex(ValueError, 'source_commit'):
                 benchmark.load_artifact_manifest(path, 'a' * 64)
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'the benchmark reads Linux /proc and the test launches /bin/true')
     def test_invalid_sample_intervals_fail_before_launch(self):
         for value in ['0', '-1', 'nan', 'inf', '100', '0.000001']:
             result = subprocess.run(['python3', str(Path(benchmark.__file__)), '--binary', '/bin/true', '--output', '/dev/null', '--sample-interval', value], capture_output=True, text=True)
