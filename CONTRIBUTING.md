@@ -81,6 +81,8 @@ Run the checks relevant to your change:
 
 ```bash
 cargo fmt --all -- --check
+# cargo fmt does not reach src/ modules: src/lib.rs includes main.rs
+find src platform/android/src -name '*.rs' -print0 | xargs -0 rustfmt --edition 2024 --check --config skip_children=true
 python3 scripts/check-platform-gates.py
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
