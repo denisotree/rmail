@@ -799,10 +799,13 @@ fn culled_text_tiles_match_a_full_surface() {
             if name == "cached-lines" {
                 assert!(email.paint_cache.line_count() >= 16);
             }
+            // Paint the reference through the scene the CPU tiles use, which
+            // leans synthetic italics forward; fonts without an italic face,
+            // such as macOS's CJK fallbacks, need them.
             let full = render_to_buffer::<VelloCpuImageRenderer, _>(
                 |scene| {
                     paint_scene(
-                        scene,
+                        &mut super::cpu_scene::CpuScene(scene),
                         &mut email.document,
                         scale as f64,
                         tiled.width,
