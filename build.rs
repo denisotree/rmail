@@ -13,6 +13,7 @@ fn main() {
         // `user_notifications`, `apple_keys` and `core_text` are exactly the
         // `cfg(any(target_os = "macos", target_os = "ios"))` table in
         // Cargo.toml; scripts/check-platform-gates.py keeps them in step.
+        //
         // New-mail notifications through Apple's User Notifications.
         user_notifications: { any(target_os = "macos", target_os = "ios") },
         // The system suspends the app in the background and wakes it to
