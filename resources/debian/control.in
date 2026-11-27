@@ -1,4 +1,4 @@
-Package: rmail
+Package: rmail-client
 Version: @VERSION@
 Section: mail
 Priority: optional

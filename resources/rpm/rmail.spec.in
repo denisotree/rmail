@@ -1,6 +1,6 @@
 %global debug_package %{nil}
 
-Name:           rmail
+Name:           rmail-client
 Version:        @RPM_VERSION@
 Release:        @RPM_RELEASE@%{?dist}
 Summary:        Native, offline-first email client
@@ -41,6 +41,10 @@ Recommends:     gnome-keyring
 Recommends:     (gnupg2 or gpg2)
 Recommends:     pinentry
 Recommends:     xdg-desktop-portal
+# The package is rmail-client because openSUSE already ships a package named
+# rmail (sendmail's UUCP handler). It and Fedora's sendmail both install
+# /usr/bin/rmail, the path of this package's command.
+Conflicts:      %{_bindir}/rmail
 
 %description
 rmail is a native Rust and Slint mail client with offline-first

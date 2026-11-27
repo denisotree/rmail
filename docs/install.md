@@ -53,10 +53,16 @@ The commands below install the x64 files, and the arm64 files install the same
 way. The file names carry the release's version; the `.deb` file name writes a
 prerelease's `-` as `.`.
 
+The Debian and RPM packages are called `rmail-client`, because Debian, Ubuntu
+and openSUSE already have a package called `rmail` (sendmail's UUCP mail
+handler). The command they install is still `rmail`. On Fedora and openSUSE the
+RPM can't be installed next to sendmail's `rmail`, which uses the same
+`/usr/bin/rmail`.
+
 ```bash
-sudo dnf install ./rmail-<version>-linux-x64.rpm
-sudo zypper --no-gpg-checks install ./rmail-<version>-linux-x64.rpm
-sudo apt install ./rmail_<version>_amd64.deb
+sudo dnf install ./rmail-client-<version>-linux-x64.rpm
+sudo zypper --no-gpg-checks install ./rmail-client-<version>-linux-x64.rpm
+sudo apt install ./rmail-client_<version>_amd64.deb
 flatpak install --user ./rmail-<version>-linux-x64.flatpak
 flatpak run io.github.denisotree.rmail
 chmod +x rmail-<version>-linux-x64.AppImage && ./rmail-<version>-linux-x64.AppImage

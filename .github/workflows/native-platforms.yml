@@ -213,6 +213,17 @@ jobs:
           RMAIL_SKIP_BUILD: "1"
         run: ./scripts/build-deb.sh
 
+      # Ubuntu's archive already has an `rmail` (sendmail's UUCP handler) that
+      # would replace a same-named package on upgrade, so the deb is
+      # rmail-client. Fail if the archive ever gains that name too.
+      - name: Check the Debian package name is free in the archive
+        run: |
+          if [[ -n "$(apt-cache madison rmail-client)" ]]; then
+            apt-cache policy rmail-client
+            echo "::error::The archive already has a package named rmail-client." >&2
+            exit 1
+          fi
+
       # The tarball is what the AUR package unpacks, and a download for any
       # distribution (scripts/build-linux-tarball.sh).
       - name: Build tarball

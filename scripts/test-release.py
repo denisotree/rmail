@@ -619,9 +619,9 @@ class ReleaseTests(unittest.TestCase):
                         env=environment, capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    package = root / f"target/deb/rmail_0.1.0~alpha.1_{debian}.deb"
+                    package = root / f"target/deb/rmail-client_0.1.0~alpha.1_{debian}.deb"
                     self.assertTrue(package.is_file())
-                    for field, expected in (("Version", "0.1.0~alpha.1"), ("Architecture", debian)):
+                    for field, expected in (("Package", "rmail-client"), ("Version", "0.1.0~alpha.1"), ("Architecture", debian)):
                         value = subprocess.check_output(["dpkg-deb", "--field", str(package), field], text=True)
                         self.assertEqual(value.strip(), expected)
                     extracted = root / f"extracted-{machine}"
@@ -716,7 +716,7 @@ output.write_text(json.dumps({
                     executable = str(root / "target/release/rmail")
                     self.assertEqual(calls, [
                         ["arch", executable],
-                        ["verify", str(root / "target/deb/debian/rmail")],
+                        ["verify", str(root / "target/deb/debian/rmail-client")],
                         ["arch", executable],
                         ["verify", str(root / "target/appimage/rmail.AppDir")],
                         ["verify", str(root / "target/appimage/.rmail.AppImage.new")],
@@ -1736,20 +1736,43 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("trap 'rm -f \"$keystore\"' EXIT", restore_script)
         self.assertIn("denisotree/rmail", (root / "scripts/configure-android-signing.py").read_text())
 
+    def test_linux_packages_are_named_rmail_client(self):
+        # Debian, Ubuntu and openSUSE already ship a package called rmail
+        # (sendmail's UUCP handler, at version 8.x), so the deb and rpm are
+        # rmail-client. The command stays rmail.
+        root = SCRIPTS.parent
+        for name in ("resources/debian/control.in", "resources/debian/source-control.in"):
+            control = (root / name).read_text()
+            self.assertRegex(control, r"(?m)^Package: rmail-client$")
+            # Debian's rmail installs /usr/sbin/rmail and /usr/share/doc/rmail,
+            # neither of which this package uses, so it declares no conflict.
+            self.assertNotIn("Conflicts:", control)
+        spec = (root / "resources/rpm/rmail.spec.in").read_text()
+        self.assertRegex(spec, r"(?m)^Name: +rmail-client$")
+        self.assertIn("%{_bindir}/rmail\n", spec)
+        # Fedora's sendmail and openSUSE's rmail both install /usr/bin/rmail.
+        self.assertRegex(spec, r"(?m)^Conflicts: +%\{_bindir\}/rmail$")
+        deb = (root / "scripts/build-deb.sh").read_text()
+        self.assertNotRegex(deb, r"doc/rmail/|debian/rmail\b(?!-client)")
+        self.assertIn('output_path="$build_dir/rmail-client_${version}_${deb_architecture}.deb"', deb)
+        rpm_test = (root / "scripts/test-rpm.sh").read_text()
+        self.assertNotRegex(rpm_test, r"rpm -q rmail\b(?!-client)|rpm -V rmail\b(?!-client)|remove_packages rmail\b(?!-client)")
+        self.assertIn("rpm -V rmail-client", rpm_test)
+
     def test_install_guide_matches_the_release_downloads(self):
         root = SCRIPTS.parent
         text = " ".join((root / "docs/install.md").read_text().split())
         linux = text[text.index("## Linux"):text.index("## Verifying a download")]
         # Every Linux download the release ships, by its real name.
         for download in (
-            "rmail-<version>-linux-x64.AppImage", "rmail_<version>_amd64.deb", "rmail-<version>-linux-x64.rpm",
+            "rmail-<version>-linux-x64.AppImage", "rmail-client_<version>_amd64.deb", "rmail-client-<version>-linux-x64.rpm",
             "rmail-<version>-linux-x64.flatpak", "rmail-<version>-linux-x64.tar.gz",
         ):
             self.assertIn(download, linux)
         self.assertIn("rmail-bin", text)
         # The RPM is unsigned: zypper needs --no-gpg-checks, dnf does not, and the
         # checksums come first.
-        self.assertIn("sudo zypper --no-gpg-checks install ./rmail-<version>-linux-x64.rpm", linux)
+        self.assertIn("sudo zypper --no-gpg-checks install ./rmail-client-<version>-linux-x64.rpm", linux)
         self.assertNotIn("sudo zypper install ./", linux)
         self.assertIn("`SHA256SUMS` and the attestations vouch for the file", linux)
         self.assertIn("Check the download against `SHA256SUMS` first", linux)
@@ -1765,9 +1788,9 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # Workflow artifacts unpack into folders named after the artifact.
             names = (
                 "rmail-linux-x64/appimage/rmail.AppImage",
-                "rmail-linux-x64/deb/rmail_0.1.0~beta.1_amd64.deb",
+                "rmail-linux-x64/deb/rmail-client_0.1.0~beta.1_amd64.deb",
                 "rmail-linux-arm64/appimage/rmail.AppImage",
-                "rmail-linux-arm64/deb/rmail_0.1.0~beta.1_arm64.deb",
+                "rmail-linux-arm64/deb/rmail-client_0.1.0~beta.1_arm64.deb",
                 "rmail-linux-x64/tarball/rmail-0.1.0-beta.1-linux-x64.tar.gz",
                 "rmail-linux-arm64/tarball/rmail-0.1.0-beta.1-linux-arm64.tar.gz",
                 "rmail-rpm-x64/rmail.rpm",
@@ -1798,13 +1821,13 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 ("rmail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
                 ("rmail-0.1.0-beta.1-linux-x64.tar.gz", names[4]),
                 ("rmail-0.1.0-beta.1-linux-arm64.tar.gz", names[5]),
-                ("rmail-0.1.0-beta.1-linux-x64.rpm", names[6]),
-                ("rmail-0.1.0-beta.1-linux-arm64.rpm", names[7]),
+                ("rmail-client-0.1.0-beta.1-linux-x64.rpm", names[6]),
+                ("rmail-client-0.1.0-beta.1-linux-arm64.rpm", names[7]),
                 ("rmail-0.1.0-beta.1-linux-x64.flatpak", names[8]),
                 ("rmail-0.1.0-beta.1-linux-arm64.flatpak", names[9]),
                 # GitHub must not rewrite a download name after we checksum it.
-                ("rmail_0.1.0.beta.1_amd64.deb", names[1]),
-                ("rmail_0.1.0.beta.1_arm64.deb", names[3]),
+                ("rmail-client_0.1.0.beta.1_amd64.deb", names[1]),
+                ("rmail-client_0.1.0.beta.1_arm64.deb", names[3]),
             ):
                 self.assertEqual((dist / download).read_bytes(), name.encode())
             for path in dist.iterdir():
@@ -1847,15 +1870,15 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # Stable releases also require exactly one signed Android APK.
             for artifact, arch in (("rmail-linux-x64", "amd64"), ("rmail-linux-arm64", "arm64")):
                 folder = source / artifact / "deb"
-                (folder / f"rmail_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail_0.1.0_{arch}.deb")
+                (folder / f"rmail-client_0.1.0~beta.1_{arch}.deb").rename(folder / f"rmail-client_0.1.0_{arch}.deb")
                 short = "x64" if arch == "amd64" else "arm64"
                 tarballs = source / artifact / "tarball"
                 (tarballs / f"rmail-0.1.0-beta.1-linux-{short}.tar.gz").rename(tarballs / f"rmail-0.1.0-linux-{short}.tar.gz")
             stable_dist = root / "stable"
             prepare(source, stable_dist, "0.1.0")
             self.assertEqual(len(list(stable_dist.iterdir())), 16)
-            self.assertTrue((stable_dist / "rmail_0.1.0_amd64.deb").is_file())
-            self.assertTrue((stable_dist / "rmail_0.1.0_arm64.deb").is_file())
+            self.assertTrue((stable_dist / "rmail-client_0.1.0_amd64.deb").is_file())
+            self.assertTrue((stable_dist / "rmail-client_0.1.0_arm64.deb").is_file())
             self.assertTrue((stable_dist / "rmail-0.1.0-android-arm64.apk").is_file())
             missing.unlink()
             with self.assertRaises(ValueError):
@@ -1879,14 +1902,14 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     def test_release_notes_describe_rmail(self):
         for version in ("0.1.0-beta.1", "0.1.0"):
             notes = release_assets.release_notes(version)
-            for word in ("notarized", "TestFlight", "AUR", "rmail", "tar.gz", f"rmail-{version}-linux-x64.rpm"):
+            for word in ("notarized", "TestFlight", "AUR", "rmail", "tar.gz", f"rmail-client-{version}-linux-x64.rpm"):
                 self.assertIn(word, notes)
             # Releases ship no Flathub package, Windows build, AltStore source or
             # RPM repository, and say nothing of the inherited alpha identities.
             self.assertNotRegex(notes, r"(?i)flathub|windows|altstore|alpha 6|alpha 7|github\.io|rpm repository")
             # The RPM is unsigned: zypper needs to be told, and the checksums come first.
             flat = " ".join(notes.split())
-            self.assertIn(f"`sudo zypper --no-gpg-checks install ./rmail-{version}-linux-x64.rpm`", flat)
+            self.assertIn(f"`sudo zypper --no-gpg-checks install ./rmail-client-{version}-linux-x64.rpm`", flat)
             self.assertIn("SHA256SUMS and the build attestations vouch for the file", flat)
             self.assertIn("Verify it against SHA256SUMS first", flat)
             self.assertNotIn("`sudo zypper install", flat)

@@ -46,8 +46,8 @@ project_dir="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 package="$(realpath "${1:?The RPM file is required}")"
 results="$(realpath "${2:?Results directory is required}")"
 mkdir -p "$results"
-if rpm -q rmail; then
-  printf 'Expected a clean container without rmail installed.\n' >&2
+if rpm -q rmail-client; then
+  printf 'Expected a clean container without rmail-client installed.\n' >&2
   exit 1
 fi
 test -f "$package"
@@ -59,7 +59,7 @@ rpm -qp --requires "$package" | tee "$results/requires.txt"
 # Resolve dependencies before adding any test tools. Build packages and weak
 # dependencies must not hide missing runtime requirements.
 install_rpm_file "$package"
-rpm -V rmail
+rpm -V rmail-client
 test -x /usr/bin/rmail
 test -f /usr/lib64/rmail/libpdfium.so
 rpm -qa | sort > "$results/installed-packages.txt"
@@ -138,8 +138,8 @@ runuser -u rmail-rpm-test -- env -u DISPLAY \
   XDG_RUNTIME_DIR="$runtime_dir" WAYLAND_DISPLAY=wayland-rpm \
   dbus-run-session -- "${startup[@]}" --output "$results/wayland.json"
 
-remove_packages rmail
-if rpm -q rmail; then exit 1; fi
+remove_packages rmail-client
+if rpm -q rmail-client; then exit 1; fi
 test ! -e /usr/bin/rmail
 test ! -e /usr/lib64/rmail
 test ! -e /usr/share/applications/io.github.denisotree.rmail.desktop

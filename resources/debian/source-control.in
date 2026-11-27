@@ -1,4 +1,4 @@
-Source: rmail
+Source: rmail-client
 Section: mail
 Priority: optional
 Maintainer: denisotree <denisotree@users.noreply.github.com>
@@ -6,7 +6,7 @@ Standards-Version: 4.7.2
 Rules-Requires-Root: no
 Homepage: https://github.com/denisotree/rmail
 
-Package: rmail
+Package: rmail-client
 Architecture: any
 Depends: ${shlibs:Depends}, libfontconfig1, libwayland-client0, libx11-6, libx11-xcb1, libxkbcommon0, libxkbcommon-x11-0, hicolor-icon-theme, xdg-utils
 Recommends: xdg-desktop-portal, gnome-keyring

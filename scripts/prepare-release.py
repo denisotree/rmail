@@ -16,13 +16,13 @@ def prepare(source: Path, destination: Path, version: str) -> None:
     packages = (
         # (workflow artifact, package file, download name)
         ("rmail-linux-x64", "rmail.AppImage", f"rmail-{version}-linux-x64.AppImage"),
-        ("rmail-linux-x64", f"rmail_{deb_version}_amd64.deb", f"rmail_{deb_filename_version}_amd64.deb"),
+        ("rmail-linux-x64", f"rmail-client_{deb_version}_amd64.deb", f"rmail-client_{deb_filename_version}_amd64.deb"),
         ("rmail-linux-arm64", "rmail.AppImage", f"rmail-{version}-linux-arm64.AppImage"),
-        ("rmail-linux-arm64", f"rmail_{deb_version}_arm64.deb", f"rmail_{deb_filename_version}_arm64.deb"),
+        ("rmail-linux-arm64", f"rmail-client_{deb_version}_arm64.deb", f"rmail-client_{deb_filename_version}_arm64.deb"),
         ("rmail-linux-x64", f"rmail-{version}-linux-x64.tar.gz", f"rmail-{version}-linux-x64.tar.gz"),
         ("rmail-linux-arm64", f"rmail-{version}-linux-arm64.tar.gz", f"rmail-{version}-linux-arm64.tar.gz"),
-        ("rmail-rpm-x64", "rmail.rpm", f"rmail-{version}-linux-x64.rpm"),
-        ("rmail-rpm-arm64", "rmail.rpm", f"rmail-{version}-linux-arm64.rpm"),
+        ("rmail-rpm-x64", "rmail.rpm", f"rmail-client-{version}-linux-x64.rpm"),
+        ("rmail-rpm-arm64", "rmail.rpm", f"rmail-client-{version}-linux-arm64.rpm"),
         ("rmail-flatpak-x64", "rmail.flatpak", f"rmail-{version}-linux-x64.flatpak"),
         ("rmail-flatpak-arm64", "rmail.flatpak", f"rmail-{version}-linux-arm64.flatpak"),
         ("rmail-macos-arm64", "rmail-macos-arm64.zip", f"rmail-{version}-macos-arm64.zip"),
@@ -69,9 +69,9 @@ def release_notes(version: str) -> str:
         "package is built on Fedora 43 and tested in clean containers on all of "
         "them, including PDF rendering and startup. They are not signed; "
         "SHA256SUMS and the attestations cover them. Install a download with "
-        f"`sudo dnf install ./rmail-{version}-linux-x64.rpm` "
+        f"`sudo dnf install ./rmail-client-{version}-linux-x64.rpm` "
         "(or `-linux-arm64.rpm`), or on openSUSE "
-        f"`sudo zypper --no-gpg-checks install ./rmail-{version}-linux-x64.rpm`: zypper "
+        f"`sudo zypper --no-gpg-checks install ./rmail-client-{version}-linux-x64.rpm`: zypper "
         "stops at the missing signature otherwise, and SHA256SUMS and the build "
         "attestations vouch for the file. Verify it against SHA256SUMS first. "
         "dnf does not check the signature of a local file by default. If a graphical "
