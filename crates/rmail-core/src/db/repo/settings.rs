@@ -208,9 +208,9 @@ mod tests {
         assert_eq!(s.spelling_languages, None);
         assert_eq!(s.workspace_layout, "default");
         assert_eq!(s.calendar_week_start, "monday");
-        // A blob from before palettes existed was the original palette,
-        // Classic; only a fresh or reset install starts on Everforest.
-        assert_eq!(s.theme_preset, "default");
+        // Every rmail install stores a palette, so a blob without one starts
+        // on Everforest like a fresh install.
+        assert_eq!(s.theme_preset, "everforest");
         assert_eq!(s.custom_theme, crate::models::CustomTheme::default());
         assert!(s.notifications_enabled);
         assert_eq!(s.sync_interval_minutes, 5);

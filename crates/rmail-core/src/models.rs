@@ -3186,7 +3186,7 @@ pub struct Settings {
     pub empty_junk_after_days: u32,
     /// Named application palette: "everforest" | "default" (shown as
     /// Classic) | "teal" | "green" | "purple" | "custom".
-    #[serde(default = "legacy_theme_preset")]
+    #[serde(default = "default_theme_preset")]
     pub theme_preset: String,
     #[serde(default)]
     pub custom_theme: CustomTheme,
@@ -3663,12 +3663,6 @@ impl Default for StartupPresentation {
 }
 fn default_theme_preset() -> String {
     "everforest".into()
-}
-
-/// A stored blob with no palette predates palettes, when the app looked like
-/// what is now called Classic. Only a fresh or reset install gets Everforest.
-fn legacy_theme_preset() -> String {
-    "default".into()
 }
 
 /// The palette to use for a stored or requested name: the known ones as they
