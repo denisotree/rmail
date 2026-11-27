@@ -99,8 +99,8 @@ error in your bug report.
 The RPM carries no signature, so `zypper` stops at it unless told to go on, and
 that is what `--no-gpg-checks` does; `dnf` does not check the signature of a
 local file by default, so its command needs no flag. `SHA256SUMS` and the
-attestations vouch for the file instead. Check the download against `SHA256SUMS`
-first, as [Verifying a download](#verifying-a-download) describes.
+attestations vouch for the file instead. Check the download against
+`SHA256SUMS` first, as [Verifying a download](#verifying-a-download) describes.
 
 ### Flatpak
 
