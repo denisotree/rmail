@@ -191,7 +191,7 @@ class PackagingTests(unittest.TestCase):
             (root / "resources/app-icon/rmail.iconset").mkdir(parents=True)
             (root / "Cargo.toml").write_text('[package]\nversion = "0.1.0-alpha.5"\n')
             (root / "target/release").mkdir(parents=True)
-            shutil.copyfile("/bin/true", root / "target/release/rmail")
+            shutil.copyfile(shutil.which("true"), root / "target/release/rmail")
             (root / "target/release/rmail").chmod(0o755)
 
             (root / "scripts/stage-pdfium.py").write_text(
