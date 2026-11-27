@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rmail 0.1.0\n"
 "POT-Creation-Date: 2026-10-16 12:17+0000\n"
-"PO-Revision-Date: 2026-11-05 02:31+0000\n"
+"PO-Revision-Date: 2026-11-27 04:30+0000\n"
 "Last-Translator: rmail <https://github.com/denisotree/rmail>\n"
 "Language-Team: rmail <https://github.com/denisotree/rmail>\n"
 "Language: es\n"
@@ -293,7 +293,7 @@ msgstr "Hay una clave guardada."
 
 #: ui/ai.slint:190 ui/translation.slint:360
 msgid "Remove key"
-msgstr "Quitar la clave"
+msgstr "Eliminar la clave"
 
 #: ui/ai.slint:195 ui/translation.slint:365
 msgid "API key, if the server asks for one"
@@ -1278,7 +1278,7 @@ msgstr "Preferencia de reducir el movimiento guardada."
 
 #: ui/app.slint:427
 msgid "Reduce motion updated for this session."
-msgstr "Reducir el movimiento actualizado para esta sesión."
+msgstr "Reducción de movimiento actualizada para esta sesión."
 
 #: ui/app.slint:428
 msgid "Could not save the reduce motion preference: {}"
@@ -1561,8 +1561,8 @@ msgid ""
 "Files from links are never attached for you. Attach them yourself if you "
 "trust them: {}"
 msgstr ""
-"Los archivos de enlaces nunca se adjuntan por ti. Adjúntalos tú mismo si "
-"confías en ellos: {}"
+"Los archivos de enlaces nunca se adjuntan por ti. Adjúntalos tú si confías "
+"en ellos: {}"
 
 #: ui/app.slint:501
 msgid "Copied HTML source"
@@ -2096,7 +2096,7 @@ msgstr "No se pudo responder: {}"
 
 #: ui/app.slint:651
 msgid "Could not remove the event: {}"
-msgstr "No se pudo quitar el evento: {}"
+msgstr "No se pudo eliminar el evento: {}"
 
 #: ui/app.slint:652
 msgid "Could not add the event: {}"
@@ -2132,7 +2132,7 @@ msgstr "No se pudo guardar el ajuste de traducción: {}"
 
 #: ui/app.slint:660
 msgid "Could not remove the key: {}"
-msgstr "No se pudo quitar la clave: {}"
+msgstr "No se pudo eliminar la clave: {}"
 
 #: ui/app.slint:661
 msgid "Could not save the prompts: {}"
@@ -3163,9 +3163,10 @@ msgid ""
 "CV, résumé, cover "
 "letter, .pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .odt, .ods, .odp, .rtf, .zip"
 msgstr ""
-"adjunto, adjuntos, adjunta, adjuntar, adjuntando, adjuntado, adjuntada, "
-"adjuntados, adjuntas, anexo, anexos, anexa, anexado, incluyo, incluido, "
-"envío, currículum, currículo, carta de presentación"
+"adjunto, adjuntos, adjunta, adjuntas, adjuntar, adjuntando, adjuntado, "
+"adjuntada, adjuntados, adjuntadas, adjuntan, adjuntamos, adjunté, adjuntaré, "
+"te envío, le envío, les envío, os envío, anexo, anexos, anexa, anexas, "
+"anexado, anexada, currículum, currículo, curriculum, carta de presentación"
 
 #: ui/app.slint:915
 msgid "Email template inserted, but its usage could not be saved: {}"
@@ -5033,7 +5034,7 @@ msgstr "El texto seleccionado abrirá esta dirección."
 
 #: ui/components/composer-actions.slint:1435 ui/views/contacts-view.slint:826
 msgid "https://example.com"
-msgstr "https://ejemplo.com"
+msgstr "https://example.com"
 
 #: ui/components/composer-actions.slint:1543
 msgid "Translate the selection"
@@ -5124,7 +5125,7 @@ msgstr "Para"
 
 #: ui/components/composer-fields.slint:373
 msgid "name@example.com · separate with commas"
-msgstr "nombre@ejemplo.com · separa con comas"
+msgstr "nombre@example.com · separa con comas"
 
 #: ui/components/composer-fields.slint:400
 msgid "Carbon copy"
@@ -6794,8 +6795,11 @@ msgstr "El correo futuro de {} irá a Spam."
 #: ui/dialogs/block-sender-dialog.slint:104
 msgid "Their message in your inbox moves there now."
 msgid_plural "Their {n} messages in your inbox move there now."
-msgstr[0] "Su mensaje de tu bandeja de entrada se mueve allí ahora."
-msgstr[1] "Sus {n} mensajes de tu bandeja de entrada se mueven allí ahora."
+msgstr[0] ""
+"El mensaje de esa persona en tu bandeja de entrada se mueve allí ahora."
+msgstr[1] ""
+"Los {n} mensajes de esa persona en tu bandeja de entrada se mueven allí "
+"ahora."
 
 #: ui/dialogs/block-sender-dialog.slint:129
 msgid "Blocking…"
@@ -6977,7 +6981,7 @@ msgstr "Dejarlos como están"
 
 #: ui/dialogs/contact-import-dialog.slint:135
 msgid "Add what's new to them"
-msgstr "Añadirles lo que sea nuevo"
+msgstr "Añadirles los datos nuevos"
 
 #: ui/dialogs/contact-import-dialog.slint:136
 msgid "Import them again as copies"
@@ -7016,20 +7020,20 @@ msgstr "¿Eliminar carpeta?"
 msgid ""
 "Delete “{}” and all nested labels from “{}”? Messages will not be deleted."
 msgstr ""
-"¿Eliminar “{}” y todas las etiquetas anidadas de “{}”? Los mensajes no se "
+"¿Eliminar «{}» y todas las etiquetas anidadas de «{}»? Los mensajes no se "
 "eliminarán."
 
 #: ui/dialogs/folder-dialog.slint:74
 msgid "Delete “{}” from “{}”? Messages will not be deleted."
-msgstr "¿Eliminar “{}” de “{}”? Los mensajes no se eliminarán."
+msgstr "¿Eliminar «{}» de «{}»? Los mensajes no se eliminarán."
 
 #: ui/dialogs/folder-dialog.slint:75
 msgid "Delete “{}” and its contents from the mail server?"
-msgstr "¿Eliminar “{}” y su contenido del servidor de correo?"
+msgstr "¿Eliminar «{}» y su contenido del servidor de correo?"
 
 #: ui/dialogs/folder-dialog.slint:78
 msgid "Rename this label in “{}”."
-msgstr "Renombrar esta etiqueta en “{}”."
+msgstr "Renombrar esta etiqueta en «{}»."
 
 #: ui/dialogs/folder-dialog.slint:79
 msgid "Enter a new name for this folder."
@@ -7045,7 +7049,7 @@ msgstr "Crear en el nivel superior"
 
 #: ui/dialogs/folder-dialog.slint:84
 msgid "Inside “{}”"
-msgstr "Dentro de “{}”"
+msgstr "Dentro de «{}»"
 
 #: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
 msgid "Create label"
@@ -8248,7 +8252,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:835
 msgid "sending undo send delay take back"
-msgstr "envío deshacer retraso retirar recuperar cancelar envío undo send"
+msgstr "envío deshacer retraso retirar recuperar cancelar envío"
 
 #: ui/dialogs/settings-dialog.slint:835
 msgid ""
@@ -8262,25 +8266,21 @@ msgstr ""
 msgid "spelling spell check dictionary misspelled words"
 msgstr ""
 "ortografía corrector ortográfico revisar ortografía diccionario palabras mal "
-"escritas spelling spell check"
+"escritas"
 
 #: ui/dialogs/settings-dialog.slint:837
 msgid "writing default text style font typeface text size"
 msgstr ""
 "escritura redacción estilo de texto predeterminado fuente tipografía tamaño "
-"del texto font text size"
+"del texto"
 
 #: ui/dialogs/settings-dialog.slint:838
 msgid "message list density compact comfortable rows preview lines"
-msgstr ""
-"lista de mensajes densidad compacta cómoda filas vista previa líneas message "
-"list density compact"
+msgstr "lista de mensajes densidad compacta cómoda filas vista previa líneas"
 
 #: ui/dialogs/settings-dialog.slint:839
 msgid "mark read opened delay receipts"
-msgstr ""
-"marcar leído abierto retraso confirmaciones de lectura recibos mark read "
-"receipts"
+msgstr "marcar leído abierto retraso confirmaciones de lectura recibos"
 
 #: ui/dialogs/settings-dialog.slint:841
 msgid ""
@@ -8304,8 +8304,8 @@ msgid ""
 "read star archive trash spam junk conditions actions"
 msgstr ""
 "reglas filtros ordenar correo entrante nuevo automáticamente mover carpeta "
-"etiqueta marcar leído destacar archivar papelera spam correo no deseado junk "
-"condiciones acciones rules filters"
+"etiqueta marcar leído destacar archivar papelera spam correo no deseado "
+"condiciones acciones"
 
 #: ui/dialogs/settings-dialog.slint:847
 msgid ""
@@ -8313,7 +8313,7 @@ msgid ""
 "lm studio always never"
 msgstr ""
 "traducción traducir idiomas extranjero deepl libretranslate ia modelo ollama "
-"lm studio siempre nunca translation translate"
+"lm studio siempre nunca"
 
 #: ui/dialogs/settings-dialog.slint:849
 msgid ""
@@ -8321,7 +8321,7 @@ msgid ""
 "summary summarize replies writing proofread prompts"
 msgstr ""
 "ia inteligencia artificial asistente modelo servidor ollama lm studio openai "
-"resumen resumir respuestas escritura revisar instrucciones prompts ai summary"
+"resumen resumir respuestas escritura revisar ortografía instrucciones"
 
 #: ui/dialogs/settings-dialog.slint:851
 msgid ""
@@ -8329,9 +8329,8 @@ msgid ""
 "dock taskbar background app refresh low power mode battery saver"
 msgstr ""
 "notificaciones avisos alertas sonidos escritorio correo nuevo contador de no "
-"leídos globo icono de la aplicación dock barra de tareas segundo plano "
-"actualización en segundo plano modo de bajo consumo ahorro de batería "
-"notifications badge"
+"leídos insignia icono de la aplicación dock barra de tareas segundo plano "
+"actualización en segundo plano modo de bajo consumo ahorro de batería"
 
 #: ui/dialogs/settings-dialog.slint:853
 msgid ""
@@ -8354,16 +8353,16 @@ msgid ""
 "network proxy socks http connect internet connection firewall tor vpn office "
 "no proxy"
 msgstr ""
-"red proxy socks http connect conexión a internet cortafuegos firewall tor "
-"vpn oficina sin proxy network"
+"red proxy socks http connect conexión a internet cortafuegos tor vpn oficina "
+"sin proxy"
 
 #: ui/dialogs/settings-dialog.slint:859
 msgid ""
 "ai agents assistant local model llm mcp model context protocol automation "
 "connected apps access activity"
 msgstr ""
-"agentes de ia asistente modelo local llm mcp model context protocol "
-"automatización aplicaciones conectadas acceso actividad ai agents"
+"agentes de ia asistente modelo local llm mcp protocolo de contexto de modelo "
+"automatización aplicaciones conectadas acceso actividad"
 
 #: ui/dialogs/settings-dialog.slint:860
 msgid "about version credits contributors license origin github"
@@ -8375,9 +8374,7 @@ msgstr "Retirar el consentimiento…"
 
 #: ui/dialogs/settings-dialog.slint:862
 msgid "updates new version release download check"
-msgstr ""
-"actualizaciones versión nueva lanzamiento descarga comprobar updates new "
-"version release"
+msgstr "actualizaciones versión nueva lanzamiento descarga comprobar"
 
 #: ui/dialogs/settings-dialog.slint:1263 ui/dialogs/settings-dialog.slint:4055
 msgid "SETTINGS"
@@ -9113,7 +9110,7 @@ msgstr "Reemplazarlas"
 
 #: ui/dialogs/settings-dialog.slint:2402
 msgid "Remove them"
-msgstr "Quitarlas"
+msgstr "Eliminarlas"
 
 #: ui/dialogs/settings-dialog.slint:2403
 msgid "Replace the changes"
@@ -9931,7 +9928,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:4159
 msgid "https://calendar.example.com/"
-msgstr "https://calendario.ejemplo.com/"
+msgstr "https://calendario.example.com/"
 
 #: ui/dialogs/settings-dialog.slint:4168
 msgid ""
@@ -10014,7 +10011,7 @@ msgstr "Usa servidores IMAP y SMTP separados para sincronizar y enviar correo."
 
 #: ui/dialogs/settings-dialog.slint:4449 ui/dialogs/settings-dialog.slint:4456
 msgid "name@example.com"
-msgstr "nombre@ejemplo.com"
+msgstr "nombre@example.com"
 
 #: ui/dialogs/settings-dialog.slint:4460 ui/views/onboarding-view.slint:287
 msgid "Password, app password, or API token"
@@ -10054,11 +10051,11 @@ msgstr "Servidor IMAP"
 
 #: ui/dialogs/settings-dialog.slint:4482
 msgid "pop.example.com"
-msgstr "pop.ejemplo.com"
+msgstr "pop.example.com"
 
 #: ui/dialogs/settings-dialog.slint:4482
 msgid "imap.example.com"
-msgstr "imap.ejemplo.com"
+msgstr "imap.example.com"
 
 #: ui/dialogs/settings-dialog.slint:4483 ui/dialogs/settings-dialog.slint:4490
 #: ui/network.slint:163 ui/views/onboarding-view.slint:348
@@ -10071,7 +10068,7 @@ msgstr "Servidor SMTP"
 
 #: ui/dialogs/settings-dialog.slint:4489
 msgid "smtp.example.com"
-msgstr "smtp.ejemplo.com"
+msgstr "smtp.example.com"
 
 #: ui/dialogs/settings-dialog.slint:4493 ui/views/onboarding-view.slint:378
 msgid ""
@@ -10477,7 +10474,7 @@ msgstr ""
 
 #: ui/link-services.slint:108
 msgid "Remove {} ({})"
-msgstr "Quitar {} ({})"
+msgstr "Eliminar {} ({})"
 
 #: ui/link-services.slint:113
 msgid "Turn on"
@@ -10517,7 +10514,7 @@ msgstr "Iniciar sesión en el navegador"
 
 #: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Use an app password"
-msgstr "Usar contraseña"
+msgstr "Usar contraseña de aplicación"
 
 #: ui/link-services.slint:233
 msgid "Links work for"
@@ -10668,7 +10665,7 @@ msgstr "Hay una contraseña guardada."
 
 #: ui/network.slint:186
 msgid "Remove password"
-msgstr "Quitar la contraseña"
+msgstr "Eliminar la contraseña"
 
 #: ui/network.slint:191
 msgid "Password"
