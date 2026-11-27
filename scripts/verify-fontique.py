@@ -4,13 +4,13 @@
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
-import subprocess
 import tarfile
 import tempfile
 import tomllib
 import urllib.request
+
+from verify_common import git_apply
 
 ROOT = Path(__file__).resolve().parent.parent
 PATCHES = ROOT / "patches/fontique"
@@ -48,7 +48,7 @@ def main():
         if provenance["git"]["sha1"] != metadata["revision"]:
             raise RuntimeError("fontique release revision differs from metadata")
         for patch in sorted(PATCHES.glob("*.patch")):
-            subprocess.run(["git", "apply", str(patch)], check=True, cwd=tree, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(tree.parent)})
+            git_apply(patch, tree)
         expected = files(tree / "crates" / CRATE)
         actual = files(ROOT / "crates" / CRATE)
         for name in sorted(expected.keys() | actual.keys()):
