@@ -37,7 +37,10 @@ Use them like any other `cfg`: `#[cfg(desktop)]`, `cfg!(mobile)`.
 
 Cargo cannot evaluate build-script aliases in `[target.'cfg(...)']` tables, so
 the manifests repeat the operating-system lists there with a comment naming the
-alias. Keep the two in step.
+alias. Keep the two in step. `user_notifications`, `apple_keys` and
+`core_text` are defined as exactly the `any(target_os = "macos", target_os =
+"ios")` dependency table, and `scripts/check-platform-gates.py` fails when one
+stops matching a table.
 
 `scripts/check-platform-gates.py` runs in CI and rejects `target_os =
 "android"` or `"ios"` outside the build scripts and

@@ -10,6 +10,9 @@ fn main() {
         desktop: { not(mobile) },
         linux_desktop: { all(desktop, target_os = "linux") },
         glibc: { all(target_os = "linux", target_env = "gnu") },
+        // `user_notifications`, `apple_keys` and `core_text` are exactly the
+        // `cfg(any(target_os = "macos", target_os = "ios"))` table in
+        // Cargo.toml; scripts/check-platform-gates.py keeps them in step.
         // New-mail notifications through Apple's User Notifications.
         user_notifications: { any(target_os = "macos", target_os = "ios") },
         // The system suspends the app in the background and wakes it to
@@ -20,9 +23,9 @@ fn main() {
         background_engine: { target_os = "android" },
         // Apple keyboard conventions: Slint reports Command as control, and
         // Command and Option move the caret by line and word.
-        apple_keys: { target_vendor = "apple" },
+        apple_keys: { any(target_os = "macos", target_os = "ios") },
         // System fonts come from Core Text.
-        core_text: { target_vendor = "apple" },
+        core_text: { any(target_os = "macos", target_os = "ios") },
     }
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {

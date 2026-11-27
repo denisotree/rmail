@@ -51,8 +51,24 @@ def violations(relative, text):
                 yield f"{relative}:{number}: {hint}\n    {line.strip()}"
 
 
+# Aliases that stand for a Cargo.toml `[target.'cfg(...)'.dependencies]` table must
+# be that table's cfg, so the dependency and the code that uses it never disagree.
+TABLE_ALIASES = ("user_notifications", "apple_keys", "core_text")
+
+
+def alias_drift(root):
+    build = (root / "build.rs").read_text(encoding="utf-8")
+    cargo = (root / "Cargo.toml").read_text(encoding="utf-8")
+    for alias in TABLE_ALIASES:
+        match = re.search(rf"^\s*{alias}: \{{ (.+) \}},$", build, re.M)
+        if not match:
+            yield f"build.rs: alias `{alias}` is missing"
+        elif f"[target.'cfg({match[1]})'.dependencies]" not in cargo:
+            yield f"build.rs: `{alias}` is `{match[1]}`, which is not a Cargo.toml target table"
+
+
 def main():
-    found = []
+    found = list(alias_drift(ROOT))
     for entry in SCANNED:
         base = ROOT / entry
         paths = [base] if base.is_file() else sorted(base.rglob("*.rs"))
@@ -60,7 +76,7 @@ def main():
             relative = path.relative_to(ROOT).as_posix()
             found.extend(violations(relative, path.read_text(encoding="utf-8")))
     if found:
-        print("Operating-system names outside the platform layer:", file=sys.stderr)
+        print("Platform gate violations:", file=sys.stderr)
         print("\n".join(found), file=sys.stderr)
         return 1
     return 0
