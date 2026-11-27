@@ -7068,7 +7068,7 @@ msgstr "Внутри «{}»"
 
 #: ui/dialogs/folder-dialog.slint:133 ui/views/mail-reading-pane.slint:2468
 msgid "Create label"
-msgstr "Создать метку"
+msgstr "Создать"
 
 #: ui/dialogs/folder-dialog.slint:134
 msgid "Create folder"
