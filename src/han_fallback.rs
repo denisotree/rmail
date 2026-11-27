@@ -421,12 +421,16 @@ pub(crate) struct ComposeFallback {
 
 impl ComposeFallback {
     pub(crate) fn new(locale: &str) -> Self {
-        use cosmic_text::Fallback;
-        let platform = cosmic_text::PlatformFallback;
         let ui = UI_NAMES
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .clone();
+        Self::with_ui_names(ui, locale)
+    }
+
+    fn with_ui_names(ui: Vec<&'static str>, locale: &str) -> Self {
+        use cosmic_text::Fallback;
+        let platform = cosmic_text::PlatformFallback;
         let han = ui
             .into_iter()
             .chain(
@@ -599,8 +603,12 @@ mod tests {
     fn the_composer_tries_the_ui_families_first_for_han_only() {
         use cosmic_text::Fallback;
         use unicode_script::Script;
-        *UI_NAMES.lock().unwrap() = vec![intern("Heiti SC"), intern("Hiragino Sans")];
-        let fallback = ComposeFallback::new("ja-JP");
+        // Not through UI_NAMES: composers other tests create meanwhile
+        // would take these families for Han text.
+        let fallback = ComposeFallback::with_ui_names(
+            vec![intern("Heiti SC"), intern("Hiragino Sans")],
+            "ja-JP",
+        );
         let platform = cosmic_text::PlatformFallback;
         let han = fallback.script_fallback(Script::Han, "ja-JP");
         assert_eq!(&han[..2], ["Heiti SC", "Hiragino Sans"]);
