@@ -12383,7 +12383,7 @@ msgstr "Серо-синий"
 
 #: ui/views/mail-reading-pane.slint:2512
 msgid "Use across all accounts (local only)"
-msgstr "Использовать во всех учётных записях (только локально)"
+msgstr "Во всех учётных записях (локально)"
 
 #: ui/views/mail-view.slint:468
 msgid "Message list width"
