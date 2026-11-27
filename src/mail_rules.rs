@@ -628,9 +628,7 @@ impl Controller {
             let (op, negate) = ops[usize::try_from(row.op).unwrap_or(0).min(ops.len() - 1)];
             let value = row.value.trim().to_owned();
             let header = row.header.trim().to_owned();
-            if field == RuleField::Header
-                && !rmail_core::rules::is_valid_header_name(&header)
-            {
+            if field == RuleField::Header && !rmail_core::rules::is_valid_header_name(&header) {
                 return Err(UiMessage::detail(
                     "Condition {}: name a header, such as X-Spam-Flag.",
                     number,

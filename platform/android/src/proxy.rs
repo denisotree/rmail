@@ -4,11 +4,11 @@
 //! auto-configuration script shows up there as a proxy Android runs on this
 //! device. Android's proxies are HTTP proxies, for web requests only.
 
-use rmail::platform::SystemProxies;
 use jni::{
     JNIEnv, JavaVM,
     objects::{JObject, JString, JValue},
 };
+use rmail::platform::SystemProxies;
 use url::Url;
 
 struct Reader {

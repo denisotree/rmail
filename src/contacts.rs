@@ -6,9 +6,7 @@ use crate::{
     paged_visible_count,
 };
 use chrono::{Local, TimeZone};
-use rmail_core::models::{
-    ContactRecord, ContactRecordCursor, ContactRecordPage, ContactSync,
-};
+use rmail_core::models::{ContactRecord, ContactRecordCursor, ContactRecordPage, ContactSync};
 use slint::{ComponentHandle, Model, VecModel};
 use std::{
     cell::RefCell,

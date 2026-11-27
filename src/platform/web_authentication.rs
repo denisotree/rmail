@@ -91,8 +91,7 @@ struct WebAuthenticationSession<P: SessionPresenter> {
 fn redirect_uri(provider: Provider) -> Result<String> {
     match provider {
         Provider::Gmail => {
-            let (client_id, _) =
-                rmail_core::oauth::providers::resolve_credentials(provider)?;
+            let (client_id, _) = rmail_core::oauth::providers::resolve_credentials(provider)?;
             rmail_core::oauth::providers::google_reversed_client_id_redirect(&client_id)
         }
         Provider::Generic => Err(CoreError::Auth("provider does not use oauth".into())),
@@ -336,7 +335,8 @@ mod tests {
     #[test]
     fn cancelled_failed_and_forged_sessions_end_the_sign_in() {
         let wrong_state = format!("{REDIRECT}?code=c0de&state=other");
-        let wrong_address = "com.googleusercontent.apps.123-abc:/elsewhere?code=c0de&state=s".to_owned();
+        let wrong_address =
+            "com.googleusercontent.apps.123-abc:/elsewhere?code=c0de&state=s".to_owned();
         for (outcome, error) in [
             (Outcome::Cancelled, "cancelled"),
             (Outcome::Failed("no network".into()), "no network"),

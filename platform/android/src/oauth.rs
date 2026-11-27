@@ -1,13 +1,13 @@
 use async_trait::async_trait;
-use rmail::rmail_core::{
-    error::{CoreError, Result},
-    models::Provider,
-    oauth::redirect::{OAuthRedirectBroker, OAuthRedirectSession, PlatformAuthorization},
-};
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JClass, JObject, JString, JValue},
     sys::{JNI_FALSE, JNI_TRUE, jlong},
+};
+use rmail::rmail_core::{
+    error::{CoreError, Result},
+    models::Provider,
+    oauth::redirect::{OAuthRedirectBroker, OAuthRedirectSession, PlatformAuthorization},
 };
 use std::{
     collections::HashMap,

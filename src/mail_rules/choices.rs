@@ -519,10 +519,7 @@ mod tests {
     fn every_field_lists_comparisons_its_rules_can_save() {
         for field in FIELDS {
             for (op, _) in ops(field) {
-                assert!(
-                    rmail_core::rules::op_fits(field, op),
-                    "{field:?} {op:?}"
-                );
+                assert!(rmail_core::rules::op_fits(field, op), "{field:?} {op:?}");
             }
         }
         // The editor's order is the core's: a rule reopens as it was saved.

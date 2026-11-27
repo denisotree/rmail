@@ -46,7 +46,9 @@ impl StandardMailbox {
     }
 
     pub(crate) fn from_label(label: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|mailbox| mailbox.label() == label)
+        Self::ALL
+            .into_iter()
+            .find(|mailbox| mailbox.label() == label)
     }
 
     /// The window names the mailbox by its role, in its own language.
@@ -144,7 +146,10 @@ pub(crate) enum Scope {
     Snoozed,
     /// Drafts of every account waiting to be sent at a time the user chose.
     Scheduled,
-    Label { kind: LabelKind, id: i64 },
+    Label {
+        kind: LabelKind,
+        id: i64,
+    },
     /// A provider folder outside the standard mailboxes.
     Folder(i64),
     /// One standard mailbox of one account, whether or not the provider
@@ -259,7 +264,11 @@ impl fmt::Display for Scope {
             Self::Account {
                 account_id,
                 mailbox,
-            } => write!(formatter, "{ACCOUNT_PREFIX}{account_id}:{}", mailbox.label()),
+            } => write!(
+                formatter,
+                "{ACCOUNT_PREFIX}{account_id}:{}",
+                mailbox.label()
+            ),
         }
     }
 }

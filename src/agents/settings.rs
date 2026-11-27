@@ -526,7 +526,11 @@ impl Launch {
             let runtime_dir = String::new();
             return Self {
                 command: "flatpak".into(),
-                args: vec!["run".into(), "io.github.denisotree.rmail".into(), "mcp".into()],
+                args: vec![
+                    "run".into(),
+                    "io.github.denisotree.rmail".into(),
+                    "mcp".into(),
+                ],
                 env: vec![("XDG_RUNTIME_DIR".into(), runtime_dir)],
             };
         }
@@ -614,9 +618,7 @@ impl Client {
             Self::VsCode => UiMessage::plain(
                 "Click Add to VS Code to review it there, or add rmail to the mcpServers in ~/.copilot/mcp-config.json.",
             ),
-            Self::Cursor => {
-                UiMessage::plain("Add rmail to the mcpServers in ~/.cursor/mcp.json.")
-            }
+            Self::Cursor => UiMessage::plain("Add rmail to the mcpServers in ~/.cursor/mcp.json."),
             Self::Zed => {
                 UiMessage::plain("Add rmail to the context_servers in Zed's settings.json.")
             }
@@ -779,7 +781,11 @@ mod tests {
     fn flatpak() -> Launch {
         Launch {
             command: "flatpak".into(),
-            args: vec!["run".into(), "io.github.denisotree.rmail".into(), "mcp".into()],
+            args: vec![
+                "run".into(),
+                "io.github.denisotree.rmail".into(),
+                "mcp".into(),
+            ],
             env: vec![("XDG_RUNTIME_DIR".into(), "/run/user/1000".into())],
         }
     }

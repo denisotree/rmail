@@ -90,6 +90,15 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Check formatting of modules cargo fmt does not reach
+        # src/lib.rs is include!("main.rs"), which rustfmt cannot follow into
+        # the modules, and platform/android is a workspace of its own. Each
+        # file is checked by itself (skip_children), so a failure names it.
+        shell: bash
+        run: |
+          set -euo pipefail
+          find src platform/android/src -name '*.rs' -print0 |
+            xargs -0 rustfmt --edition 2024 --check --config skip_children=true
       - name: Validate repository support files
         shell: bash
         run: |

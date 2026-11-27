@@ -58,7 +58,9 @@ mod tests {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let log = Arc::clone(&seen);
         let language = AppLanguage::new(move |mode, selected| {
-            log.lock().unwrap().push((mode.to_owned(), selected.to_owned()));
+            log.lock()
+                .unwrap()
+                .push((mode.to_owned(), selected.to_owned()));
         });
 
         language.set("system", "en");

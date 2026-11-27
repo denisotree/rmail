@@ -332,11 +332,8 @@ mod xdg {
             let directory = tempfile::tempdir().unwrap();
             let path = directory.path().join(FILE_NAME);
             for disabled in ["Hidden=true", "X-GNOME-Autostart-enabled=false"] {
-                std::fs::write(
-                    &path,
-                    format!("[Desktop Entry]\nExec=rmail\n{disabled}\n"),
-                )
-                .unwrap();
+                std::fs::write(&path, format!("[Desktop Entry]\nExec=rmail\n{disabled}\n"))
+                    .unwrap();
                 let entry = read_from(&path).unwrap().unwrap();
                 assert!(!entry.enabled, "{disabled}");
                 assert_eq!(entry.executable, None);

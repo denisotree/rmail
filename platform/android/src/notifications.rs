@@ -5,14 +5,14 @@
 //! (NotificationActionReceiver).
 
 use crate::{credentials::AndroidCredentialStore, oauth::AndroidOAuthBroker};
-use rmail::{
-    Act, Alert, AlertId, Availability, Controls, EngineServices, Failure, FixedWords, HostFuture,
-    NotificationHost, Response, parse_payload, payload,
-};
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JClass, JObject, JObjectArray, JString, JValue},
     sys::{JNI_FALSE, JNI_TRUE, jboolean, jint},
+};
+use rmail::{
+    Act, Alert, AlertId, Availability, Controls, EngineServices, Failure, FixedWords, HostFuture,
+    NotificationHost, Response, parse_payload, payload,
 };
 use std::{
     path::PathBuf,

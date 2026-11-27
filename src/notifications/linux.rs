@@ -274,7 +274,12 @@ mod badge {
                 "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(
-                desktop_entry(Some("io.github.denisotree.rmail"), Some(renamed), Some("7"), 7),
+                desktop_entry(
+                    Some("io.github.denisotree.rmail"),
+                    Some(renamed),
+                    Some("7"),
+                    7
+                ),
                 "io.github.denisotree.rmail.desktop"
             );
             assert_eq!(

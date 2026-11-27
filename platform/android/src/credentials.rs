@@ -1,10 +1,10 @@
 use base64::Engine;
-use rmail::rmail_core::accounts::credentials::{CredentialStore, Slot};
-use rmail::rmail_core::error::{CoreError, Result};
 use jni::{
     JNIEnv, JavaVM,
     objects::{JByteArray, JObject, JValue},
 };
+use rmail::rmail_core::accounts::credentials::{CredentialStore, Slot};
+use rmail::rmail_core::error::{CoreError, Result};
 use std::{
     collections::HashMap,
     fs::OpenOptions,

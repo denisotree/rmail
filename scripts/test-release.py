@@ -1256,14 +1256,14 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("missing.p8", result.stderr)
 
     @staticmethod
-    def job_steps(name):
-        """Steps of job `name` in native-platforms.yml as {name, shell, run}.
+    def job_steps(name, workflow="native-platforms.yml"):
+        """Steps of job `name` in a workflow as {name, shell, run, if}.
 
         A small line parser, because PyYAML is not a dependency of these scripts.
         """
-        lines = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text().splitlines()
+        lines = (SCRIPTS.parent / ".github/workflows" / workflow).read_text().splitlines()
         start = lines.index(f"  {name}:")
-        end = next(i for i in range(start + 1, len(lines)) if re.match(r"  \S", lines[i]))
+        end = next((i for i in range(start + 1, len(lines)) if re.match(r"  \S", lines[i])), len(lines))
         job = lines[start:end]
         steps, current = [], None
         for line in job[job.index("    steps:") + 1:]:
@@ -1293,6 +1293,39 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 fields[key] = value
             parsed.append(fields)
         return parsed
+
+    @unittest.skipUnless(shutil.which("rustfmt"), "rustfmt is not installed")
+    def test_quality_formats_the_modules_cargo_fmt_does_not_reach(self):
+        # src/lib.rs is include!("main.rs"), and platform/android is a workspace
+        # of its own, so `cargo fmt --all` formats neither. The quality job
+        # checks those files with rustfmt itself; run its actual step.
+        step = next(
+            step for step in self.job_steps("quality", "quality.yml")
+            if step["name"] == "Check formatting of modules cargo fmt does not reach"
+        )
+        shell = ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]]
+        clean = "pub fn clean() -> u32 {\n    1\n}\n"
+        messy = "pub fn messy( )->u32{1}\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("src/a.rs", "src/nested/b.rs", "platform/android/src/c.rs"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(clean)
+            run = lambda cwd: subprocess.run(shell, cwd=cwd, capture_output=True, text=True)
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            # Any one badly formatted file fails the step, a nested module and
+            # the Android crate included, and the step names it.
+            for name in ("src/a.rs", "src/nested/b.rs", "platform/android/src/c.rs"):
+                with self.subTest(name=name):
+                    (root / name).write_text(messy)
+                    result = run(root)
+                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn(name, result.stdout + result.stderr)
+                    (root / name).write_text(clean)
+        # And the committed tree passes it.
+        result = run(SCRIPTS.parent)
+        self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr[-2000:])
 
     def test_apple_job_scripts_stop_on_a_failing_pipe(self):
         # Without `shell: bash`, GitHub runs `bash -e {0}`: no pipefail, so

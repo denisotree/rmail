@@ -79,10 +79,12 @@ fn duplicates(choice: i32) -> ImportedDuplicates {
 /// What a reviewed file leads to: the dialog, or a notice instead of it.
 fn review_notice(preview: &ContactImportPreview) -> Option<UiMessage> {
     match preview.problem {
-        Some(ContactFileProblem::TooLarge) => Some(UiMessage::plain("This file is larger than 64 MB.")),
-        Some(ContactFileProblem::TooManyContacts) => Some(UiMessage::plain(
-            "This file has more than 25,000 contacts.",
-        )),
+        Some(ContactFileProblem::TooLarge) => {
+            Some(UiMessage::plain("This file is larger than 64 MB."))
+        }
+        Some(ContactFileProblem::TooManyContacts) => {
+            Some(UiMessage::plain("This file has more than 25,000 contacts."))
+        }
         None if preview.new == 0 && preview.duplicates == 0 => {
             Some(UiMessage::plain("No contacts found in this file."))
         }
@@ -115,7 +117,10 @@ impl Controller {
             return;
         }
         let Some(core) = self.state.borrow().core.clone() else {
-            undo::tell(&app, UiMessage::plain("Local contact storage is still starting…"));
+            undo::tell(
+                &app,
+                UiMessage::plain("Local contact storage is still starting…"),
+            );
             return;
         };
         // New contacts go where a new contact would: the address book of
@@ -206,7 +211,8 @@ impl Controller {
         };
         ui.set_stage("working".into());
         let request: documents::DocumentFuture<_> = Box::pin(async move {
-            core.import_contacts(file, account, duplicates(choice)).await
+            core.import_contacts(file, account, duplicates(choice))
+                .await
         });
         let weak = self.app.clone();
         documents::run_request(&self.runtime, request, move |result| {
@@ -241,7 +247,10 @@ impl Controller {
             return;
         };
         let Some(core) = self.state.borrow().core.clone() else {
-            undo::tell(&app, UiMessage::plain("Local contact storage is still starting…"));
+            undo::tell(
+                &app,
+                UiMessage::plain("Local contact storage is still starting…"),
+            );
             return;
         };
         let dialog = documents::DocumentDialog {
@@ -276,9 +285,14 @@ impl Controller {
             };
             match result {
                 Ok(Some(0)) => undo::tell(&app, UiMessage::plain("No saved contacts to export.")),
-                Ok(Some(count)) => undo::tell(&app, UiMessage::detail("Exported {} contacts.", count)),
+                Ok(Some(count)) => {
+                    undo::tell(&app, UiMessage::detail("Exported {} contacts.", count))
+                }
                 Ok(None) => {}
-                Err(error) => undo::tell(&app, UiMessage::detail("Could not export contacts: {}", error)),
+                Err(error) => undo::tell(
+                    &app,
+                    UiMessage::detail("Could not export contacts: {}", error),
+                ),
             }
         });
     }

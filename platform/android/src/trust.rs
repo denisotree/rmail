@@ -4,13 +4,11 @@
 //! nothing online. The core checks the server name and the handshake
 //! signatures, and asks this for every TLS connection, mail and HTTP alike.
 
-use rmail::rmail_core::net::tls::{
-    PlatformTrust, PlatformTrustError, use_platform_trust,
-};
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JObject, JString, JValue},
 };
+use rmail::rmail_core::net::tls::{PlatformTrust, PlatformTrustError, use_platform_trust};
 use std::sync::Arc;
 
 const SYSTEM_TRUST: &str = "io.github.denisotree.rmail.SystemTrust";

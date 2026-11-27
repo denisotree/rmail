@@ -7,9 +7,7 @@
 
 use super::*;
 use rmail_core::accounts::autoconfig::{self, Discovery, Source};
-use rmail_core::models::{
-    AccountSettings, AuthKind, ConnectionSecurity, MailConnectionSettings,
-};
+use rmail_core::models::{AccountSettings, AuthKind, ConnectionSecurity, MailConnectionSettings};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// How long an address has to stay unchanged before it's looked up, so

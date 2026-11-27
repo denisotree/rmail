@@ -1,10 +1,10 @@
-use rmail::documents::{
-    DocumentDialog, DocumentFuture, DocumentProvider, DocumentRequestGuard, ImportedDocument,
-};
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JClass, JObject, JObjectArray, JString, JValue},
     sys::{jboolean, jlong},
+};
+use rmail::documents::{
+    DocumentDialog, DocumentFuture, DocumentProvider, DocumentRequestGuard, ImportedDocument,
 };
 use std::{
     collections::HashMap,

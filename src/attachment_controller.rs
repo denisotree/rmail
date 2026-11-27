@@ -146,9 +146,7 @@ async fn read_preview_bytes(file: tokio::fs::File, max_bytes: usize) -> Result<V
         bytes.extend_from_slice(&chunk[..count]);
     }
 }
-fn attachment_rows(
-    attachments: &[rmail_core::models::AttachmentMeta],
-) -> Vec<MailAttachment> {
+fn attachment_rows(attachments: &[rmail_core::models::AttachmentMeta]) -> Vec<MailAttachment> {
     attachments
         .iter()
         .filter(|a| visible_attachment(a))
@@ -169,9 +167,7 @@ fn attachment_rows(
 }
 
 /// A message-list row's file chip.
-pub(crate) fn list_attachment(
-    attachment: &rmail_core::models::AttachmentMeta,
-) -> ListAttachment {
+pub(crate) fn list_attachment(attachment: &rmail_core::models::AttachmentMeta) -> ListAttachment {
     let name = file_name(attachment);
     let media = media_type(attachment);
     let (stem, extension) = split_extension(&name);

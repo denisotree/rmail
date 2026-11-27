@@ -270,7 +270,10 @@ mod tests {
         assert_eq!(store.load(7, Slot::CaldavPassword(3)).unwrap(), "calendar");
         let items = store.keychain.items.lock().unwrap();
         assert!(items.contains_key(&key("io.github.denisotree.rmail.account.7", "password")));
-        assert!(items.contains_key(&key("io.github.denisotree.rmail.account.7", "caldav_password:3")));
+        assert!(items.contains_key(&key(
+            "io.github.denisotree.rmail.account.7",
+            "caldav_password:3"
+        )));
         // A new item is added once; a later store updates it in place.
         drop(items);
         let calls = store.keychain.calls.lock().unwrap().clone();

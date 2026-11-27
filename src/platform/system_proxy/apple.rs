@@ -3,11 +3,11 @@
 //! none, or it can't be fetched or run, the fixed settings apply.
 
 use super::apple_settings::{Answer, DISCOVERY_ADDRESS, Script, Server, Settings, from_script};
-use rmail_core::net::proxy::SystemProxies;
 use objc2_core_foundation::{
     CFArray, CFBoolean, CFDictionary, CFError, CFNumber, CFRetained, CFRunLoop, CFRunLoopSource,
     CFStreamClientContext, CFString, CFType, CFURL,
 };
+use rmail_core::net::proxy::SystemProxies;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr::NonNull;

@@ -9,7 +9,8 @@ use std::{io::Write, path::Path};
 
 /// The form in .github/ISSUE_TEMPLATE/email-rendering.yml. GitHub fills a
 /// form field from the query parameter named after the field's `id`.
-const ISSUE_FORM: &str = "https://github.com/denisotree/rmail/issues/new?template=email-rendering.yml";
+const ISSUE_FORM: &str =
+    "https://github.com/denisotree/rmail/issues/new?template=email-rendering.yml";
 
 /// GitHub rejects issues longer than 65,536 characters. HTML up to this
 /// length goes on the clipboard and leaves room for the rest of the form.

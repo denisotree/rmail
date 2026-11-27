@@ -1138,8 +1138,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let width =
-            rmail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
+        let width = rmail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
         app.set_workspace_list_pane_width(width as f32);
         let Some(core) = state_for_list_pane_width.borrow().core.clone() else {
             return;

@@ -1652,10 +1652,7 @@ fn relative_resource_urls_do_not_fail_the_message() {
     let html = r#"<html><head><style>@import url(fonts/brand.css); p { color: #123456 }</style></head>
         <body><img src="images/logo.png" alt="Logo" width="120" height="40"><p>Order shipped</p></body></html>"#;
     let renderer = GpuEmailRenderer::default();
-    for html in [
-        html.to_owned(),
-        rmail_core::mime::sanitize_html(html),
-    ] {
+    for html in [html.to_owned(), rmail_core::mime::sanitize_html(html)] {
         let prepared = renderer.prepare_email_html(&html, false).unwrap();
         assert!(prepared.notice.is_none());
         assert!(prepared.plain_text.contains("Order shipped"));

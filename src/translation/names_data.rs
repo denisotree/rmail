@@ -3,6 +3,7 @@
 // run it again.
 
 /// The app's language, then each language tag and its name in it.
+#[rustfmt::skip]
 pub(super) const NAMES: &[(&str, &[(&str, &str)])] = &[
     ("en", &[
         ("aa", "Afar"),

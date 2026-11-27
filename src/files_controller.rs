@@ -66,9 +66,7 @@ pub(crate) fn register(
     let weak = app.as_weak();
     let inbox = Rc::clone(state);
     let handle = runtime.clone();
-    let worker = Rc::new(RefCell::new(
-        None::<(Arc<rmail_core::Core>, SyncWorker)>,
-    ));
+    let worker = Rc::new(RefCell::new(None::<(Arc<rmail_core::Core>, SyncWorker)>));
     let preview_pending = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let pending = Rc::new(RefCell::new(None::<tokio::task::AbortHandle>));
     let generation = Arc::new(std::sync::atomic::AtomicU64::new(0));

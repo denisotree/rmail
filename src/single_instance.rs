@@ -299,7 +299,10 @@ mod imp {
             .map(PathBuf::from)
             .filter(|directory| directory.is_absolute() && directory.is_dir())
             .map(|directory| {
-                directory.join(format!("io.github.denisotree.rmail-{}.sock", profile_key(data_dir)))
+                directory.join(format!(
+                    "io.github.denisotree.rmail-{}.sock",
+                    profile_key(data_dir)
+                ))
             })
             .unwrap_or_else(|| data_dir.join("instance.sock"))
     }

@@ -416,8 +416,7 @@ async fn pinned_public_client(url: &reqwest::Url) -> Option<reqwest::Client> {
     if !safe_remote_url_shape(url) {
         return None;
     }
-    if let Some(proxy) =
-        rmail_core::net::proxy::http_proxy(rmail_core::net::proxy::Owner::App, url)
+    if let Some(proxy) = rmail_core::net::proxy::http_proxy(rmail_core::net::proxy::Owner::App, url)
     {
         return proxied_client(proxy);
     }

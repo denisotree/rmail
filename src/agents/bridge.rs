@@ -82,8 +82,7 @@ impl ServerHandler for Bridge {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(
-                Implementation::new("rmail", env!("CARGO_PKG_VERSION"))
-                    .with_title("rmail"),
+                Implementation::new("rmail", env!("CARGO_PKG_VERSION")).with_title("rmail"),
             )
             .with_instructions(tools::INSTRUCTIONS)
     }

@@ -27,9 +27,7 @@ pub(super) fn state() -> io::Result<State> {
         Some(id) if dirs.default_handler().as_deref() == Some(id.as_str()) => Status::Default,
         Some(_) => Status::NotDefault,
     };
-    Ok(State {
-        status,
-    })
+    Ok(State { status })
 }
 
 pub(super) fn make_default(done: Done) {
@@ -385,8 +383,7 @@ mod tests {
     use super::*;
 
     /// The entry this release installs, which opens mail links.
-    const ENTRY: &str =
-        "[Desktop Entry]\nExec=rmail %U\nMimeType=x-scheme-handler/mailto;\n";
+    const ENTRY: &str = "[Desktop Entry]\nExec=rmail %U\nMimeType=x-scheme-handler/mailto;\n";
 
     struct Fixture {
         _root: tempfile::TempDir,
@@ -610,10 +607,7 @@ mod tests {
 
     #[test]
     fn exec_programs_are_unquoted() {
-        assert_eq!(
-            exec_program("rmail %U").as_deref(),
-            Some("rmail")
-        );
+        assert_eq!(exec_program("rmail %U").as_deref(), Some("rmail"));
         assert_eq!(
             exec_program("\"/a b/c\\\\d\" %U").as_deref(),
             Some("/a b/c\\d")

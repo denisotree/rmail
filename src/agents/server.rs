@@ -989,12 +989,10 @@ fn render_message(
             0,
         )
     } else {
-        let body = rmail_core::mime::body_text(
-            message.text_body.as_deref(),
-            message.html_body.as_deref(),
-        )
-        .map(|text| clean_untrusted(text.trim()))
-        .unwrap_or_default();
+        let body =
+            rmail_core::mime::body_text(message.text_body.as_deref(), message.html_body.as_deref())
+                .map(|text| clean_untrusted(text.trim()))
+                .unwrap_or_default();
         let (body, more) = truncate_chars(&body, max_chars);
         let chars = body.chars().count();
         let note = (more > 0).then(|| format!("{more} more characters were left out."));

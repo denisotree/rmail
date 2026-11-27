@@ -150,9 +150,9 @@ impl DefaultEmailAppRow {
             platform::make_default(Box::new(move |result| {
                 let state = platform::state();
                 let message = match result {
-                    Ok(Applied::Done) => Some(UiMessage::plain(
-                        "rmail is now your default email app.",
-                    )),
+                    Ok(Applied::Done) => {
+                        Some(UiMessage::plain("rmail is now your default email app."))
+                    }
                     Ok(Applied::Unchanged) => None,
                     Err(error) => Some(UiMessage::detail(
                         "Could not change the default email app: {}",

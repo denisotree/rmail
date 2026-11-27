@@ -37,7 +37,6 @@ pub enum BackgroundRefresh {
 #[cfg(any(test, target_os = "android"))]
 mod memory_levels;
 
-
 /// The operating system's proxy settings.
 mod system_proxy;
 // Whether the connection is metered (#253).

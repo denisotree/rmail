@@ -36,8 +36,10 @@ pub(super) fn watch(changed: impl Fn(bool) + Send + Sync + 'static) {
         if monitor.is_null() {
             return;
         }
-        let queue =
-            dispatch_queue_create(c"io.github.denisotree.rmail.metered".as_ptr(), std::ptr::null_mut());
+        let queue = dispatch_queue_create(
+            c"io.github.denisotree.rmail.metered".as_ptr(),
+            std::ptr::null_mut(),
+        );
         let handler = RcBlock::new(move |path: Path| {
             changed(nw_path_is_expensive(path) || nw_path_is_constrained(path));
         });
