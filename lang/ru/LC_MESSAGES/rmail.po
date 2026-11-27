@@ -7807,11 +7807,11 @@ msgstr ""
 
 #: ui/dialogs/rendering-info-dialog.slint:178
 msgid "Copy source"
-msgstr "Копировать исходный код"
+msgstr "Копировать код"
 
 #: ui/dialogs/rendering-info-dialog.slint:188
 msgid "Report issue"
-msgstr "Сообщить"
+msgstr "Сообщить о проблеме"
 
 #: ui/dialogs/saved-search-dialog.slint:12
 msgid "Save search"
