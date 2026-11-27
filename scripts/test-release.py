@@ -479,10 +479,14 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(exec_lines, [f'Exec="{installed}" %U', f'Exec="{installed}" mailto:'])
             self.assertIn("MimeType=x-scheme-handler/mailto;\n", desktop)
 
-    @unittest.skipUnless(shutil.which("dpkg-deb"), "dpkg-deb is not installed")
+    @unittest.skipUnless(
+        sys.platform.startswith("linux") or shutil.which("dpkg-deb"),
+        "packages for Linux; elsewhere it needs dpkg-deb, which is not installed",
+    )
     def test_linux_package_metadata(self):
         # Exercise the actual shell packagers and dpkg with a tiny existing ELF,
         # so shell expansion bugs cannot hide behind Python-only asset tests.
+        self.assertIsNotNone(shutil.which("dpkg-deb"), "Linux packaging needs dpkg-deb")
         true = shutil.which("true")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
