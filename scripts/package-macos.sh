@@ -140,19 +140,19 @@ sed \
 # the signatures are ad hoc; with one they carry a secure timestamp, which
 # notarization requires.
 # The hardened runtime ignores DYLD_ variables, so other programs can't load
-# code into the app to read its keychain items. Its library validation would
-# refuse the PDFium library that the PDF worker loads with dlopen()
-# (src/pdf_preview.rs), because ad-hoc signatures have no Team ID, so the
-# entitlements turn that one check off. Drop them once one Developer ID signs
-# both. With library validation off, Gatekeeper rejects any library or rpath
-# load command that points outside the app and the system.
+# code into the app to read its keychain items. Its library validation allows
+# the PDFium library that the PDF worker loads with dlopen()
+# (src/pdf_preview.rs) only when the same Team ID signs both. A Developer ID
+# build signs both with one identity, so it keeps library validation. Ad-hoc
+# signatures have no Team ID, so an ad-hoc build's entitlements turn that one
+# check off; Gatekeeper then still rejects any library or rpath load command
+# that points outside the app and the system.
 entitlements="$project_dir/platform/macos/rmail.entitlements"
 plutil -lint "$entitlements"
 if [[ -n "$sign_identity" ]]; then
   codesign --force --timestamp --options runtime --sign "$sign_identity" \
     "$app_dir/Contents/Frameworks/libpdfium.dylib"
-  codesign --force --timestamp --options runtime --entitlements "$entitlements" \
-    --sign "$sign_identity" "$app_dir"
+  codesign --force --timestamp --options runtime --sign "$sign_identity" "$app_dir"
 else
   codesign --force --sign - "$app_dir/Contents/Frameworks/libpdfium.dylib"
   codesign --force --options runtime --entitlements "$entitlements" --sign - "$app_dir"

@@ -1170,15 +1170,15 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertEqual(result.returncode, 0, result.stderr)
             out = root / "out"
             app, zip_path, dmg = str(out / "rmail.app"), str(out / "rmail-macos-arm64.zip"), str(out / "rmail-macos-arm64.dmg")
-            entitlements = str(root / "platform/macos/rmail.entitlements")
             notary = ["--key", str(key), "--key-id", "TESTKEY123", "--issuer", "00000000-0000-0000-0000-000000000000"]
             zip_app = ["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, zip_path]
             log = [json.loads(line) for line in calls.read_text().splitlines()]
             self.assertEqual(log, [
                 ["codesign", "--force", "--timestamp", "--options", "runtime", "--sign", identity,
                  f"{app}/Contents/Frameworks/libpdfium.dylib"],
-                ["codesign", "--force", "--timestamp", "--options", "runtime", "--entitlements", entitlements,
-                 "--sign", identity, app],
+                # One Developer ID signs the app and PDFium, so library validation
+                # stays on: no entitlements.
+                ["codesign", "--force", "--timestamp", "--options", "runtime", "--sign", identity, app],
                 ["codesign", "--display", "--verbose=2", app],
                 ["test-pdf-preview", f"{app}/Contents/MacOS/rmail"],
                 zip_app,
