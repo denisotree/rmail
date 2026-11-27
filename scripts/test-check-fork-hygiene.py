@@ -33,6 +33,7 @@ FILES = {
     "THIRD_PARTY_NOTICES.md": (
         f"{FL} Mail contains third-party open-source software.\n"
         f"Slint is copyright © SixtyFPS GmbH. {FL} Mail uses Slint.\n"
+        f"Copyright © {FL} contributors; {FL} Mail uses Slint.\n"
         f"Copyright © {FL} contributors\n"
         f"The filled variants are modifications created for {FL} Mail from Lucide.\n"
     ),
@@ -79,6 +80,7 @@ def main():
             ".github/workflows/chain.yml:1",
             "THIRD_PARTY_NOTICES.md:1",
             "THIRD_PARTY_NOTICES.md:2",
+            "THIRD_PARTY_NOTICES.md:3",
             "crates/rmail-spell/src/z.rs:1",
             "lang/es/LC_MESSAGES/rmail.po:5",
             "src/x.rs:1",
@@ -93,7 +95,7 @@ def main():
                  ".github/workflows/bad.yml", ".github/workflows/chain.yml"):
         (WORK / name).write_text("clean\n")
     notices = WORK / "THIRD_PARTY_NOTICES.md"
-    notices.write_text("".join(notices.read_text().splitlines(keepends=True)[2:]))
+    notices.write_text("".join(notices.read_text().splitlines(keepends=True)[3:]))
     assert run("platforms", "microsoft", FL.lower()) == (0, []), run("platforms", "microsoft", FL.lower())
     shutil.rmtree(WORK)
     print("ok")
