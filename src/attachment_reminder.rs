@@ -175,7 +175,9 @@ mod tests {
         let po = std::fs::read_to_string(path).unwrap();
         let unquote = |line: &str| {
             let line = line.trim();
-            let line = line.trim_start_matches("msgid").trim_start_matches("msgstr");
+            let line = line
+                .trim_start_matches("msgid")
+                .trim_start_matches("msgstr");
             line.trim().trim_matches('"').to_owned()
         };
         let (mut id, mut text, mut field) = (String::new(), String::new(), "");
