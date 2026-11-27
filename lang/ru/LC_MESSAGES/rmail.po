@@ -8676,7 +8676,7 @@ msgstr "Объединённые входящие"
 
 #: ui/dialogs/settings-dialog.slint:1578
 msgid "DEFAULT"
-msgstr "СТАНДАРТ"
+msgstr "ОСНОВНОЙ"
 
 #: ui/dialogs/settings-dialog.slint:1580
 msgid "Combines incoming messages from every connected account."
