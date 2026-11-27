@@ -1,5 +1,5 @@
 -- A scheduled IMAP or POP3 message too large for its record travels as a
--- file in rmail Sync's storage, sealed under a key only records carry.
+-- file in the storage of device sync (removed in 075), sealed under a key only records carry.
 -- The file's id, key and sealed size, as JSON.
 ALTER TABLE synced_sends ADD COLUMN file TEXT;
 -- What other devices show while it waits: the message's headers and the
@@ -7,7 +7,7 @@ ALTER TABLE synced_sends ADD COLUMN file TEXT;
 ALTER TABLE synced_sends ADD COLUMN preview BLOB;
 
 -- Files nothing needs any more, until the device that stored them removes
--- them from rmail Sync's storage: their send ended or was forgotten,
+-- them from device sync's storage: their send ended or was forgotten,
 -- or its message was stored again.
 CREATE TABLE synced_send_files_gone (
   file TEXT PRIMARY KEY,

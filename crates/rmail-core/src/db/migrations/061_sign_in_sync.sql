@@ -1,4 +1,4 @@
--- Passwords and sign-ins rmail Sync carries between the user's
+-- Passwords and sign-ins device sync (removed in 075) carries between the user's
 -- devices. Secrets are never kept readable here: they stay sealed under a
 -- key derived from the group's keys, which live in the system credential
 -- store, and only the credential store holds them in the clear.

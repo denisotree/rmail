@@ -1,4 +1,4 @@
--- What only rmail Sync kept: its group state, the shared copies of
+-- What only device sync kept: its group state, the shared copies of
 -- snoozes and scheduled sends, the passwords, sign-ins and app keys it
 -- carried between devices, and the ids accounts and templates had on every
 -- device. Nothing else refers to these tables; dropping `synced_sends` drops
