@@ -3285,7 +3285,7 @@ export component SettingsDialog inherits Rectangle {
                                             background: transparent;
                                             profile-label := Text {
                                                 x: 0px; y: drop-target.plain-top;
-                                                width: parent.width - 152px; height: max(20px, self.preferred-height);
+                                                width: parent.width - profile-button.width - 16px; height: max(20px, self.preferred-height);
                                                 text: @tr("Profile");
                                                 color: root.body-text;
                                                 font-size: TypeScale.body;
@@ -3294,7 +3294,7 @@ export component SettingsDialog inherits Rectangle {
                                             }
                                             profile-description := Text {
                                                 x: 0px; y: profile-label.y + profile-label.height + 1px;
-                                                width: parent.width - 152px; height: max(18px, self.preferred-height);
+                                                width: parent.width - profile-button.width - 16px; height: max(18px, self.preferred-height);
                                                 text: account.has_profile
                                                     ? @tr("Uses the {} color in the mail list", account.profile_name)
                                                     : account.has_account_color
@@ -3305,16 +3305,16 @@ export component SettingsDialog inherits Rectangle {
                                                 overflow: elide;
                                                 vertical-alignment: center;
                                             }
-                                            Button {
+                                            profile-button := Button {
                                                 x: parent.width - self.width;
                                                 y: drop-target.plain-control-y;
-                                                width: 136px;
+                                                width: max(136px, self.content-width + 44px); // the color dot takes the left 22px
                                                 height: 34px;
                                                 text: account.has_profile ? account.profile_name : @tr("No profile");
                                                 clicked => { root.open-account-profile-picker(account, account-index); }
                                             }
                                             Rectangle {
-                                                x: parent.width - 126px;
+                                                x: profile-button.x + 10px;
                                                 y: drop-target.plain-control-y + 12px;
                                                 width: 10px; height: 10px;
                                                 border-radius: 5px;
