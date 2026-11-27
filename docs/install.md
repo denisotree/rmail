@@ -8,7 +8,9 @@ The builds from GitHub Releases tell you when a newer version is out. Once a
 day, rmail asks GitHub for the list of releases, without any account or
 mail details, and a newer one shows up in the sidebar and in Settings → About,
 where you can also turn the check off. Copies that update another way, such as
-a distribution's package, don't ask.
+a distribution's package, don't ask. The AUR's `rmail-bin` repackages the
+GitHub tarball, so it asks too; if your AUR helper keeps it current, turn the
+check off in Settings → About.
 
 ## Signing in to Gmail
 
