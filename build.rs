@@ -32,6 +32,7 @@ fn main() {
             .compile("rmail_documents");
         println!("cargo:rustc-link-lib=framework=UIKit");
         println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
         println!("cargo:rustc-link-lib=framework=AuthenticationServices");
         println!("cargo:rustc-link-lib=framework=BackgroundTasks");
         // iOS gives the main thread a 1 MB stack, and Slint's generated code

@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 // Imported copies take generated names. Each result carries the name the user
 // picked alongside, which Rust validates before using it.
@@ -216,29 +217,28 @@ void rmail_cancel_document(long long requestId) {
 // of `path`, or an import.
 static void presentPicker(RmailDocumentDelegate *delegate, NSString *path) {
     if (!requests) requests = [NSMutableDictionary dictionary];
+    // The key window of the foreground active scene. The application's own
+    // key window answers for no scene in particular.
     UIWindow *window = nil;
-    if (@available(iOS 13.0, *)) {
-        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-            if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:UIWindowScene.class]) {
-                for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-                    if (candidate.isKeyWindow) { window = candidate; break; }
-                }
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:UIWindowScene.class]) {
+            for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
+                if (candidate.isKeyWindow) { window = candidate; break; }
             }
-            if (window) break;
         }
+        if (window) break;
     }
-    if (!window) window = UIApplication.sharedApplication.keyWindow;
     UIViewController *presenter = window.rootViewController;
     while (presenter.presentedViewController) presenter = presenter.presentedViewController;
     if (!presenter || requests.count) { [delegate finish:@"" error:@"A document picker cannot be opened right now."]; return; }
     delegate.exporting = path.length > 0;
     UIDocumentPickerViewController *picker;
     if (delegate.exporting) {
-        picker = [[UIDocumentPickerViewController alloc] initWithURL:[NSURL fileURLWithPath:path]
-                                                             inMode:UIDocumentPickerModeExportToService];
+        picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[[NSURL fileURLWithPath:path]]
+                                                                      asCopy:YES];
     } else {
-        picker = [[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.data", @"public.content"]
-                                                                       inMode:UIDocumentPickerModeImport];
+        picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeData, UTTypeContent]
+                                                                             asCopy:YES];
     }
     picker.delegate = delegate;
     picker.allowsMultipleSelection = delegate.documentsCallback != NULL;
