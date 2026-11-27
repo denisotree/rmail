@@ -484,8 +484,10 @@ class ReleaseTests(unittest.TestCase):
         "packages for Linux; elsewhere it needs dpkg-deb, which is not installed",
     )
     def test_linux_package_metadata(self):
-        # Exercise the actual shell packagers and dpkg with a tiny existing ELF,
-        # so shell expansion bugs cannot hide behind Python-only asset tests.
+        # Exercise the actual shell packagers and dpkg, so shell expansion bugs
+        # cannot hide behind Python-only asset tests. The host's `true` stands
+        # in for every executable and library: an ELF on Linux, a Mach-O file
+        # elsewhere, which only the stubbed linux-elf.py below looks at.
         self.assertIsNotNone(shutil.which("dpkg-deb"), "Linux packaging needs dpkg-deb")
         true = shutil.which("true")
         with tempfile.TemporaryDirectory() as directory:
