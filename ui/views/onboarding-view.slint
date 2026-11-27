@@ -13,6 +13,9 @@ import { AppTheme } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 
 export component OnboardingView inherits Rectangle {
+    private property <string> google-note: root.google-available
+        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.")
+        : @tr("This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.");
     in property <bool> google-available: false;
     in property <bool> google-bundled: false;
     in property <string> google-client-id;
@@ -172,6 +175,7 @@ export component OnboardingView inherits Rectangle {
                     text: @tr("Sign in with Google");
                     icon: @image-url("../icons/brand/gmail.svg");
                     enabled: !root.account-setup-in-progress && !root.oauth-in-progress && !root.oauth-settings-saving && root.google-available;
+                    description: root.google-note;
                     foreground: root.body-text;
                     muted: root.muted-text;
                     surface: root.surface;
@@ -193,15 +197,8 @@ export component OnboardingView inherits Rectangle {
                     button-border: root.ui-border;
                     clicked => { root.open-new-mail-account(); }
                 }
-                if root.google-available : Text {
-                    text: @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.");
-                    color: root.muted-text;
-                    font-size: TypeScale.caption;
-                    horizontal-alignment: center;
-                    wrap: word-wrap; height: self.preferred-height;
-                }
-                if !root.google-available : Text {
-                    text: @tr("This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.");
+                Text {
+                    text: root.google-note;
                     color: root.muted-text;
                     font-size: TypeScale.caption;
                     horizontal-alignment: center;

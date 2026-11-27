@@ -11,6 +11,8 @@ export component ProviderButton inherits Rectangle {
     in property <length> icon-offset-x: 0px;
     in property <bool> enabled: true;
     in property <string> tooltip-text: "";
+    // What a screen reader says after the label, such as why the button is off.
+    in property <string> description: "";
     in property <color> foreground;
     in property <color> muted;
     in property <color> surface;
@@ -26,6 +28,7 @@ export component ProviderButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.tooltip-text == "" ? root.text : root.text + ". " + root.tooltip-text;
     accessible-enabled: root.enabled;
+    accessible-description: root.description;
     accessible-action-default => {
         if root.enabled {
             root.clicked();

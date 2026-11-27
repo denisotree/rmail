@@ -59,3 +59,21 @@ fn real_environment_beats_the_env_file() {
         None
     );
 }
+
+#[test]
+fn env_file_drops_an_unquoted_trailing_comment_only() {
+    let values = parse_env(
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID=id.example # my desktop client\n\
+         RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET=a#b\n",
+    );
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_ID"], "id.example");
+    // No whitespace before the `#`: part of the value.
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET"], "a#b");
+
+    let values = parse_env(
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID=\"id #1\" # note\n\
+         RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET='s #2'\n",
+    );
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_ID"], "id #1");
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET"], "s #2");
+}

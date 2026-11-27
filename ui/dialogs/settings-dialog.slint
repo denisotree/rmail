@@ -595,6 +595,9 @@ export component SettingsDialog inherits Rectangle {
         }
     }
 
+    private property <string> google-note: root.google_oauth_available
+        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.")
+        : @tr("This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.");
     // Whether this device can sign in to `provider` itself: it has app keys
     // for it, built in or entered in Sign-in settings.
     function sign-in-ready(provider: string) -> bool {
@@ -2741,7 +2744,7 @@ export component SettingsDialog inherits Rectangle {
                                         horizontal-stretch: 1;
                                         text: @tr("Sign in with Google");
                                         icon: @image-url("../icons/brand/gmail.svg");
-                                        enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available;
+                                        enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available; description: root.google-note;
                                         foreground: root.body-text;
                                         muted: root.muted-text;
                                         surface: root.surface-raised;
@@ -2771,13 +2774,13 @@ export component SettingsDialog inherits Rectangle {
                                 if root.compact : VerticalBox {
                                     padding: 14px;
                                     spacing: 8px;
-                                    ProviderButton { text: @tr("Sign in with Google"); icon: @image-url("../icons/brand/gmail.svg"); enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.start_oauth("gmail"); } }
+                                    ProviderButton { text: @tr("Sign in with Google"); icon: @image-url("../icons/brand/gmail.svg"); enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available; description: root.google-note; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.start_oauth("gmail"); } }
                                     ProviderButton { text: @tr("Add mail account"); icon: @image-url("../icons/lucide/outline/mail.svg"); colorize-icon: true; enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.open_new_mail_account(); } }
                                     if root.oauth_in_progress : Button { height: 44px; text: @tr("Cancel sign-in"); clicked => { root.cancel_oauth(); } }
                                 }
                             }
                             Text {
-                                text: root.google_oauth_available ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.") : @tr("This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.");
+                                text: root.google-note;
                                 color: root.muted-text;
                                 font-size: TypeScale.caption;
                                 wrap: word-wrap;

@@ -26,18 +26,25 @@ pub fn parse_env(contents: &str) -> HashMap<String, String> {
             if !DESKTOP_OAUTH_ENV.contains(&key) {
                 return None;
             }
-            let value = value.trim();
-            let value = if value.len() >= 2
-                && ((value.starts_with('"') && value.ends_with('"'))
-                    || (value.starts_with('\'') && value.ends_with('\'')))
-            {
-                &value[1..value.len() - 1]
-            } else {
-                value
-            };
+            let value = unquote(value.trim());
             (!value.is_empty()).then(|| (key.to_owned(), value.to_owned()))
         })
         .collect()
+}
+
+/// A quoted value up to its closing quote (anything after it, such as a
+/// comment, is dropped); an unquoted one up to a `#` that follows whitespace.
+fn unquote(value: &str) -> &str {
+    if let Some(quote) = value.chars().next().filter(|c| matches!(c, '"' | '\'')) {
+        if let Some(end) = value[1..].find(quote) {
+            return &value[1..=end];
+        }
+        return value;
+    }
+    let comment = value
+        .char_indices()
+        .find(|&(i, c)| c == '#' && value[..i].ends_with(char::is_whitespace));
+    comment.map_or(value, |(i, _)| value[..i].trim_end())
 }
 
 /// The value for `key`: the real environment variable when it is not blank,

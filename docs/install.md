@@ -12,12 +12,12 @@ a distribution's package, don't ask.
 
 ## Signing in to Gmail
 
-Gmail sign-in needs a Google OAuth registration. Builds that bundle one offer
-**Sign in with Google**. Google has not verified rmail, so it first warns
-"Google hasn't verified this app": choose **Advanced**, then **Go to rmail**.
-Until Google's verification of that registration is complete, earlier GitHub
-prereleases are intended for testers using their own OAuth registrations or
-IMAP, POP3, or JMAP accounts.
+Gmail sign-in needs a Google OAuth registration. Official builds carry rmail's
+own, so they offer **Sign in with Google**. Google has not verified rmail, so
+it first shows "Google hasn't verified this app": choose **Advanced**, then
+**Go to rmail**. Until Google verifies it, the registration is capped at 100
+users; if it is full, use your own keys in **Sign-in settings**, an app
+password, or an IMAP, POP3, or JMAP account.
 
 Builds without OAuth app keys keep **Sign in with Google** off. Connect Gmail
 with an app password through **Connect another provider**, or use the

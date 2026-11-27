@@ -37,12 +37,14 @@ slint::slint! {
         preferred-width: 1320px;
         preferred-height: 800px;
         in-out property <bool> google;
+        in property <bool> compact;
 
         SettingsDialog {
             width: parent.width;
             height: parent.height;
             settings_tab: "Accounts";
             account_form_open: false;
+            compact: root.compact;
             google_oauth_available: root.google;
         }
     }
@@ -347,6 +349,14 @@ fn google_enabled(window: &slint::Window) -> bool {
         != Some("false")
 }
 
+/// What a screen reader says about the shown Google button after its label.
+fn google_description(window: &slint::Window) -> String {
+    shown(window, AccessibleStringProperty::Label, GOOGLE_BUTTON)
+        .accessible_string_property(AccessibleStringProperty::Description)
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// The Google button is only on when the build has keys; without them a
 /// sentence says what to do instead, with them one warns about Google's
 /// "not verified" screen.
@@ -354,12 +364,14 @@ fn assert_google_follows(window: &slint::Window, hint: &str, set_available: impl
     set_available(false);
     slint::platform::update_timers_and_animations();
     assert!(!google_enabled(window));
+    assert_eq!(google_description(window), hint);
     assert!(shows_label(window, hint));
     assert!(!shows_label(window, UNVERIFIED_NOTE));
 
     set_available(true);
     slint::platform::update_timers_and_animations();
     assert!(google_enabled(window));
+    assert_eq!(google_description(window), UNVERIFIED_NOTE);
     assert!(shows_label(window, UNVERIFIED_NOTE));
     assert!(!shows_label(window, hint));
 }
@@ -375,6 +387,13 @@ fn google_button_follows_availability() {
     assert_google_follows(onboarding.window(), NO_GOOGLE_HINT_ONBOARDING, |on| {
         onboarding.set_google(on)
     });
+    // A phone is narrower: the same texts, in the same state.
+    onboarding
+        .window()
+        .set_size(slint::PhysicalSize::new(400, 800));
+    assert_google_follows(onboarding.window(), NO_GOOGLE_HINT_ONBOARDING, |on| {
+        onboarding.set_google(on)
+    });
     onboarding.hide().unwrap();
 
     let settings = GoogleSettingsHarness::new().unwrap();
@@ -384,5 +403,15 @@ fn google_button_follows_availability() {
     settings.show().unwrap();
     assert_google_follows(settings.window(), NO_GOOGLE_HINT_SETTINGS, |on| {
         settings.set_google(on)
+    });
+    settings.hide().unwrap();
+
+    // The compact layout has its own buttons and its own enabled condition.
+    let phone = GoogleSettingsHarness::new().unwrap();
+    phone.set_compact(true);
+    phone.window().set_size(slint::PhysicalSize::new(400, 800));
+    phone.show().unwrap();
+    assert_google_follows(phone.window(), NO_GOOGLE_HINT_SETTINGS, |on| {
+        phone.set_google(on)
     });
 }
