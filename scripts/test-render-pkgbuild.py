@@ -25,9 +25,58 @@ SOURCE = f"{ASSET}::https://github.com/denisotree/rmail/releases/download/v{VERS
 
 def load_script(name):
     spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec and spec.loader, f"cannot load {name}.py"
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def rpmvercmp(a, b):
+    """pacman's rpmvercmp (lib/libalpm/version.c), for versions without epoch or release."""
+    if a == b:
+        return 0
+    i = j = 0
+    while i < len(a) and j < len(b):
+        si, sj = i, j
+        while i < len(a) and not a[i].isalnum():
+            i += 1
+        while j < len(b) and not b[j].isalnum():
+            j += 1
+        if i >= len(a) or j >= len(b):
+            break
+        if i - si != j - sj:
+            return -1 if i - si < j - sj else 1
+        isnum = a[i].isdigit()
+        test = str.isdigit if isnum else str.isalpha
+        ei, ej = i, j
+        while ei < len(a) and test(a[ei]):
+            ei += 1
+        while ej < len(b) and test(b[ej]):
+            ej += 1
+        one, two = a[i:ei], b[j:ej]
+        if not one:
+            return -1
+        if not two:
+            return 1 if isnum else -1
+        if isnum:
+            one, two = one.lstrip("0"), two.lstrip("0")
+            if len(one) != len(two):
+                return 1 if len(one) > len(two) else -1
+        if one != two:
+            return -1 if one < two else 1
+        i, j = ei, ej
+    if i >= len(a) and j >= len(b):
+        return 0
+    # A remaining alphabetic tail never beats nothing; any other tail does.
+    if (i >= len(a) and not b[j].isalpha()) or (i < len(a) and a[i].isalpha()):
+        return -1
+    return 1
+
+
+def dict_search(pattern, text, what, flags=re.M):
+    match = re.search(pattern, text, flags)
+    assert match is not None, f"no {what} line in the text"
+    return match.group(1)
 
 
 def scratch(prefix):
@@ -51,9 +100,9 @@ class RenderTests(unittest.TestCase):
         )
         return (out / "PKGBUILD").read_text(), (out / ".SRCINFO").read_text()
 
-    def test_prerelease_pkgver_swaps_dashes_for_underscores(self):
+    def test_prerelease_pkgver_drops_the_dash(self):
         pkgbuild, _ = self.rendered()
-        self.assertIn("pkgver=0.1.0_alpha.7\n", pkgbuild)
+        self.assertIn("pkgver=0.1.0alpha.7\n", pkgbuild)
         self.assertIn("pkgrel=1\n", pkgbuild)
         self.assertIn(f"sha256sums=('{SHA}')\n", pkgbuild)
         self.assertIn("arch=('x86_64')\n", pkgbuild)
@@ -68,9 +117,18 @@ class RenderTests(unittest.TestCase):
         self.assertIn(f"_version={VERSION}\n", pkgbuild)
         self.assertNotRegex(pkgbuild, r"@[A-Z0-9]+@")
 
+    def test_source_uses_the_cargo_version_and_package_the_extracted_tree(self):
+        pkgbuild, srcinfo = self.rendered()
+        # pkgver has no dash, but the download is named after the Cargo version.
+        self.assertNotIn("${pkgver}", pkgbuild)
+        self.assertIn("v${_version}/rmail-${_version}-linux-x64.tar.gz", pkgbuild)
+        self.assertIn('cd "$srcdir/rmail"', pkgbuild)
+        self.assertNotIn("0.1.0alpha.7-linux", srcinfo)
+
     def test_stable_version_is_unchanged(self):
         pkgbuild, srcinfo = self.rendered("1.2.3")
         self.assertIn("pkgver=1.2.3\n", pkgbuild)
+        self.assertIn("_version=1.2.3\n", pkgbuild)
         self.assertIn("\tpkgver = 1.2.3\n", srcinfo)
 
     def test_package_installs_the_tarball_tree_under_usr(self):
@@ -92,7 +150,7 @@ class RenderTests(unittest.TestCase):
         for line in lines[1:-2]:
             self.assertRegex(line, r"^\t[a-z0-9_]+ = \S.*$")
         for expected in (
-            "\tpkgver = 0.1.0_alpha.7",
+            "\tpkgver = 0.1.0alpha.7",
             "\tpkgrel = 1",
             "\tarch = x86_64",
             "\tlicense = AGPL-3.0-only",
@@ -104,27 +162,88 @@ class RenderTests(unittest.TestCase):
             self.assertIn(expected, lines)
         # makepkg lists keys in a fixed order, and a dependency per line.
         keys = [line.split(" = ")[0].strip() for line in lines[1:-2]]
-        order = ["pkgdesc", "pkgver", "pkgrel", "url", "arch", "license", "depends", "provides", "conflicts", "source", "sha256sums"]
+        # makepkg --printsrcinfo (scripts/libmakepkg/srcinfo.sh.in): single-valued keys,
+        # then arch, license, depends, optdepends, provides, conflicts, options, source, checksums.
+        order = ["pkgdesc", "pkgver", "pkgrel", "url", "arch", "license", "depends", "optdepends",
+                 "provides", "conflicts", "options", "source", "sha256sums"]
         self.assertEqual(sorted(set(keys), key=keys.index), order)
         self.assertEqual(
             [line.split(" = ")[1] for line in lines if line.startswith("\tdepends = ")],
-            re.search(r"depends=\((.*)\)", pkgbuild).group(1).replace("'", "").split(),
+            dict_search(r"^depends=\((.*)\)$", pkgbuild, "depends=(...)").replace("'", "").split(),
         )
+        self.assertIn("\toptions = !debug", lines)
+        self.assertIn("\toptions = !strip", lines)
+        self.assertIn("options=('!debug' '!strip')\n", pkgbuild)
+        optional = [line.split(" = ", 1)[1].split(":")[0] for line in lines if line.startswith("\toptdepends = ")]
+        self.assertEqual(optional, sorted(self.render.OPTDEPENDS))
+        self.assertTrue(all(": " in line for line in lines if line.startswith("\toptdepends = ")))
+        for name in optional:
+            self.assertIn(f"    '{name}: ", pkgbuild)
 
-    def test_depends_come_from_the_runtime_libraries_the_packages_already_require(self):
-        # The RPM and deb requirements are the checked list of libraries the
-        # executable loads. Every one needs an Arch package, and the other way round.
+    def test_optdepends_are_the_specs_recommends(self):
+        spec = (ROOT / "resources/rpm/rmail.spec.in").read_text()
+        recommended = {"gnome-keyring", "gnupg", "pinentry", "xdg-desktop-portal"}
+        lines = "\n".join(re.findall(r"(?m)^Recommends:.*$", spec))
+        for name in recommended:
+            self.assertIn(name, lines)  # gnupg appears as gnupg2 in the spec
+        self.assertEqual(set(self.render.OPTDEPENDS), recommended)
+
+    def test_depends_cover_the_runtime_libraries_and_the_linked_ones(self):
+        # The RPM spec lists only the libraries loaded at run time; rpmbuild (and
+        # dpkg-shlibdeps for the deb) add the directly linked ones from the ELF
+        # file, which cannot be read on a machine without a Linux binary.
         spec = (ROOT / "resources/rpm/rmail.spec.in").read_text()
         sonames = set(re.findall(r"^Requires:\s+(lib\S+\.so\.\d+)\(\)\(64bit\)$", spec, re.M))
         plain = set(re.findall(r"^Requires:\s+([a-z][\w.-]*)$", spec, re.M))
         self.assertGreaterEqual(len(sonames), 8)
         self.assertEqual(set(self.render.SONAME_PACKAGES), sonames)
-        expected = {self.render.SONAME_PACKAGES[s] for s in sonames} | plain | {"glibc", "gcc-libs"}
-        self.assertEqual(set(self.render.DEPENDS), expected)
+        runtime = {self.render.SONAME_PACKAGES[s] for s in sonames} | plain
+        self.assertLessEqual(runtime, set(self.render.DEPENDS))
+        # Directly linked system libraries, each with its evidence:
+        #  - libdbus-1.so.3: Cargo.lock has libdbus-sys (keyring -> dbus-secret-service),
+        #    whose build script finds dbus-1 with pkg-config and links it dynamically (its
+        #    `vendored` feature is off); CI installs libdbus-1-dev for it.
+        #  - glibc, gcc-libs: the C runtime of every Rust executable.
+        # Not linked, loaded with dlopen (so only the spec list above covers them):
+        # fontconfig (fontique `fontconfig-dlopen`), wayland (wayland-sys `dlopen`), X11 and
+        # xcb (x11-dl, tiny-xlib `dlopen`, x11rb `dl-libxcb`), xkbcommon (xkbcommon-dl),
+        # Vulkan and EGL (ash `loaded`, khronos-egl `dynamic`). SQLite is `bundled`.
+        self.assertEqual(self.render.LINKED_PACKAGES, {"libdbus-1.so.3": "dbus", "libc.so.6": "glibc", "libgcc_s.so.1": "gcc-libs"})
+        self.assertEqual(set(self.render.DEPENDS), runtime | {"dbus", "glibc", "gcc-libs"})
         self.assertEqual(len(self.render.DEPENDS), len(set(self.render.DEPENDS)))
         pkgbuild, _ = self.rendered()
-        listed = re.search(r"depends=\((.*)\)", pkgbuild).group(1).replace("'", "").split()
-        self.assertEqual(listed, sorted(expected))
+        listed = dict_search(r"^depends=\((.*)\)$", pkgbuild, "depends=(...)").replace("'", "").split()
+        self.assertEqual(listed, sorted(set(self.render.DEPENDS)))
+
+    def test_the_evidence_for_the_linked_libraries_is_still_true(self):
+        lock = (ROOT / "Cargo.lock").read_text()
+        self.assertIn('name = "libdbus-sys"', lock)
+        for workflow in ("native-platforms.yml", "quality.yml"):
+            self.assertIn("libdbus-1-dev", (ROOT / ".github/workflows" / workflow).read_text())
+        # Cargo.toml turns fontconfig's dlopen on, so it is not linked.
+        self.assertIn('features = ["fontconfig-dlopen"]', (ROOT / "Cargo.toml").read_text())
+        self.assertIn('features = ["backup", "bundled", "functions"]', (ROOT / "crates/rmail-core/Cargo.toml").read_text())
+        # No other crate links a system library: the sys crates in the lock file
+        # are either the ones above, bundled/dlopened, or not built for Linux.
+        sys_crates = set(re.findall(r'^name = "([\w-]+-sys)"$', lock, re.M))
+        known = {
+            "libdbus-sys", "libsqlite3-sys", "aws-lc-sys", "wayland-sys", "yeslogic-fontconfig-sys",
+            "clang-sys", "core-foundation-sys", "dirs-sys", "drm-sys", "gbm-sys", "input-sys", "jni-sys",
+            "js-sys", "libseat-sys", "libudev-sys", "linux-raw-sys", "ndk-sys", "objc-sys",
+            "renderdoc-sys", "security-framework-sys", "system-configuration-sys", "web-sys", "windows-sys",
+        }
+        self.assertEqual(sys_crates - known, set(), "a new -sys crate: check whether it links a system library")
+
+    def test_pkgver_orders_like_pacman_expects(self):
+        # The old underscore form ranks a preview above its own final release.
+        self.assertGreater(rpmvercmp("0.1.0_alpha.7", "0.1.0"), 0)
+        order = ["0.1.0alpha.7", "0.1.0alpha.8", "0.1.0alpha.10", "0.1.0beta.1", "0.1.0rc.1", "0.1.0", "0.1.1", "0.2.0alpha.1", "1.0.0"]
+        for older, newer in zip(order, order[1:]):
+            self.assertEqual(rpmvercmp(older, newer), -1, (older, newer))
+            self.assertEqual(rpmvercmp(newer, older), 1, (older, newer))
+        for version in ("0.1.0-alpha.7", "0.1.0-alpha.8", "0.1.0-beta.1", "0.1.0-rc.2", "0.1.0", "0.1.1"):
+            self.assertEqual(self.render.pkgver(version), version.replace("-", ""))
+        self.assertEqual(self.render.pkgver("0.1.0"), "0.1.0")
 
     def test_rejects_malformed_input(self):
         for args in (["--version", "0.1", "--sha256", SHA], ["--version", VERSION, "--sha256", "ab"], ["--version", "1.0.0_x", "--sha256", SHA]):
@@ -169,7 +288,7 @@ def fake_project(version="0.1.0-alpha.7", metainfo_version="0.1.0-alpha.7"):
 
 
 class PublishTests(unittest.TestCase):
-    def publish(self, version=VERSION, cargo=VERSION, metainfo=VERSION, sums=None, dirty=False, cloned=False):
+    def publish(self, version=VERSION, cargo=VERSION, metainfo=VERSION, sums=None, dirty=False, cloned=False, gh_fail=False):
         root = fake_project(cargo, metainfo)
         self.addCleanup(shutil.rmtree, root)
         stubs = root / "stubs"
@@ -182,6 +301,8 @@ class PublishTests(unittest.TestCase):
             [[ "$1" == -C ]] && shift 2
             case "$1" in
               clone) mkdir -p "${@: -1}/.git" ;;
+              # A clone made from an empty AUR repository has no upstream branch.
+              pull) [[ "$*" == "pull --ff-only origin master" ]] || { echo "fatal: no tracking information" >&2; exit 1; } ;;
               status) [[ "$STUB_DIRTY" == 1 ]] && echo ' M PKGBUILD' || true ;;
               diff) exit 1 ;;
             esac
@@ -190,6 +311,7 @@ class PublishTests(unittest.TestCase):
         (stubs / "gh").write_text(textwrap.dedent("""\
             #!/usr/bin/env bash
             echo "gh $*" >> "$STUB_LOG"
+            [[ "$STUB_GH_FAIL" == 1 ]] && { echo "gh: HTTP 404" >&2; exit 1; }
             while [[ $# -gt 0 ]]; do [[ "$1" == --dir ]] && dir="$2"; shift; done
             mkdir -p "$dir"
             printf '%s' "$STUB_SUMS" > "$dir/SHA256SUMS"
@@ -203,7 +325,7 @@ class PublishTests(unittest.TestCase):
             ["bash", str(root / "scripts/publish-aur.sh"), version],
             cwd=root, capture_output=True, text=True,
             env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "STUB_LOG": str(log),
-                 "STUB_SUMS": sums, "STUB_DIRTY": "1" if dirty else "0"},
+                 "STUB_SUMS": sums, "STUB_DIRTY": "1" if dirty else "0", "STUB_GH_FAIL": "1" if gh_fail else "0"},
         )
         calls = log.read_text().splitlines() if log.exists() else []
         return result, calls, root
@@ -215,7 +337,7 @@ class PublishTests(unittest.TestCase):
         result, calls, root = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
         work = root / ".tmp/aur-rmail-bin"
-        self.assertIn(f"pkgver=0.1.0_alpha.7", (work / "PKGBUILD").read_text())
+        self.assertIn("pkgver=0.1.0alpha.7", (work / "PKGBUILD").read_text())
         self.assertIn(f"sha256sums=('{SHA}')", (work / "PKGBUILD").read_text())
         self.assertIn("\tpkgbase", "\t" + (work / ".SRCINFO").read_text().splitlines()[0])
         self.assertTrue(any("release download v0.1.0-alpha.7" in c and "denisotree/rmail" in c and "SHA256SUMS" in c for c in calls), calls)
@@ -234,6 +356,8 @@ class PublishTests(unittest.TestCase):
         verbs = self.verbs(calls)
         self.assertNotIn("clone", verbs)
         self.assertIn("pull", verbs)
+        # The pull names its remote and branch, so a clone without an upstream works too.
+        self.assertTrue(any(re.match(r"git -C \S+ pull --ff-only origin master \(in ", c) for c in calls), calls)
         self.assertLess(verbs.index("status"), verbs.index("pull"))
         self.assertLess(verbs.index("pull"), verbs.index("commit"))
 
@@ -248,6 +372,13 @@ class PublishTests(unittest.TestCase):
         result, calls, _ = self.publish(sums=f"{SHA}  rmail-{VERSION}-linux-arm64.tar.gz\n")
         self.assertNothingPublished(result, calls, ASSET)
         self.assertNotIn("clone", self.verbs(calls))
+
+    def test_failing_gh_stops_before_the_aur_is_touched(self):
+        result, calls, root = self.publish(gh_fail=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, [calls[0]])
+        self.assertTrue(calls[0].startswith("gh release download"))
+        self.assertFalse((root / ".tmp/aur-rmail-bin").exists())
 
     def test_version_must_match_cargo(self):
         result, calls, _ = self.publish(cargo="0.1.0-alpha.8")
@@ -306,7 +437,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_job_runs_only_on_tags_after_the_release_exists(self):
         job = self.job()
-        condition = re.search(r"(?s)\n    if: >-\n(.*?)\n    \w", job).group(1)
+        condition = dict_search(r"\n    if: >-\n(.*?)\n    \w", job, "`if: >-` condition of the aur job", re.S)
         self.assertIn("github.event_name == 'push'", condition)
         self.assertIn("github.ref_type == 'tag'", condition)
         self.assertIn("needs.release.result == 'success'", condition)
@@ -333,6 +464,9 @@ class WorkflowTests(unittest.TestCase):
         ):
             self.assertIn(needle, job)
         self.assertIn("useradd", job)
+        self.assertRegex(job, r"install -m440 /dev/stdin /etc/sudoers\.d/builder")
+        self.assertIn('previous="${previous//-/}"', job)
+        self.assertNotIn("//-/_", job)
         self.assertIn("runuser -u builder", job)
 
     def test_piped_run_blocks_name_bash_and_all_blocks_parse(self):

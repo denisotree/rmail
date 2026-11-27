@@ -30,7 +30,7 @@ if [[ -d "$work/.git" ]]; then
     printf 'The AUR clone %s has uncommitted changes; commit or discard them first.\n' "$work" >&2
     exit 1
   fi
-  git -C "$work" pull --ff-only
+  git -C "$work" pull --ff-only origin master
 elif [[ -e "$work" ]]; then
   printf '%s exists but is not a git clone of rmail-bin.\n' "$work" >&2
   exit 1

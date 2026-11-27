@@ -36,9 +36,13 @@ The script:
    or pulls it, and stops if that clone has uncommitted changes;
 5. commits `Update to <version>` and pushes to `master`.
 
-`pkgver` is the version with `-` written as `_` (`0.1.0-alpha.7` becomes
-`0.1.0_alpha.7`), and `pkgrel` stays 1: a packaging fix without a new release
-bumps `pkgrel` in `PKGBUILD.in`.
+`pkgver` is the version with the `-` dropped (`0.1.0-alpha.7` becomes
+`0.1.0alpha.7`; `1.2.3` stays), and `pkgrel` stays 1: a packaging fix without a
+new release bumps `pkgrel` in `PKGBUILD.in`. Pacman's `vercmp` ranks
+`0.1.0alpha.7` before `0.1.0alpha.8` and before `0.1.0`; an underscore
+(`0.1.0_alpha.7`) would rank after `0.1.0`, so a preview would outrank its own
+release. The download is still named after the Cargo version, through the
+`_version` variable in the PKGBUILD.
 
 ## Checking the files
 
@@ -52,9 +56,12 @@ namcap PKGBUILD *.pkg.tar.zst
 
 ## Dependencies
 
-`depends` lists an Arch package for each library in the RPM spec's `Requires`
-(`resources/rpm/rmail.spec.in`), plus `hicolor-icon-theme`, `xdg-utils`, `glibc`
-and `gcc-libs`. `scripts/test-render-pkgbuild.py` keeps the list equal to the
-spec. When a release links a new library, add it to the spec and to
-`SONAME_PACKAGES` in `scripts/render-pkgbuild.py`. The `aur` job fails if
-`namcap` finds a linked library that `depends` misses.
+`depends` holds an Arch package for each library in the RPM spec's `Requires`
+(`resources/rpm/rmail.spec.in`: the libraries loaded at run time), for
+`libdbus-1.so.3` (`dbus`, the one system library the executable links directly,
+through `libdbus-sys`), and for `glibc`, `gcc-libs`, `hicolor-icon-theme` and
+`xdg-utils`. `optdepends` mirror the spec's Recommends. The evidence for each
+choice is in `scripts/test-render-pkgbuild.py`. When a release links or loads
+a new library, add it to the spec or `LINKED_PACKAGES` in
+`scripts/render-pkgbuild.py`. The `aur` job fails if `namcap` finds a linked
+library that `depends` misses.

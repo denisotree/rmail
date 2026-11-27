@@ -887,7 +887,7 @@ jobs:
           python3 scripts/render-pkgbuild.py --version "$version" --sha256sums SHA256SUMS --out aur-build
           # makepkg refuses to run as root, and -s installs with sudo.
           useradd --create-home builder
-          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' | install -m440 /dev/stdin /etc/sudoers.d/builder
           chown -R builder aur-build
       - name: Compare .SRCINFO with makepkg
         shell: bash
@@ -919,6 +919,6 @@ jobs:
             exit 0
           fi
           previous="${previous_tag#v}"
-          previous="${previous//-/_}"
+          previous="${previous//-/}"
           echo "vercmp $new $previous"
           [[ "$(vercmp "$new" "$previous")" -gt 0 ]]

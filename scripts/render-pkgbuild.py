@@ -20,9 +20,10 @@ TEMPLATE = ROOT / "packaging/aur/rmail-bin/PKGBUILD.in"
 METAINFO = ROOT / "resources/io.github.denisotree.rmail.metainfo.xml"
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?")
 
-# The libraries the executable loads, as the RPM spec and test-rpm.sh list them
-# (test-render-pkgbuild.py keeps this equal to the spec), and the Arch package
-# that ships each one.
+# Libraries the executable loads with dlopen, as the RPM spec and test-rpm.sh
+# list them (test-render-pkgbuild.py keeps this equal to the spec), and the Arch
+# package that ships each one. rpmbuild and dpkg-shlibdeps add the linked
+# libraries on their own, so the spec never names those: see LINKED_PACKAGES.
 SONAME_PACKAGES = {
     "libfontconfig.so.1": "fontconfig",
     "libX11.so.6": "libx11",
@@ -33,16 +34,35 @@ SONAME_PACKAGES = {
     "libxkbcommon.so.0": "libxkbcommon",
     "libxkbcommon-x11.so.0": "libxkbcommon-x11",
 }
-# Packages for the non-library requirements of the RPM spec, plus the C runtime
-# of every Rust executable.
-DEPENDS = sorted({*SONAME_PACKAGES.values(), "hicolor-icon-theme", "xdg-utils", "glibc", "gcc-libs"})
+# Libraries the executable links directly, found in the build graph because
+# there is no Linux binary to read DT_NEEDED from here. libdbus-sys (keyring)
+# finds dbus-1 with pkg-config and links it dynamically; the others are the C
+# runtime of every Rust executable. The evidence is checked in the tests, and
+# the `aur` job's namcap run is the final check on a real binary.
+LINKED_PACKAGES = {
+    "libdbus-1.so.3": "dbus",
+    "libc.so.6": "glibc",
+    "libgcc_s.so.1": "gcc-libs",
+}
+# Non-library requirements of the RPM spec.
+SPEC_PACKAGES = ("hicolor-icon-theme", "xdg-utils")
+DEPENDS = sorted({*SONAME_PACKAGES.values(), *LINKED_PACKAGES.values(), *SPEC_PACKAGES})
+# The spec's Recommends, with the reason each helps.
+OPTDEPENDS = {
+    "gnome-keyring": "store account passwords in the Secret Service keyring",
+    "gnupg": "OpenPGP signing and encryption",
+    "pinentry": "ask for OpenPGP key passphrases",
+    "xdg-desktop-portal": "file pickers, background and autostart requests",
+}
 
 DESCRIPTION = "Native, offline-first email, calendar and contacts client (pre-built binary)"
 URL = "https://github.com/denisotree/rmail"
 
 
 def pkgver(version):
-    return version.replace("-", "_")
+    # Without the dash, 0.1.0alpha.7 sorts before 0.1.0 under pacman's rpmvercmp.
+    # An underscore ("0.1.0_alpha.7") would sort after it.
+    return version.replace("-", "")
 
 
 def source(version):
@@ -65,6 +85,7 @@ def pkgbuild(version, sha256):
         "@VERSION@": version,
         "@PKGVER@": pkgver(version),
         "@DEPENDS@": " ".join(f"'{name}'" for name in DEPENDS),
+        "@OPTDEPENDS@": "\n".join(f"    '{name}: {reason}'" for name, reason in sorted(OPTDEPENDS.items())),
         "@SHA256@": sha256,
     }
     for key, value in values.items():
@@ -78,7 +99,9 @@ def srcinfo(version, sha256):
         ("pkgdesc", DESCRIPTION), ("pkgver", pkgver(version)), ("pkgrel", "1"), ("url", URL),
         ("arch", "x86_64"), ("license", "AGPL-3.0-only"),
         *(("depends", name) for name in DEPENDS),
+        *(("optdepends", f"{name}: {reason}") for name, reason in sorted(OPTDEPENDS.items())),
         ("provides", "rmail"), ("conflicts", "rmail"),
+        ("options", "!debug"), ("options", "!strip"),
         ("source", source(version)[1]), ("sha256sums", sha256),
     ]
     body = "".join(f"\t{key} = {value}\n" for key, value in fields)
