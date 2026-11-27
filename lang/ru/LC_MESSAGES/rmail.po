@@ -9542,7 +9542,7 @@ msgstr "Скрыть"
 
 #: ui/dialogs/settings-dialog.slint:3349
 msgid "Configure"
-msgstr "Изменить"
+msgstr "Настроить"
 
 #: ui/dialogs/settings-dialog.slint:3352 ui/dialogs/settings-dialog.slint:3353
 msgid "Gmail desktop client ID"
