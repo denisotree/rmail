@@ -843,6 +843,37 @@ fn culled_text_tiles_match_a_full_surface() {
 }
 
 #[test]
+fn caret_keys_follow_each_platform() {
+    use super::interaction::caret_key;
+    use NamedKey::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, End, Home};
+    // Slint's control is Command on Apple platforms and its meta Control.
+    let command = InputModifiers::new(true, false, false, false);
+    let option = InputModifiers::new(false, false, true, false);
+    let control = InputModifiers::new(false, false, false, true);
+    let none = InputModifiers::default();
+    for mods in [command, control] {
+        assert_eq!(caret_key(true, ArrowLeft, mods), (Home, false));
+        assert_eq!(caret_key(true, ArrowRight, mods), (End, false));
+        assert_eq!(caret_key(true, ArrowUp, mods), (Home, true));
+        assert_eq!(caret_key(true, ArrowDown, mods), (End, true));
+        assert_eq!(caret_key(true, Home, mods), (Home, true));
+        assert_eq!(caret_key(true, End, mods), (End, true));
+    }
+    for apple in [true, false] {
+        assert_eq!(caret_key(apple, ArrowLeft, option), (ArrowLeft, true));
+        assert_eq!(caret_key(apple, ArrowRight, option), (ArrowRight, true));
+        assert_eq!(caret_key(apple, ArrowLeft, none), (ArrowLeft, false));
+        assert_eq!(caret_key(apple, Home, none), (Home, false));
+    }
+    // Elsewhere any modifier moves by word, and Home and End to the text's edge.
+    for mods in [command, control] {
+        assert_eq!(caret_key(false, ArrowLeft, mods), (ArrowLeft, true));
+        assert_eq!(caret_key(false, ArrowUp, mods), (ArrowUp, true));
+        assert_eq!(caret_key(false, Home, mods), (Home, true));
+    }
+}
+
+#[test]
 fn modified_arrows_move_the_caret_as_the_platform_does() {
     let line = "Cafe\u{301} hello linked world";
     let select = |key: &str, control: bool, alt: bool| {

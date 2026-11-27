@@ -3,6 +3,25 @@ use super::*;
 use parley::layout::{Affinity, Cursor, Selection};
 use unicode_segmentation::UnicodeSegmentation;
 
+/// The key a caret move acts as, and whether it goes by word, or for Home
+/// and End to the text's edge, on an Apple platform (`apple`) or another.
+pub(super) fn caret_key(apple: bool, key: NamedKey, mods: InputModifiers) -> (NamedKey, bool) {
+    // Slint reports Command as control and Control as meta on Apple
+    // platforms, where both move to the line's edge, or with Up and Down the
+    // text's, and Option by word.
+    if apple && (mods.control || mods.meta) {
+        match key {
+            NamedKey::ArrowLeft => (NamedKey::Home, false),
+            NamedKey::ArrowRight => (NamedKey::End, false),
+            NamedKey::ArrowUp => (NamedKey::Home, true),
+            NamedKey::ArrowDown => (NamedKey::End, true),
+            key => (key, true),
+        }
+    } else {
+        (key, mods.control || mods.alt || mods.meta)
+    }
+}
+
 impl GpuEmailRenderer {
     pub(super) fn pointer_input(
         &mut self,
@@ -211,21 +230,7 @@ impl GpuEmailRenderer {
             return;
         };
         let selection = Selection::from_byte_index(&inline.layout, offset, Affinity::Downstream);
-        // Slint reports Command as control and Control as meta on Apple
-        // platforms, where both move to the line's edge, or with Up and
-        // Down the text's, and Option by word, as Home and End do with a
-        // modifier below.
-        let (key, word) = if cfg!(target_vendor = "apple") && (mods.control || mods.meta) {
-            match key {
-                NamedKey::ArrowLeft => (NamedKey::Home, false),
-                NamedKey::ArrowRight => (NamedKey::End, false),
-                NamedKey::ArrowUp => (NamedKey::Home, true),
-                NamedKey::ArrowDown => (NamedKey::End, true),
-                key => (key, true),
-            }
-        } else {
-            (key, mods.control || mods.alt || mods.meta)
-        };
+        let (key, word) = caret_key(cfg!(target_vendor = "apple"), key, mods);
         let next = match key {
             NamedKey::ArrowLeft if word => selection.previous_visual_word(&inline.layout, false),
             NamedKey::ArrowRight if word => selection.next_visual_word(&inline.layout, false),
