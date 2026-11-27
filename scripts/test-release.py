@@ -1751,9 +1751,10 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         for name in ("resources/debian/control.in", "resources/debian/source-control.in"):
             control = (root / name).read_text()
             self.assertRegex(control, r"(?m)^Package: rmail-client$")
-            # Debian's rmail installs /usr/sbin/rmail and /usr/share/doc/rmail,
-            # neither of which this package uses, so it declares no conflict.
-            self.assertNotIn("Conflicts:", control)
+            # Debian's rmail installs /usr/sbin/rmail, which Ubuntu's PATH
+            # finds before /usr/bin/rmail, so it would shadow the client for
+            # `Exec=rmail`. No shared file, but the packages can't coexist.
+            self.assertRegex(control, r"(?m)^Conflicts: rmail$")
         spec = (root / "resources/rpm/rmail.spec.in").read_text()
         self.assertRegex(spec, r"(?m)^Name: +rmail-client$")
         self.assertIn("%{_bindir}/rmail\n", spec)

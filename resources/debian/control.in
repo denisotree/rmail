@@ -5,6 +5,7 @@ Priority: optional
 Architecture: @ARCHITECTURE@
 Maintainer: denisotree <denisotree@users.noreply.github.com>
 Depends: @DEPENDS@
+Conflicts: rmail
 Recommends: xdg-desktop-portal, gnome-keyring, gnupg, pinentry-gnome3 | pinentry-qt
 Homepage: https://github.com/denisotree/rmail
 Description: Native Slint mail client

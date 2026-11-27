@@ -60,6 +60,9 @@ and openSUSE already have a package called `rmail` (sendmail's UUCP mail
 handler). The command they install is still `rmail`. On Fedora and openSUSE the
 RPM can't be installed next to sendmail's `rmail`, which uses the same
 `/usr/bin/rmail`.
+On Debian and Ubuntu the deb declares a conflict with `rmail` too, because
+Ubuntu looks in `/usr/sbin` before `/usr/bin` and would start sendmail's
+`/usr/sbin/rmail` instead of the client.
 
 ```bash
 sudo dnf install ./rmail-client-<version>-linux-x64.rpm
