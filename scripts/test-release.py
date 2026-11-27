@@ -1293,10 +1293,20 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         workflow = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text()
         job = workflow[workflow.index("\n  macos:"):workflow.index("\n  android:")]
         # Pull requests run without the environment, so they never see its secrets.
+        # Only a v* tag ref may use it: the environment refuses branch refs, so a
+        # manual run from a branch must go without it and build ad hoc.
         self.assertIn(
-            "    environment: ${{ github.event_name != 'pull_request' && 'macos-release' || '' }}\n", job,
+            "    environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')"
+            " && 'apple-release' || '' }}\n", job,
         )
         steps = {step["name"]: step["run"] for step in self.macos_job_steps() if step["run"]}
+        importing = steps["Import Developer ID certificate and notarization key"]
+        # The certificate is readable by its owner only, like the notary key.
+        self.assertRegex(importing, r'\(umask 077; printf .* > "\$certificate"\)')
+        self.assertRegex(importing, r'\(umask 077; printf .* > "\$key_path"\)')
+        # An empty array breaks "${originals[@]}" under `set -u` on bash 3.2.
+        for body in (importing, steps["Remove signing material"]):
+            self.assertNotIn('"${originals[@]}"', body.replace('${originals[@]+"${originals[@]}"}', ""))
         saved = 'original-keychains.txt'
         self.assertIn(saved, steps["Import Developer ID certificate and notarization key"])
         cleanup = steps["Remove signing material"]
@@ -1308,6 +1318,10 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         text = " ".join((SCRIPTS.parent / "docs/install.md").read_text().split())
         self.assertNotIn("macOS previews are ad-hoc", text)
         self.assertIn("Developer ID certificate and notarized by Apple", text)
+        setup = (SCRIPTS.parent / "docs/release-setup.md").read_text()
+        # One environment holds the Apple secrets for the macOS and iOS jobs.
+        self.assertIn("apple-release", setup)
+        self.assertNotIn("macos-release", setup)
 
     @staticmethod
     def write_ios_ipa(path, version, **changes):
