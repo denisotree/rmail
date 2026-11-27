@@ -1187,8 +1187,7 @@ fn long_quoted_conversations_paint_with_the_software_renderer() {
 fn messages_growing_as_images_load_paint_with_the_software_renderer() {
     use base64::Engine;
     // The column scales each small image to about 600×3000px. Tiny sources
-    // decode at once, leaving the image queue all documents share to other
-    // tests.
+    // decode at once.
     let mut png = std::io::Cursor::new(Vec::new());
     image::RgbaImage::from_pixel(4, 20, image::Rgba([32, 96, 192, 255]))
         .write_to(&mut png, image::ImageFormat::Png)

@@ -1,5 +1,5 @@
 use super::{ResourcePriorities, resource_key};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
 // A fixed unit keeps semaphore permits small while bounding overlapping
@@ -36,9 +36,25 @@ pub(super) struct Slot {
     active: bool,
 }
 
+/// The queue every email document in the app shares.
+///
+/// A waiter takes a free slot only when its runtime polls it. The app's
+/// runtime always runs, but each test drives its own only while it waits,
+/// so in tests a queue shared across test threads held one test's images
+/// behind another test's queued ones until that test waited again. Each
+/// test thread gets its own queue, as each app does.
+#[cfg(not(test))]
 pub(super) fn shared() -> Arc<Scheduler> {
-    static INSTANCE: OnceLock<Arc<Scheduler>> = OnceLock::new();
+    static INSTANCE: std::sync::OnceLock<Arc<Scheduler>> = std::sync::OnceLock::new();
     INSTANCE.get_or_init(|| Scheduler::new(4, 3)).clone()
+}
+
+#[cfg(test)]
+pub(super) fn shared() -> Arc<Scheduler> {
+    thread_local! {
+        static INSTANCE: Arc<Scheduler> = Scheduler::new(4, 3);
+    }
+    INSTANCE.with(Arc::clone)
 }
 
 impl Scheduler {
