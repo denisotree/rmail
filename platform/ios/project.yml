@@ -26,6 +26,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only standard TLS: no export-compliance question in App Store Connect.
         ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
         NSLocalNetworkUsageDescription: rmail connects to mail servers on your local network.
         UIBackgroundModes: [fetch]
         UILaunchScreen: {}
