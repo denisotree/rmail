@@ -211,7 +211,21 @@ impl GpuEmailRenderer {
             return;
         };
         let selection = Selection::from_byte_index(&inline.layout, offset, Affinity::Downstream);
-        let word = mods.control || mods.alt || mods.meta;
+        // Slint reports Command as control and Control as meta on Apple
+        // platforms, where both move to the line's edge, or with Up and
+        // Down the text's, and Option by word, as Home and End do with a
+        // modifier below.
+        let (key, word) = if cfg!(target_vendor = "apple") && (mods.control || mods.meta) {
+            match key {
+                NamedKey::ArrowLeft => (NamedKey::Home, false),
+                NamedKey::ArrowRight => (NamedKey::End, false),
+                NamedKey::ArrowUp => (NamedKey::Home, true),
+                NamedKey::ArrowDown => (NamedKey::End, true),
+                key => (key, true),
+            }
+        } else {
+            (key, mods.control || mods.alt || mods.meta)
+        };
         let next = match key {
             NamedKey::ArrowLeft if word => selection.previous_visual_word(&inline.layout, false),
             NamedKey::ArrowRight if word => selection.next_visual_word(&inline.layout, false),

@@ -843,6 +843,38 @@ fn culled_text_tiles_match_a_full_surface() {
 }
 
 #[test]
+fn modified_arrows_move_the_caret_as_the_platform_does() {
+    let line = "Cafe\u{301} hello linked world";
+    let select = |key: &str, control: bool, alt: bool| {
+        let mut r = renderer(BODY);
+        r.handle_key_event(
+            key,
+            true,
+            false,
+            InputModifiers::new(control, true, alt, false),
+        );
+        r.selected_text()
+    };
+    // Option, or Alt, moves by word.
+    assert_eq!(
+        select("\u{f703}", false, true).as_deref(),
+        Some("Cafe\u{301}")
+    );
+    // Slint reports Command as control on Apple platforms, where it moves
+    // to the end of the line, or with Down of the text. Control moves by
+    // word elsewhere.
+    if cfg!(target_vendor = "apple") {
+        assert_eq!(select("\u{f703}", true, false).as_deref(), Some(line));
+        assert_eq!(select("\u{f701}", true, false).as_deref(), Some(line));
+    } else {
+        assert_eq!(
+            select("\u{f703}", true, false).as_deref(),
+            Some("Cafe\u{301}")
+        );
+    }
+}
+
+#[test]
 fn ctrl_a_unicode_shift_caret_and_selection_restore() {
     let mut r = renderer(BODY);
     r.handle_key_event(
