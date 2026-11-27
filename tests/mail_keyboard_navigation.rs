@@ -231,6 +231,14 @@ fn targets_follow_visible_message_order_and_identity() {
     );
 }
 
+/// The key that trashes mail: Shortcuts.trash is Backspace, labelled "delete",
+/// on Apple keyboards, as in Apple Mail, and Delete elsewhere.
+const TRASH_KEY: slint::platform::Key = if cfg!(target_vendor = "apple") {
+    slint::platform::Key::Backspace
+} else {
+    slint::platform::Key::Delete
+};
+
 fn key(window: &slint::Window, key: impl Into<slint::SharedString>) {
     let text = key.into();
     window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
@@ -655,7 +663,7 @@ fn mail_shortcuts_act_on_what_has_focus() {
     assert_eq!(selected.get(), 2, "the next message opens");
     key(ui.window(), "j");
     assert_eq!(take(), [(2, "spam".to_owned())]);
-    key(ui.window(), Key::Delete);
+    key(ui.window(), TRASH_KEY);
     assert_eq!(take(), [(3, "trash".to_owned())]);
     assert_eq!(selected.get(), 2, "the last row moves back instead");
     chord(ui.window(), Key::Shift, "A");
@@ -663,7 +671,7 @@ fn mail_shortcuts_act_on_what_has_focus() {
 
     ui.set_trash(true);
     selected.set(-1);
-    key(ui.window(), Key::Delete);
+    key(ui.window(), TRASH_KEY);
     assert_eq!(take(), [(2, "delete_permanently".to_owned())]);
     assert_eq!(selected.get(), -1, "the cursor waits for the confirmation");
     ui.set_trash(false);
@@ -680,7 +688,7 @@ fn mail_shortcuts_act_on_what_has_focus() {
     // In the reader they act on the open conversation, as its toolbar does.
     key(ui.window(), Key::Return);
     key(ui.window(), "j");
-    key(ui.window(), Key::Delete);
+    key(ui.window(), TRASH_KEY);
     assert_eq!(take(), [(0, "spam".to_owned()), (0, "trash".to_owned())]);
     ui.set_draft(true);
     key(ui.window(), "a");
@@ -695,14 +703,21 @@ fn mail_shortcuts_act_on_what_has_focus() {
     chord(ui.window(), Key::Control, "k");
     key(ui.window(), "b");
     assert_eq!(searched.borrow().as_str(), "b", "the query is selected");
-    key(ui.window(), Key::Delete);
-    assert!(take().is_empty(), "Delete edits the query");
+    key(ui.window(), TRASH_KEY);
+    assert!(take().is_empty(), "the trash key edits the query");
+    // Backspace takes the b before the caret; Delete has nothing after it.
+    let edited = if cfg!(target_vendor = "apple") {
+        ""
+    } else {
+        "b"
+    };
+    assert_eq!(searched.borrow().as_str(), edited);
     chord(ui.window(), Key::Control, "n");
     assert_eq!(composed.get(), 1);
     // A function key types nothing, so it works from the search field too.
     key(ui.window(), Key::F5);
     assert_eq!(checked(), ["in view"]);
-    assert_eq!(searched.borrow().as_str(), "b");
+    assert_eq!(searched.borrow().as_str(), edited);
 
     ui.set_layout_mode("minimal".into());
     slint::platform::update_timers_and_animations();

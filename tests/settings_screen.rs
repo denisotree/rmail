@@ -133,6 +133,14 @@ fn drag(app: &AppWindow, from: LogicalPosition, by: f32) {
     window.dispatch_event(WindowEvent::PointerExited);
 }
 
+/// The key that trashes mail: Shortcuts.trash is Backspace, labelled "delete",
+/// on Apple keyboards, as in Apple Mail, and Delete elsewhere.
+const TRASH_KEY: Key = if cfg!(target_vendor = "apple") {
+    Key::Backspace
+} else {
+    Key::Delete
+};
+
 fn key(app: &AppWindow, key: impl Into<slint::SharedString>) {
     let text = key.into();
     app.window()
@@ -203,9 +211,9 @@ fn settings_replaces_the_screen_it_opens_from() {
     });
     let take = || std::mem::take(&mut *acted.borrow_mut());
 
-    // Opening a row gives the list the keyboard, and Delete trashes the row.
+    // Opening a row gives the list the keyboard, and the trash key trashes the row.
     labelled(&app, "First sender, First message").accessible_action(&AccessibilityAction::Default);
-    key(&app, Key::Delete);
+    key(&app, TRASH_KEY);
     assert_eq!(take(), [(1, "trash".to_owned())]);
     let divider = labelled(&app, "Message list width");
     let divider_at = centre(&divider);
@@ -224,11 +232,7 @@ fn settings_replaces_the_screen_it_opens_from() {
     assert!(!checked(&rail(&app, "Mail")));
     assert!(find(&app, "Message list width").is_none());
     assert!(find(&app, "First sender, First message").is_none());
-    for shortcut in [
-        Key::Delete.into(),
-        slint::SharedString::from("a"),
-        "j".into(),
-    ] {
+    for shortcut in [TRASH_KEY.into(), slint::SharedString::from("a"), "j".into()] {
         key(&app, shortcut);
     }
     assert!(take().is_empty(), "Settings passed keys to mail");
