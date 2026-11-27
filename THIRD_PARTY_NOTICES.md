@@ -203,6 +203,15 @@ Renderer regression tests also use two fonts derived from it under SIL OFL
 1.1, with bitmap strikes added. Their license and reproduction instructions
 are retained in [`resources/test-fonts`](resources/test-fonts).
 
+## DejaVu Sans (test-only)
+
+Fit tests use Cyrillic subsets of DejaVu Sans 2.37 (regular and bold), under
+the Bitstream Vera and DejaVu licence: Bitstream Vera is (c) 2003 Bitstream,
+Inc., glyphs from Arev are (c) 2006 Tavmjong Bah, and DejaVu changes are in the
+public domain. The subsets are not bundled into the application. Their licence,
+source, checksums and reproduction steps are retained in
+[`resources/test-fonts`](resources/test-fonts).
+
 ## Noto Emoji
 
 The bundled Noto Emoji font is distributed under the SIL Open Font License

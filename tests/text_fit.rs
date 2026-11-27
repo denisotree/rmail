@@ -2,7 +2,8 @@
 // the font size the desktop reports, so a height tuned for Slint's 12px
 // fallback cuts the bottom off glyphs where KDE reports 10pt (13.3px) or
 // GNOME 11pt (14.7px). This lays out the real window in each state below at
-// those base sizes, in English and the translations the bundled font covers.
+// those base sizes, in English and the translations the bundled font covers,
+// plus Russian with a Cyrillic test font.
 // Each text element must get the size its own content needs, no clipping
 // container may cut it, and a button's label must stay inside the button.
 // Compared with the English layout at the fallback size, a text must not
@@ -49,10 +50,19 @@ use std::time::Duration;
 // Slint's fallback, then KDE 10pt, GNOME 11pt and a 12pt desktop font.
 const BASE_FONT_SIZES: [f32; 4] = [12.0, 40.0 / 3.0, 44.0 / 3.0, 16.0];
 const WINDOWS: [(&str, u32, u32); 2] = [("desktop", 1320, 800), ("phone", 390, 844)];
-// Catalogs the bundled font covers, at the fallback and the largest size;
-// their longer strings mostly test widths. Russian and Chinese text falls
-// back to system fonts, which differ between machines.
-const TRANSLATIONS: [&str; 4] = ["de", "es", "fr", "tr"];
+// Catalogs checked at the fallback and the largest size; their longer strings
+// mostly test widths. The bundled font has no Cyrillic, so Russian uses the
+// test font registered by `use_cyrillic_test_font`. Chinese text falls back to
+// system fonts, which differ between machines, so it is not checked.
+const TRANSLATIONS: [&str; 5] = ["de", "es", "fr", "ru", "tr"];
+// DejaVu Sans is among the widest common Cyrillic faces (wider than Noto Sans,
+// Cantarell, Roboto, Arial and the macOS and Windows UI fonts), so a Russian
+// text that fits it fits what users see. Subset to Cyrillic and punctuation;
+// see resources/test-fonts/README.md.
+const CYRILLIC_FONTS: [&[u8]; 2] = [
+    include_bytes!("../resources/test-fonts/DejaVuSans-Cyrillic.ttf"),
+    include_bytes!("../resources/test-fonts/DejaVuSans-Bold-Cyrillic.ttf"),
+];
 // Measured sizes are rounded up to whole logical pixels.
 const TOLERANCE: f32 = 0.5;
 // Line boxes leave room above capitals and below descenders, so stacked
@@ -73,6 +83,27 @@ impl Platform for Headless {
     fn duration_since_start(&self) -> Duration {
         CLOCK.get()
     }
+}
+
+// Makes Cyrillic text come from the test font on every machine, instead of
+// from whichever system font fontconfig or CoreText would pick.
+fn use_cyrillic_test_font() {
+    use parley::fontique::{Blob, FallbackKey, Language, Script};
+    use std::sync::Arc;
+    let mut collection = slint::fontique_012::shared_collection();
+    let families: Vec<_> = CYRILLIC_FONTS
+        .into_iter()
+        .flat_map(|data| collection.register_fonts(Blob::new(Arc::new(data)), None))
+        .map(|(family, _)| family)
+        .collect();
+    assert!(!families.is_empty(), "the Cyrillic test font registers");
+    let cyrillic = Script::from_bytes(*b"Cyrl");
+    collection.set_fallbacks(FallbackKey::new(cyrillic, None), families.iter().copied());
+    let russian = Language::parse("ru").unwrap();
+    collection.set_fallbacks(
+        FallbackKey::new(cyrillic, Some(&russian)),
+        families.iter().copied(),
+    );
 }
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
@@ -1676,6 +1707,7 @@ struct Occurrence {
 fn text_fits_at_desktop_font_sizes() {
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
+    use_cyrillic_test_font();
     let app = AppWindow::new().unwrap();
     apply_fixture(&app);
     app.show().unwrap();

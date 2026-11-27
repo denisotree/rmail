@@ -4639,7 +4639,7 @@ msgstr "Месяц"
 
 #: ui/components/calendar.slint:745 ui/components/calendar.slint:1008
 msgid "Agenda"
-msgstr "Расписание"
+msgstr "Список"
 
 #: ui/components/calendar.slint:759 ui/components/calendar.slint:1020
 msgid "Local time · {}"
@@ -6940,7 +6940,7 @@ msgstr "ВРЕМЯ НАЧАЛА"
 
 #: ui/dialogs/calendar-event-dialog.slint:58
 msgid "DURATION (MINUTES)"
-msgstr "ПРОДОЛЖИТЕЛЬНОСТЬ (МИНУТЫ)"
+msgstr "ДЛИТЕЛЬНОСТЬ (МИН)"
 
 #: ui/dialogs/calendar-event-dialog.slint:59
 msgid "60"
@@ -9227,7 +9227,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2630 ui/dialogs/settings-dialog.slint:2660
 msgid "Add profile"
-msgstr "Добавить профиль"
+msgstr "Новый профиль"
 
 #: ui/dialogs/settings-dialog.slint:2644 ui/dialogs/settings-dialog.slint:2652
 msgid "Show account color at the left edge of each message"
@@ -10118,7 +10118,7 @@ msgstr "Подключить учётную запись"
 
 #: ui/dialogs/settings-dialog.slint:4572 ui/dialogs/settings-dialog.slint:4628
 msgid "Create profile"
-msgstr "Создать профиль"
+msgstr "Создать"
 
 #: ui/dialogs/settings-dialog.slint:4629
 msgid ""
@@ -10200,7 +10200,7 @@ msgstr "Экспортировать почту POP3…"
 
 #: ui/dialogs/settings-dialog.slint:4820
 msgid "Keep my data"
-msgstr "Сохранить мои данные"
+msgstr "Оставить данные"
 
 #: ui/dialogs/settings-dialog.slint:4834
 msgid "Withdraw privacy consent?"
