@@ -4687,9 +4687,9 @@ export component SettingsDialog inherits Rectangle {
                             // A phone gives both actions the whole row, which
                             // their labels need at larger platform fonts.
                             if !root.compact : Rectangle { horizontal-stretch: 1; }
-                            Button { height: root.compact ? 44px : 34px; text: @tr("Cancel"); clicked => { root.close-profile-editor(); } }
+                            Button { height: root.compact ? 44px : 34px; min-width: max(64px, self.content-width); text: @tr("Cancel"); clicked => { root.close-profile-editor(); } }
                             Button {
-                                height: root.compact ? 44px : 34px;
+                                height: root.compact ? 44px : 34px; min-width: max(64px, self.content-width);
                                 text: root.profile-editor-id == "" ? @tr("Create profile") : @tr("Save profile");
                                 primary: true;
                                 enabled: root.profile-editor-name != "";

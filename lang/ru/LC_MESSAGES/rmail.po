@@ -10118,7 +10118,7 @@ msgstr "Подключить учётную запись"
 
 #: ui/dialogs/settings-dialog.slint:4572 ui/dialogs/settings-dialog.slint:4628
 msgid "Create profile"
-msgstr "Создать"
+msgstr "Создать профиль"
 
 #: ui/dialogs/settings-dialog.slint:4629
 msgid ""
