@@ -571,7 +571,7 @@ impl CosmicComposeEditor {
         alt: bool,
         meta: bool,
     ) -> Option<ComposeSelection> {
-        let motion = navigation_motion(key, control, alt, meta)?;
+        let motion = navigation_motion(cfg!(target_vendor = "apple"), key, control, alt, meta)?;
         let scale_factor = scale_factor.max(1.0);
         self.ensure_layout(
             document,
@@ -1509,13 +1509,21 @@ fn shown_color(color: Rgb, dark: bool) -> Rgb {
     lighten(16) | lighten(8) | lighten(0)
 }
 
-fn navigation_motion(key: &str, control: bool, alt: bool, meta: bool) -> Option<Motion> {
+/// The motion for a navigation key and Slint's modifiers on an Apple
+/// platform (`apple`) or another.
+fn navigation_motion(
+    apple: bool,
+    key: &str,
+    control: bool,
+    alt: bool,
+    meta: bool,
+) -> Option<Motion> {
     let key = key.chars().next()?;
     // Below, `meta` moves to a line's or the text's edge and `control` by word
     // or paragraph. Slint reports Command as control and Control as meta on
     // Apple platforms, where Command and Control move to the edges and Option
     // by word or paragraph.
-    let (control, meta) = if cfg!(target_vendor = "apple") {
+    let (control, meta) = if apple {
         (alt, control || meta)
     } else {
         (control, meta)
@@ -2139,27 +2147,34 @@ mod tests {
         let (left, right, up, down) = ("\u{f702}", "\u{f703}", "\u{f700}", "\u{f701}");
         // Slint's control is the Control key, or Command on Apple platforms,
         // and its meta the Super key, or Control on Apple platforms.
-        let control = |key| navigation_motion(key, true, false, false);
-        let alt = |key| navigation_motion(key, false, true, false);
-        let meta = |key| navigation_motion(key, false, false, true);
-        assert_eq!(alt(left), Some(Motion::LeftWord));
-        assert_eq!(alt(right), Some(Motion::RightWord));
-        assert_eq!(meta(left), Some(Motion::Home));
-        assert_eq!(meta(right), Some(Motion::End));
-        if cfg!(target_vendor = "apple") {
-            assert_eq!(control(left), Some(Motion::Home));
-            assert_eq!(control(right), Some(Motion::End));
-            assert_eq!(control(up), Some(Motion::BufferStart));
-            assert_eq!(control(down), Some(Motion::BufferEnd));
-            assert_eq!(alt(up), Some(Motion::ParagraphStart));
-            assert_eq!(alt(down), Some(Motion::ParagraphEnd));
-        } else {
-            assert_eq!(control(left), Some(Motion::LeftWord));
-            assert_eq!(control(right), Some(Motion::RightWord));
-            assert_eq!(control(up), Some(Motion::ParagraphStart));
-            assert_eq!(control(down), Some(Motion::ParagraphEnd));
+        for apple in [true, false] {
+            let control = |key| navigation_motion(apple, key, true, false, false);
+            let alt = |key| navigation_motion(apple, key, false, true, false);
+            let meta = |key| navigation_motion(apple, key, false, false, true);
+            let plain = |key| navigation_motion(apple, key, false, false, false);
+            assert_eq!(plain(left), Some(Motion::Left));
+            assert_eq!(plain(up), Some(Motion::Up));
+            assert_eq!(alt(left), Some(Motion::LeftWord));
+            assert_eq!(alt(right), Some(Motion::RightWord));
+            assert_eq!(meta(left), Some(Motion::Home));
+            assert_eq!(meta(right), Some(Motion::End));
             assert_eq!(meta(up), Some(Motion::BufferStart));
             assert_eq!(meta(down), Some(Motion::BufferEnd));
+            if apple {
+                assert_eq!(control(left), Some(Motion::Home));
+                assert_eq!(control(right), Some(Motion::End));
+                assert_eq!(control(up), Some(Motion::BufferStart));
+                assert_eq!(control(down), Some(Motion::BufferEnd));
+                assert_eq!(alt(up), Some(Motion::ParagraphStart));
+                assert_eq!(alt(down), Some(Motion::ParagraphEnd));
+            } else {
+                assert_eq!(control(left), Some(Motion::LeftWord));
+                assert_eq!(control(right), Some(Motion::RightWord));
+                assert_eq!(control(up), Some(Motion::ParagraphStart));
+                assert_eq!(control(down), Some(Motion::ParagraphEnd));
+                assert_eq!(alt(up), Some(Motion::Up));
+                assert_eq!(alt(down), Some(Motion::Down));
+            }
         }
     }
 
