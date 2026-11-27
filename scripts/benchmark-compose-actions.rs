@@ -1,6 +1,6 @@
 //! Measure production document export, block formatting, selection formatting and replay.
-//! rustc --edition=2024 -O scripts/benchmark-compose-actions.rs -o /tmp/compose-actions
-//! /tmp/compose-actions export uniform 1048576 10
+//! rustc --edition=2024 -O scripts/benchmark-compose-actions.rs -o .tmp/compose-actions
+//! .tmp/compose-actions export uniform 1048576 10
 //! For a matched source baseline, set COMPOSE_DOCUMENT_SOURCE to its absolute
 //! path and build with --cfg benchmark_baseline. One condition per process.
 //! Requested-live heap bytes exclude allocator overhead, layout, painting and

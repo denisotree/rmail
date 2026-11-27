@@ -1,11 +1,11 @@
 //! Standalone composer edit measurements. Build with:
-//! rustc --edition=2024 -O scripts/benchmark-compose-document.rs -o /tmp/benchmark-compose-document
-//! /tmp/benchmark-compose-document 40 > compose-document-raw.csv
+//! rustc --edition=2024 -O scripts/benchmark-compose-document.rs -o .tmp/benchmark-compose-document
+//! .tmp/benchmark-compose-document 40 > compose-document-raw.csv
 //! To compare an older revision that lacks `synchronize_key_edit`:
 //! COMPOSE_DOCUMENT_SOURCE=/absolute/path/to/rich_compose.rs \
 //!   rustc --edition=2024 -O --cfg benchmark_baseline \
-//!   scripts/benchmark-compose-document.rs -o /tmp/benchmark-compose-baseline
-//! /tmp/benchmark-compose-baseline 40 uniform > baseline-uniform.csv
+//!   scripts/benchmark-compose-document.rs -o .tmp/benchmark-compose-baseline
+//! .tmp/benchmark-compose-baseline 40 uniform > baseline-uniform.csv
 //!
 //! This samples requested heap bytes in this process, not allocator overhead,
 //! process RSS/PSS, Slint input, layout, or painting. Fixture construction and

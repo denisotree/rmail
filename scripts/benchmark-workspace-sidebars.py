@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check bounded contacts/calendar sidebar construction with slint-viewer 1.19+.
 
-Screenshots are written to /tmp/workspace-sidebars. This measures UI delegate
+Screenshots are written to workspace-sidebars in the temporary directory
+($TMPDIR; a local run points it at <repo>/.tmp). This measures UI delegate
 construction, not compiled application timing or hardware performance.
 """
 import json
@@ -11,7 +12,7 @@ import subprocess
 import tempfile
 
 REPO = Path(__file__).resolve().parents[1]
-OUTPUT = Path("/tmp/workspace-sidebars")
+OUTPUT = Path(tempfile.gettempdir()) / "workspace-sidebars"
 MARKER = "sidebar-delegate-created"
 
 
