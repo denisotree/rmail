@@ -1811,9 +1811,9 @@ export component SettingsDialog inherits Rectangle {
                                     spacing: 16px;
                                     VerticalBox {
                                         spacing: 5px;
-                                        tray-title := Text { height: max(20px, self.preferred-height); text: root.tray_supported && root.show_tray_icon ? @tr("Keep running in system tray") : @tr("Keep running in the background"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; }
+                                        tray-title := Text { height: max(20px, self.preferred-height); text: !root.tray_supported || !root.show_tray_icon ? @tr("Keep running in the background") : Platform.os == OperatingSystemType.macos ? @tr("Keep running in the menu bar") : @tr("Keep running in system tray"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; }
                                         tray-description := Text { height: max(17px, self.preferred-height); text: @tr("Closing the window hides rmail while mail continues syncing."); color: root.faint-text; font-size: TypeScale.secondary; wrap: word-wrap; }
-                                        tray-note := Text { height: max(16px, self.preferred-height); text: root.tray_supported && root.show_tray_icon ? @tr("Disabled by default; Quit from the tray menu stops the app.") : @tr("Disabled by default; open rmail again to bring its window back."); color: root.faint-text; font-size: TypeScale.caption; wrap: word-wrap; }
+                                        tray-note := Text { height: max(16px, self.preferred-height); text: !root.tray_supported || !root.show_tray_icon ? @tr("Disabled by default; open rmail again to bring its window back.") : Platform.os == OperatingSystemType.macos ? @tr("Disabled by default; Quit from the menu bar icon stops the app.") : @tr("Disabled by default; Quit from the tray menu stops the app."); color: root.faint-text; font-size: TypeScale.caption; wrap: word-wrap; }
                                     }
                                     Rectangle { horizontal-stretch: 1; }
                                     Switch {
@@ -1840,7 +1840,7 @@ export component SettingsDialog inherits Rectangle {
                                     VerticalBox {
                                         spacing: 5px;
                                         login-title := Text { height: max(20px, self.preferred-height); text: @tr("Start automatically"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; }
-                                        login-description := Text { height: max(17px, self.preferred-height); text: !root.close_to_tray ? @tr("Opens rmail when you sign in.") : root.tray_supported && root.show_tray_icon ? @tr("Starts rmail in the system tray when you sign in.") : @tr("Starts rmail in the background when you sign in."); color: root.faint-text; font-size: TypeScale.secondary; wrap: word-wrap; }
+                                        login-description := Text { height: max(17px, self.preferred-height); text: !root.close_to_tray ? @tr("Opens rmail when you sign in.") : !root.tray_supported || !root.show_tray_icon ? @tr("Starts rmail in the background when you sign in.") : Platform.os == OperatingSystemType.macos ? @tr("Starts rmail in the menu bar when you sign in.") : @tr("Starts rmail in the system tray when you sign in."); color: root.faint-text; font-size: TypeScale.secondary; wrap: word-wrap; }
                                         login-note := Text { height: max(16px, self.preferred-height); text: @tr("Disabled by default; also listed in your system's startup apps."); color: root.faint-text; font-size: TypeScale.caption; wrap: word-wrap; }
                                     }
                                     Rectangle { horizontal-stretch: 1; }

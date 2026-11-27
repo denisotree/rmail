@@ -1623,6 +1623,10 @@ msgid "Closing the window will now keep rmail in the tray."
 msgstr "Теперь при закрытии окна rmail останется в трее."
 
 #: ui/app.slint:515
+msgid "Closing the window will now keep rmail in the menu bar."
+msgstr "Теперь при закрытии окна rmail останется в строке меню."
+
+#: ui/app.slint:515
 msgid "Closing the window will now quit rmail."
 msgstr "Теперь при закрытии окна rmail завершит работу."
 
@@ -8818,6 +8822,10 @@ msgid "Keep running in system tray"
 msgstr "Продолжать работу в системном трее"
 
 #: ui/dialogs/settings-dialog.slint:1814
+msgid "Keep running in the menu bar"
+msgstr "Продолжать работу в строке меню"
+
+#: ui/dialogs/settings-dialog.slint:1814
 msgid "Keep running in the background"
 msgstr "Работать в фоне"
 
@@ -8828,6 +8836,12 @@ msgstr "Закрытие окна скрывает rmail, а почта прод
 #: ui/dialogs/settings-dialog.slint:1816
 msgid "Disabled by default; Quit from the tray menu stops the app."
 msgstr "Отключено по умолчанию; «Выйти» в меню трея останавливает приложение."
+
+#: ui/dialogs/settings-dialog.slint:1816
+msgid "Disabled by default; Quit from the menu bar icon stops the app."
+msgstr ""
+"Отключено по умолчанию; «Выйти» в меню значка в строке меню останавливает "
+"приложение."
 
 #: ui/dialogs/settings-dialog.slint:1816
 msgid "Disabled by default; open rmail again to bring its window back."
@@ -8844,6 +8858,10 @@ msgstr "Открывает rmail при входе в систему."
 #: ui/dialogs/settings-dialog.slint:1843
 msgid "Starts rmail in the system tray when you sign in."
 msgstr "Запускает rmail в системном трее при входе в систему."
+
+#: ui/dialogs/settings-dialog.slint:1843
+msgid "Starts rmail in the menu bar when you sign in."
+msgstr "Запускает rmail в строке меню при входе в систему."
 
 #: ui/dialogs/settings-dialog.slint:1843
 msgid "Starts rmail in the background when you sign in."

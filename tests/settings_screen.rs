@@ -397,22 +397,32 @@ fn general_settings_switch_the_tray_icon() {
     app.set_settings_tab("General".into());
     app.invoke_open_settings();
     draw();
-    let title = if cfg!(target_os = "macos") {
-        "Show icon in the menu bar"
+    let (title, keep, quit) = if cfg!(target_os = "macos") {
+        (
+            "Show icon in the menu bar",
+            "Keep running in the menu bar",
+            "Disabled by default; Quit from the menu bar icon stops the app.",
+        )
     } else {
-        "Show icon in the system tray"
+        (
+            "Show icon in the system tray",
+            "Keep running in system tray",
+            "Disabled by default; Quit from the tray menu stops the app.",
+        )
     };
     let has = |app: &AppWindow, text: &str| general_texts(app).iter().any(|shown| shown == text);
 
     assert!(app.get_show_tray_icon(), "the icon is on by default");
     assert!(has(&app, title), "{:?}", general_texts(&app));
-    assert!(has(&app, "Keep running in system tray"));
+    assert!(has(&app, keep), "{:?}", general_texts(&app));
+    assert!(has(&app, quit), "{:?}", general_texts(&app));
 
     app.set_show_tray_icon(false);
     draw();
     assert!(has(&app, title), "the switch stays while the icon is off");
     assert!(has(&app, "Keep running in the background"));
-    assert!(!has(&app, "Keep running in system tray"));
+    assert!(!has(&app, keep));
+    assert!(!has(&app, quit));
 
     // The Flatpak has no tray to switch.
     app.set_show_tray_icon(true);

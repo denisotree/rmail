@@ -1623,6 +1623,10 @@ msgid "Closing the window will now keep rmail in the tray."
 msgstr "Al cerrar la ventana, rmail permanecerá en la bandeja."
 
 #: ui/app.slint:515
+msgid "Closing the window will now keep rmail in the menu bar."
+msgstr "Al cerrar la ventana, rmail permanecerá en la barra de menús."
+
+#: ui/app.slint:515
 msgid "Closing the window will now quit rmail."
 msgstr "Al cerrar la ventana, rmail se cerrará por completo."
 
@@ -8785,6 +8789,10 @@ msgid "Keep running in system tray"
 msgstr "Seguir ejecutándose en la bandeja del sistema"
 
 #: ui/dialogs/settings-dialog.slint:1814
+msgid "Keep running in the menu bar"
+msgstr "Seguir ejecutándose en la barra de menús"
+
+#: ui/dialogs/settings-dialog.slint:1814
 msgid "Keep running in the background"
 msgstr "Seguir ejecutándose en segundo plano"
 
@@ -8799,6 +8807,12 @@ msgid "Disabled by default; Quit from the tray menu stops the app."
 msgstr ""
 "Desactivado de forma predeterminada; Salir en el menú de la bandeja detiene "
 "la aplicación."
+
+#: ui/dialogs/settings-dialog.slint:1816
+msgid "Disabled by default; Quit from the menu bar icon stops the app."
+msgstr ""
+"Desactivado de forma predeterminada; Salir en el icono de la barra de menús "
+"detiene la aplicación."
 
 #: ui/dialogs/settings-dialog.slint:1816
 msgid "Disabled by default; open rmail again to bring its window back."
@@ -8817,6 +8831,10 @@ msgstr "Abre rmail al iniciar sesión."
 #: ui/dialogs/settings-dialog.slint:1843
 msgid "Starts rmail in the system tray when you sign in."
 msgstr "Inicia rmail en la bandeja del sistema al iniciar sesión."
+
+#: ui/dialogs/settings-dialog.slint:1843
+msgid "Starts rmail in the menu bar when you sign in."
+msgstr "Inicia rmail en la barra de menús al iniciar sesión."
 
 #: ui/dialogs/settings-dialog.slint:1843
 msgid "Starts rmail in the background when you sign in."

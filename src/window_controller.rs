@@ -528,6 +528,7 @@ pub(super) fn register_window_preference_callbacks(
         app.set_close_to_tray(enabled);
 
         let core = state_for_close_setting.borrow().core.clone();
+        let icon_shown = app.get_tray_supported() && app.get_show_tray_icon();
         app.set_sync_status(UiMessage::plain("Saving close behavior…"));
         let updates = ui_task_tx_for_close_setting.clone();
         runtime_for_close_setting.spawn(async move {
@@ -549,7 +550,10 @@ pub(super) fn register_window_preference_callbacks(
                     None,
                 ),
                 Some(core) => match core.set_close_to_tray(enabled).await {
-                    Ok(()) => close_behavior_update(close_behavior_saved(enabled), None),
+                    Ok(()) => close_behavior_update(
+                        close_behavior_saved(enabled, icon_shown, cfg!(target_os = "macos")),
+                        None,
+                    ),
                     // Restore the setting if the preference could not be
                     // persisted.
                     Err(error) => close_behavior_update(
@@ -583,12 +587,15 @@ async fn background_refusal() -> Option<UiMessage> {
     }
 }
 
-/// What closing the window does now.
-fn close_behavior_saved(enabled: bool) -> UiMessage {
+/// What closing the window does now. `icon_shown`: the tray icon is on and
+/// this package has a tray; `menu_bar`: the icon sits in macOS's menu bar.
+fn close_behavior_saved(enabled: bool, icon_shown: bool, menu_bar: bool) -> UiMessage {
     if !enabled {
         UiMessage::plain("Closing the window will now quit rmail.")
-    } else if cfg!(feature = "flatpak") {
+    } else if !icon_shown {
         UiMessage::plain("Closing the window will now keep rmail running in the background.")
+    } else if menu_bar {
+        UiMessage::plain("Closing the window will now keep rmail in the menu bar.")
     } else {
         UiMessage::plain("Closing the window will now keep rmail in the tray.")
     }
@@ -745,6 +752,34 @@ mod tests {
 
     fn quits() -> u32 {
         LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.get())
+    }
+
+    #[test]
+    fn close_behavior_message_names_where_rmail_stays() {
+        let key = |enabled, icon_shown, menu_bar| {
+            close_behavior_saved(enabled, icon_shown, menu_bar).key()
+        };
+        assert_eq!(
+            key(false, true, false),
+            "Closing the window will now quit rmail."
+        );
+        assert_eq!(
+            key(true, true, false),
+            "Closing the window will now keep rmail in the tray."
+        );
+        // macOS shows the icon in the menu bar.
+        assert_eq!(
+            key(true, true, true),
+            "Closing the window will now keep rmail in the menu bar."
+        );
+        // With no icon (switched off, or no tray in this package) nothing
+        // keeps it in a tray or menu bar.
+        for menu_bar in [false, true] {
+            assert_eq!(
+                key(true, false, menu_bar),
+                "Closing the window will now keep rmail running in the background."
+            );
+        }
     }
 
     #[test]
