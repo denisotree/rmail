@@ -135,7 +135,7 @@ impl Harness {
         self.settle();
     }
 
-    fn control(&self, text: &str) {
+    fn control(&self, text: impl Into<slint::SharedString>) {
         let window = self.ui.window();
         window.dispatch_event(WindowEvent::KeyPressed {
             text: Key::Control.into(),
@@ -222,8 +222,14 @@ fn shortcuts_format_what_the_message_has_selected() {
     harness.select_first_word();
     harness.control("b");
     assert_eq!(harness.take_format(), ("bold".to_owned(), 0, 5));
-    // And on a selection made with the keyboard.
-    harness.key(Key::End);
+    // And on a selection made with the keyboard. The message's text input
+    // goes to the end of the line with End, and on Apple platforms, where
+    // End only scrolls, with Command+Right, which Slint reports as Control.
+    if cfg!(target_vendor = "apple") {
+        harness.control(Key::RightArrow);
+    } else {
+        harness.key(Key::End);
+    }
     assert_eq!((harness.ui.get_start(), harness.ui.get_end()), (11, 11));
     harness.control("a");
     harness.control("i");
