@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rmail 0.1.0\n"
 "POT-Creation-Date: 2026-10-16 12:17+0000\n"
-"PO-Revision-Date: 2026-11-27 12:00+0000\n"
+"PO-Revision-Date: 2026-11-27 04:43+0000\n"
 "Last-Translator: rmail <https://github.com/denisotree/rmail>\n"
 "Language-Team: rmail <https://github.com/denisotree/rmail>\n"
 "Language: ru\n"
@@ -1568,15 +1568,15 @@ msgstr ""
 
 #: ui/app.slint:501
 msgid "Copied HTML source"
-msgstr "Исходный код HTML скопирован"
+msgstr "HTML-код скопирован"
 
 #: ui/app.slint:502
 msgid "Copied HTML source. Paste it into the issue."
-msgstr "HTML-код скопирован. Вставьте его в issue."
+msgstr "HTML-код скопирован. Вставьте его в сообщение о проблеме."
 
 #: ui/app.slint:503
 msgid "Saved HTML source. Attach the file to the issue."
-msgstr "HTML-код сохранён. Приложите файл к issue."
+msgstr "HTML-код сохранён. Приложите файл к сообщению о проблеме."
 
 #: ui/app.slint:504
 msgid "Could not save HTML source: {}"
@@ -2996,7 +2996,7 @@ msgstr "В полном размере фотографии сделают со�
 
 #: ui/app.slint:873
 msgid "Formatting and pictures removed. Undo restores them."
-msgstr "Форматирование и изображения удалены. «Отменить» вернёт их."
+msgstr "Форматирование и изображения убраны. «Отменить» вернёт их."
 
 #: ui/app.slint:874
 msgid "Give the signature a name."
@@ -3178,7 +3178,11 @@ msgstr ""
 "вложены, прикрепил, прикрепила, прикрепляю, прикрепляем, прикрепить, "
 "прикреплён, прикреплен, прикреплена, прикреплено, прикреплены, приложил, "
 "приложила, приложено, приложен, приложена, приложены, прилагаю, прилагаем, "
-"прилагается, прилагаются, моё резюме, мое резюме, сопроводительное письмо"
+"прилагается, прилагаются, прикреплю, приложу, вложу, вложенный, вложенная, "
+"вложенное, вложенные, приложенный, приложенная, приложенное, приложенные, "
+"прикреплённый, прикреплённая, прикреплённое, прикреплённые, прикрепленный, "
+"прикрепленная, прикрепленное, прикрепленные, моё резюме, мое резюме, "
+"сопроводительное письмо"
 
 #: ui/app.slint:915
 msgid "Email template inserted, but its usage could not be saved: {}"
@@ -4981,7 +4985,7 @@ msgstr "Низкая важность"
 
 #: ui/components/composer-actions.slint:1049
 msgid "Discard"
-msgstr "Удалить"
+msgstr "Отбросить"
 
 #: ui/components/composer-actions.slint:1107
 msgctxt "image"
@@ -4991,7 +4995,7 @@ msgstr "Размер"
 #: ui/components/composer-actions.slint:1115
 msgctxt "image size"
 msgid "Small"
-msgstr "Мелкий"
+msgstr "Маленький"
 
 #: ui/components/composer-actions.slint:1116
 msgctxt "image size"
@@ -5001,7 +5005,7 @@ msgstr "Средний"
 #: ui/components/composer-actions.slint:1117
 msgctxt "image size"
 msgid "Large"
-msgstr "Крупный"
+msgstr "Большой"
 
 #: ui/components/composer-actions.slint:1118
 msgctxt "image size"
@@ -5022,7 +5026,7 @@ msgid ""
 "only decoration."
 msgstr ""
 "Программы чтения с экрана зачитывают его вместо изображения. Оставьте "
-"пустым, если изображение только украшение."
+"пустым, если изображение просто украшение."
 
 #: ui/components/composer-actions.slint:1308
 msgid "Describe the image"
@@ -5078,11 +5082,11 @@ msgstr "Перевод…"
 
 #: ui/components/composer-actions.slint:1641
 msgid "Discard changes to this signature?"
-msgstr "Отменить изменения этой подписи?"
+msgstr "Отбросить изменения этой подписи?"
 
 #: ui/components/composer-actions.slint:1641
 msgid "Discard this draft?"
-msgstr "Удалить этот черновик?"
+msgstr "Отбросить этот черновик?"
 
 #: ui/components/composer-actions.slint:1652
 msgid "What you changed since it was last saved won't be kept."
@@ -5518,7 +5522,7 @@ msgstr "{}: приглашение отклонено"
 
 #: ui/components/invitation-card.slint:90
 msgid "{} answered the invitation"
-msgstr "{}: есть ответ на приглашение"
+msgstr "Получен ответ на приглашение от {}"
 
 #: ui/components/invitation-card.slint:91
 msgid "{} proposed a new time"
@@ -6803,9 +6807,12 @@ msgstr "Будущие письма от {} будут попадать в сп�
 #: ui/dialogs/block-sender-dialog.slint:104
 msgid "Their message in your inbox moves there now."
 msgid_plural "Their {n} messages in your inbox move there now."
-msgstr[0] "{n} письмо от него во входящих сейчас переместится туда."
-msgstr[1] "{n} письма от него во входящих сейчас переместятся туда."
-msgstr[2] "{n} писем от него во входящих сейчас переместятся туда."
+msgstr[0] ""
+"{n} письмо от этого отправителя во входящих сейчас переместится туда."
+msgstr[1] ""
+"{n} письма от этого отправителя во входящих сейчас переместятся туда."
+msgstr[2] ""
+"{n} писем от этого отправителя во входящих сейчас переместятся туда."
 
 #: ui/dialogs/block-sender-dialog.slint:129
 msgid "Blocking…"
@@ -7706,11 +7713,11 @@ msgstr "Идентификатор клиента Google"
 
 #: ui/dialogs/oauth-setup-dialog.slint:82
 msgid "Google Android client ID"
-msgstr "Client ID Google для Android"
+msgstr "Идентификатор клиента Google для Android"
 
 #: ui/dialogs/oauth-setup-dialog.slint:83
 msgid "Google iOS client ID"
-msgstr "Client ID Google для iOS"
+msgstr "Идентификатор клиента Google для iOS"
 
 #: ui/dialogs/oauth-setup-dialog.slint:84
 msgid "Google desktop client ID"
@@ -7759,8 +7766,8 @@ msgid ""
 "Gmail also works without app keys. Close this, choose Connect another "
 "provider, and sign in with a Google app password."
 msgstr ""
-"Gmail работает и без ключей приложения. Закройте это окно, выберите "
-"«Подключить другого провайдера» и войдите с паролем приложения Google."
+"Gmail работает и без ключей приложения. Закройте это окно, выберите «Другой "
+"провайдер» и войдите с паролем приложения Google."
 
 #: ui/dialogs/oauth-setup-dialog.slint:110
 msgid ""
@@ -7794,9 +7801,9 @@ msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
 "GitHub issue. Remove private or sensitive information before submitting it."
 msgstr ""
-"Хотите помочь нам исправить это письмо? Скопируйте его HTML-источник и "
-"приложите к задаче на GitHub. Удалите личную или конфиденциальную информацию "
-"перед отправкой."
+"Хотите помочь нам исправить это письмо? Скопируйте его HTML-код и приложите "
+"к сообщению о проблеме на GitHub. Удалите личную или конфиденциальную "
+"информацию перед отправкой."
 
 #: ui/dialogs/rendering-info-dialog.slint:178
 msgid "Copy source"
@@ -8112,15 +8119,15 @@ msgstr "Всегда"
 msgid "Until deleted here"
 msgstr "До удаления здесь"
 
-#: ui/dialogs/settings-dialog.slint:741 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:741 ui/link-services.slint:235
 msgid "7 days"
 msgstr "7 дней"
 
-#: ui/dialogs/settings-dialog.slint:742 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:742 ui/link-services.slint:235
 msgid "14 days"
 msgstr "14 дней"
 
-#: ui/dialogs/settings-dialog.slint:743 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:743 ui/link-services.slint:235
 msgid "30 days"
 msgstr "30 дней"
 
@@ -8630,8 +8637,8 @@ msgid ""
 "Underline misspelled words in messages you write, in the languages set in "
 "System Settings. Right-click a word for corrections."
 msgstr ""
-"Подчёркивать слова с ошибками в пишущихся письмах на языках, заданных в "
-"системных настройках. Нажмите слово правой кнопкой, чтобы увидеть "
+"Подчёркивать слова с ошибками в письмах, которые вы пишете на языках, "
+"заданных в системных настройках. Нажмите слово правой кнопкой, чтобы увидеть "
 "исправления."
 
 #: ui/dialogs/settings-dialog.slint:1547
@@ -8639,24 +8646,25 @@ msgid ""
 "Underline misspelled words in messages you write, in the language set for "
 "Android's spell checker. Tap a word for corrections."
 msgstr ""
-"Подчёркивать слова с ошибками в пишущихся письмах на языке, заданном для "
-"проверки правописания Android. Коснитесь слова, чтобы увидеть исправления."
+"Подчёркивать слова с ошибками в письмах, которые вы пишете на языке, "
+"заданном для проверки правописания Android. Коснитесь слова, чтобы увидеть "
+"исправления."
 
 #: ui/dialogs/settings-dialog.slint:1549
 msgid ""
 "Underline misspelled words in messages you write, in your preferred "
 "languages from Settings. Tap a word for corrections."
 msgstr ""
-"Подчёркивать слова с ошибками в пишущихся письмах на предпочитаемых языках "
-"из настроек. Коснитесь слова, чтобы увидеть исправления."
+"Подчёркивать слова с ошибками в письмах, которые вы пишете на предпочитаемых "
+"языках из настроек. Коснитесь слова, чтобы увидеть исправления."
 
 #: ui/dialogs/settings-dialog.slint:1550
 msgid ""
 "Underline misspelled words in messages you write. Right-click a word for "
 "corrections and languages."
 msgstr ""
-"Подчёркивать слова с ошибками в пишущихся письмах. Нажмите слово правой "
-"кнопкой, чтобы увидеть исправления и языки."
+"Подчёркивать слова с ошибками в письмах, которые вы пишете. Нажмите слово "
+"правой кнопкой, чтобы увидеть исправления и языки."
 
 #: ui/dialogs/settings-dialog.slint:1574
 msgid "Inbox behavior"
@@ -8818,7 +8826,7 @@ msgstr "Закрытие окна скрывает rmail, а почта прод
 
 #: ui/dialogs/settings-dialog.slint:1816
 msgid "Disabled by default; Quit from the tray menu stops the app."
-msgstr "Отключено по умолчанию; «Выход» в меню трея останавливает приложение."
+msgstr "Отключено по умолчанию; «Выйти» в меню трея останавливает приложение."
 
 #: ui/dialogs/settings-dialog.slint:1816
 msgid "Disabled by default; open rmail again to bring its window back."
@@ -9076,7 +9084,7 @@ msgid ""
 "Where the server can run a rule, it does, so the rule works while rmail is "
 "closed. Other rules run while rmail is open."
 msgstr ""
-"Правила сортируют новую почту, поступающую во входящие, проверяясь сверху "
+"Правила сортируют новую почту, поступающую во входящие, проверяя их сверху "
 "вниз. Если сервер может выполнить правило, он это делает, и правило работает "
 "при закрытом rmail. Остальные правила выполняются, пока открыт rmail."
 
@@ -9184,7 +9192,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2561
 msgid "Empty Junk"
-msgstr "Очистка спама"
+msgstr "Очистить спам"
 
 #: ui/dialogs/settings-dialog.slint:2562
 msgid ""
@@ -9370,7 +9378,7 @@ msgstr "При запуске приложения и при проверке н
 
 #: ui/dialogs/settings-dialog.slint:3084
 msgid "As often as set in General."
-msgstr "Так часто, как задано в разделе «Основные»."
+msgstr "Так часто, как задано в разделе «Общие»."
 
 #: ui/dialogs/settings-dialog.slint:3085
 msgid "How often this account checks its server."
@@ -10527,39 +10535,39 @@ msgstr "Имя для входа"
 msgid "Sign in"
 msgstr "Войти"
 
-#: ui/link-services.slint:209
+#: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Sign in in the browser"
 msgstr "Войти в браузере"
 
-#: ui/link-services.slint:209
+#: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Use an app password"
 msgstr "Использовать пароль приложения"
 
-#: ui/link-services.slint:226
+#: ui/link-services.slint:233
 msgid "Links work for"
 msgstr "Ссылки действуют"
 
-#: ui/link-services.slint:227
+#: ui/link-services.slint:234
 msgid ""
 "A server that limits links shortens it. Google Drive links last until the "
 "file is deleted."
 msgstr ""
-"Если сервер ограничивает срок ссылок, он сокращается. Ссылки Google Drive "
+"Сервер, ограничивающий срок ссылок, сокращает его. Ссылки Google Drive "
 "действуют, пока файл не удалён."
 
-#: ui/link-services.slint:228
+#: ui/link-services.slint:235
 msgid "90 days"
 msgstr "90 дней"
 
-#: ui/link-services.slint:228
+#: ui/link-services.slint:235
 msgid "As long as the file is kept"
 msgstr "Пока файл хранится"
 
-#: ui/link-services.slint:237
+#: ui/link-services.slint:244
 msgid "Ask for a password"
 msgstr "Запрашивать пароль"
 
-#: ui/link-services.slint:238
+#: ui/link-services.slint:245
 msgid ""
 "Each Nextcloud or ownCloud link gets a password of its own, which the "
 "message leaves out for you to pass on another way."

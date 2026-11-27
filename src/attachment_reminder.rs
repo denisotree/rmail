@@ -166,6 +166,70 @@ mod tests {
         assert_eq!(mentioned("Anhänge", &["Anhang"]), None);
     }
 
+    /// What `lang/<language>` translates the keyword list to.
+    fn catalog_list(language: &str) -> String {
+        let path = format!(
+            "{}/lang/{language}/LC_MESSAGES/rmail.po",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let po = std::fs::read_to_string(path).unwrap();
+        let unquote = |line: &str| {
+            let line = line.trim();
+            let line = line.trim_start_matches("msgid").trim_start_matches("msgstr");
+            line.trim().trim_matches('"').to_owned()
+        };
+        let (mut id, mut text, mut field) = (String::new(), String::new(), "");
+        for line in po.lines() {
+            if line.starts_with("msgid ") {
+                (id, field) = (unquote(line), "id");
+            } else if line.starts_with("msgstr ") {
+                (text, field) = (unquote(line), "str");
+            } else if line.starts_with('"') {
+                let piece = line.trim().trim_matches('"');
+                match field {
+                    "id" => id.push_str(piece),
+                    "str" => text.push_str(piece),
+                    _ => {}
+                }
+            } else {
+                if id == keywords().key() && field == "str" {
+                    return text;
+                }
+                field = "";
+            }
+        }
+        panic!("no keyword list in the {language} catalog");
+    }
+
+    #[test]
+    fn russian_forms_are_matched() {
+        let russian = catalog_list("ru");
+        let lists = [keywords().key(), russian.as_str()];
+        for text in [
+            "Прикрепляю договор.",
+            "Договор во вложении",
+            "Я прикреплю файл завтра",
+            "Завтра приложу скан",
+            "Вложу в письмо",
+            "Прикреплённый файл ниже",
+            "Прикрепленные документы ниже",
+            "Вложенная таблица",
+            "Приложенный отчёт",
+            "Смотрите моё резюме.",
+            "Вот сопроводительное письмо",
+            "Вложение: договор",
+        ] {
+            assert!(mentioned(text, &lists).is_some(), "{text}");
+        }
+        for text in [
+            "Скачайте приложение",
+            "Это мобильное приложение работает",
+            "Подведём резюме встречи",
+        ] {
+            assert!(mentioned(text, &lists).is_none(), "{text}");
+        }
+    }
+
     #[test]
     fn only_what_the_user_wrote_counts() {
         let body = "Here it is.\n> I attached the old one\n\nBest,\nAlex\n-- \nAttached: nothing";
