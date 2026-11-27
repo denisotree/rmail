@@ -376,8 +376,8 @@ class PublishTests(unittest.TestCase):
     def test_failing_gh_stops_before_the_aur_is_touched(self):
         result, calls, root = self.publish(gh_fail=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(calls, [calls[0]])
-        self.assertTrue(calls[0].startswith("gh release download"))
+        self.assertEqual(len(calls), 1, calls)
+        self.assertTrue(calls[0].startswith("gh release download"), calls)
         self.assertFalse((root / ".tmp/aur-rmail-bin").exists())
 
     def test_version_must_match_cargo(self):
