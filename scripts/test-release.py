@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
@@ -1029,9 +1030,19 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             "import json, os, sys\n"
             f"with open({str(calls)!r}, 'a') as stream:\n"
             "    stream.write(json.dumps(['xcrun', *sys.argv[1:]]) + '\\n')\n"
-            "if sys.argv[1] == 'notarytool':\n"
-            "    print('  status: ' + os.environ.get('FAKE_NOTARY_STATUS', 'Accepted'))\n"
-            "    sys.exit(0)\n"
+            "if sys.argv[1] == 'notarytool' and sys.argv[2] == 'log':\n"
+            "    print('{\"issues\": []}')\n"
+            "elif sys.argv[1] == 'notarytool':\n"
+            "    if os.environ.get('FAKE_NOTARY_FAIL'):\n"
+            "        print('Error: network unreachable', file=sys.stderr)\n"
+            "        sys.exit(1)\n"
+            "    status = os.environ.get('FAKE_NOTARY_STATUS', 'Accepted')\n"
+            "    # FAKE_NOTARY_REJECT_ONLY limits the rejection to one kind of archive.\n"
+            "    only = os.environ.get('FAKE_NOTARY_REJECT_ONLY')\n"
+            "    if only and not sys.argv[3].endswith(only):\n"
+            "        status = 'Accepted'\n"
+            "    print('  id: 11111111-2222-3333-4444-555555555555')\n"
+            "    print('  status: ' + status)\n"
         )
         (tools / "spctl").write_text(
             "#!/usr/bin/env python3\n"
@@ -1128,13 +1139,40 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 self.assertEqual(call[call.index("--sign") + 1], identity)
                 self.assertIn("--timestamp", call)
 
-            # A rejected submission stops the build before it publishes anything.
+            # A rejected submission stops the build before it publishes anything,
+            # and the notary log says why.
+            submit_log = ["xcrun", "notarytool", "log", "11111111-2222-3333-4444-555555555555", *notary]
+            for kind, suffix, last_submission in (
+                ("app", None, ["xcrun", "notarytool", "submit", zip_path, *notary, "--wait"]),
+                ("dmg", ".dmg", ["xcrun", "notarytool", "submit", dmg, *notary, "--wait"]),
+            ):
+                with self.subTest(rejected=kind):
+                    calls.unlink()
+                    rejection = {**environment, "FAKE_NOTARY_STATUS": "Invalid"}
+                    if suffix:
+                        rejection["FAKE_NOTARY_REJECT_ONLY"] = suffix
+                    result = subprocess.run(command, cwd=root, env=rejection, capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Notarization was not accepted", result.stderr)
+                    rejected = [json.loads(line) for line in calls.read_text().splitlines()]
+                    # Nothing happens after the log: no stapling, no DMG, no Gatekeeper check.
+                    self.assertEqual(rejected[-2:], [last_submission, submit_log])
+                    self.assertFalse(any(call[:3] == ["xcrun", "stapler", "validate"] or call[0] == "spctl" for call in rejected))
+                    stapled = [call[-1] for call in rejected if call[:3] == ["xcrun", "stapler", "staple"]]
+                    self.assertEqual(stapled, [app] if suffix else [])
+                    if not suffix:
+                        self.assertFalse(any(call[0] == "ditto" and "dmg-staging" in call[-1] for call in rejected))
+
+            # notarytool failing on its own, with no submission to look up, also stops the build.
+            calls.unlink()
             result = subprocess.run(
-                command, cwd=root, env={**environment, "FAKE_NOTARY_STATUS": "Invalid"},
-                capture_output=True, text=True,
+                command, cwd=root, env={**environment, "FAKE_NOTARY_FAIL": "1"}, capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Notarization was not accepted", result.stderr)
+            self.assertIn("network unreachable", result.stderr)
+            failed = [json.loads(line) for line in calls.read_text().splitlines()]
+            self.assertEqual(failed[-1][:3], ["xcrun", "notarytool", "submit"])
+            self.assertFalse(any(call[:2] == ["xcrun", "stapler"] for call in failed))
 
     def test_macos_notarization_needs_all_settings(self):
         identity = "Developer ID Application: Example (TEAMID1234)"
@@ -1180,6 +1218,96 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("missing.p8", result.stderr)
+
+    @staticmethod
+    def macos_job_steps():
+        """Steps of job `macos` in native-platforms.yml as {name, shell, run}.
+
+        A small line parser, because PyYAML is not a dependency of these scripts.
+        """
+        lines = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text().splitlines()
+        start = lines.index("  macos:")
+        end = next(i for i in range(start + 1, len(lines)) if re.match(r"  \S", lines[i]))
+        job = lines[start:end]
+        steps, current = [], None
+        for line in job[job.index("    steps:") + 1:]:
+            if line.startswith("      - "):
+                current = []
+                steps.append(current)
+                line = "        " + line[8:]
+            if current is not None:
+                current.append(line)
+        parsed = []
+        for step in steps:
+            fields = {"name": None, "shell": None, "run": None}
+            for i, line in enumerate(step):
+                match = re.match(r"        (name|shell|run): (.*)$", line)
+                if not match:
+                    continue
+                key, value = match.groups()
+                if key == "run":
+                    body = []
+                    for follow in step[i + 1:]:
+                        if follow.strip() and not follow.startswith("          "):
+                            break
+                        body.append(follow)
+                    value = textwrap.dedent("\n".join(body)).strip("\n") + "\n"
+                fields[key] = value
+            parsed.append(fields)
+        return parsed
+
+    def test_macos_job_scripts_stop_on_a_failing_pipe(self):
+        # Without `shell: bash`, GitHub runs `bash -e {0}`: no pipefail, so
+        # `package-macos.sh | tee` would hide a failed notarization.
+        pipe = re.compile(r"(?<!\|)\|(?!\|)")
+        steps = [step for step in self.macos_job_steps() if step["run"]]
+        self.assertGreaterEqual(len(steps), 4)
+        for step in steps:
+            if pipe.search(step["run"]):
+                with self.subTest(step=step["name"]):
+                    self.assertTrue(
+                        step["shell"] == "bash" or "pipefail" in step["run"],
+                        "A pipe in this step can hide a failure.",
+                    )
+
+    def test_macos_packaging_step_fails_when_the_script_fails(self):
+        # Run the real step text the way GitHub runs its shell.
+        step = next(step for step in self.macos_job_steps() if step["name"] == "Create macOS app bundle")
+        shell = ["bash", "--noprofile", "--norc", "-eo", "pipefail"] if step["shell"] == "bash" else ["bash", "-e"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            (root / "scripts/package-macos.sh").write_text("#!/usr/bin/env bash\necho notarization failed >&2\nexit 3\n")
+            (root / "scripts/package-macos.sh").chmod(0o755)
+            body = step["run"].replace("${{ matrix.architecture }}", "arm64")
+            (root / "step.sh").write_text(body)
+            result = subprocess.run([*shell, "step.sh"], cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("::error title=macOS packaging failed", result.stdout)
+            self.assertIn("notarization failed", result.stdout)
+            (root / "scripts/package-macos.sh").write_text("#!/usr/bin/env bash\necho fine\n")
+            result = subprocess.run([*shell, "step.sh"], cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_macos_signing_uses_the_release_environment_and_restores_keychains(self):
+        workflow = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text()
+        job = workflow[workflow.index("\n  macos:"):workflow.index("\n  android:")]
+        # Pull requests run without the environment, so they never see its secrets.
+        self.assertIn(
+            "    environment: ${{ github.event_name != 'pull_request' && 'macos-release' || '' }}\n", job,
+        )
+        steps = {step["name"]: step["run"] for step in self.macos_job_steps() if step["run"]}
+        saved = 'original-keychains.txt'
+        self.assertIn(saved, steps["Import Developer ID certificate and notarization key"])
+        cleanup = steps["Remove signing material"]
+        self.assertIn(saved, cleanup)
+        self.assertLess(cleanup.index("list-keychains"), cleanup.index("delete-keychain"))
+        self.assertNotIn("$(security list-keychains", steps["Import Developer ID certificate and notarization key"])
+
+    def test_install_guide_describes_notarized_macos_releases(self):
+        text = " ".join((SCRIPTS.parent / "docs/install.md").read_text().split())
+        self.assertNotIn("macOS previews are ad-hoc", text)
+        self.assertIn("Developer ID certificate and notarized by Apple", text)
 
     @staticmethod
     def write_ios_ipa(path, version, **changes):

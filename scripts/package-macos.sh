@@ -56,19 +56,27 @@ elif [[ -n "$sign_identity" ]]; then
 fi
 
 # Submits an archive to Apple and waits. notarytool exits 0 for a rejected
-# submission too, so the status decides.
+# submission too, so the status decides. On a rejection the notary log says why.
 notarize_and_wait() {
-  local output
-  if ! output="$(xcrun notarytool submit "$1" --key "$notary_key_path" \
-    --key-id "$notary_key_id" --issuer "$notary_issuer" --wait 2>&1)"; then
-    printf '%s\n' "$output" >&2
-    return 1
+  local output status=0 id
+  output="$(xcrun notarytool submit "$1" --key "$notary_key_path" \
+    --key-id "$notary_key_id" --issuer "$notary_issuer" --wait 2>&1)" || status=$?
+  if ((status == 0)) && grep -Eq '^[[:space:]]*status: Accepted' <<<"$output"; then
+    printf '%s\n' "$output"
+    return 0
   fi
-  printf '%s\n' "$output"
-  if ! grep -Eq '^[[:space:]]*status: Accepted' <<<"$output"; then
+  printf '%s\n' "$output" >&2
+  id="$(sed -n 's/^[[:space:]]*id: \([0-9a-fA-F-]*\)$/\1/p' <<<"$output" | head -1)"
+  if [[ -n "$id" ]]; then
+    xcrun notarytool log "$id" --key "$notary_key_path" --key-id "$notary_key_id" \
+      --issuer "$notary_issuer" >&2 || true
+  fi
+  if ((status != 0)); then
+    printf 'notarytool failed (exit %s) for %s\n' "$status" "$1" >&2
+  else
     printf 'Notarization was not accepted for %s\n' "$1" >&2
-    return 1
   fi
+  return 1
 }
 
 app_dir="$output_dir/rmail.app"

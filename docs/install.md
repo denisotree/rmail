@@ -31,9 +31,10 @@ creating the project and building with your keys.
 
 ## macOS
 
-macOS previews are ad-hoc signed and not
-notarized, so operating-system security prompts are expected. Install updates
-manually. On macOS, move rmail to the Applications folder and open it
+Tagged releases are signed with a Developer ID certificate and notarized by
+Apple, so Gatekeeper opens them without extra steps. Builds you make locally
+or start by hand from a branch are ad-hoc signed and not notarized, so macOS
+shows a security prompt for them. Install updates manually. On macOS, move rmail to the Applications folder and open it
 from there: macOS may not show notifications from a copy anywhere else, such as
 one in a temporary folder.
 
