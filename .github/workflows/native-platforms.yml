@@ -880,6 +880,11 @@ jobs:
           RMAIL_GOOGLE_IOS_CLIENT_ID: ${{ secrets.RMAIL_GOOGLE_IOS_CLIENT_ID }}
         run: bash scripts/package-ios.sh target/ios
 
+      - name: Warn that the TestFlight upload was skipped
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && needs.quality.result != 'success'
+        run: |
+          echo "::warning title=iOS TestFlight::TestFlight upload skipped: the quality gate did not run"
+
       - name: Build and upload to TestFlight
         if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && needs.quality.result == 'success'
         env:

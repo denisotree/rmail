@@ -1391,9 +1391,16 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         # for pull requests, where the gate is skipped.
         self.assertRegex(header, r"needs: \[metadata, quality\]")
         condition = " ".join(header[header.index("    if:"):header.index("    name:")].split())
-        self.assertIn("!cancelled()", condition)
-        self.assertIn("needs.metadata.result == 'success'", condition)
-        self.assertIn("(needs.quality.result == 'success' || needs.quality.result == 'skipped')", condition)
+        self.assertEqual(
+            condition,
+            "if: >- !cancelled() && needs.metadata.result == 'success' &&"
+            " (needs.quality.result == 'success' || needs.quality.result == 'skipped') &&"
+            " (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.include_ios)",
+        )
+        # A tag run that skipped the gate builds unsigned and says so; PRs and branch runs stay silent.
+        warning = steps["Warn that the TestFlight upload was skipped"]
+        self.assertEqual(warning["if"], f"{tag} && needs.quality.result != 'success'")
+        self.assertIn("::warning title=iOS TestFlight::TestFlight upload skipped: the quality gate did not run", warning["run"])
         # Host changes (platform/ios) start the workflow on pull requests.
         paths = workflow[workflow.index("  pull_request:"):workflow.index("  push:")]
         self.assertIn('      - "platform/**"\n', paths)
