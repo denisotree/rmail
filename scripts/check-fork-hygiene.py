@@ -38,9 +38,12 @@ SKIP_PARTS = ("/db/migrations/",)
 # Every other crate is vendored.
 SCANNED_CRATES = ("rmail-core", "rmail-spell", "renderer-probe")
 ORIGIN_PATHS = {
-    "LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSING.md", "README.md",
-    "docs/readme/README.ru.md", "CLAUDE.md",
+    "LICENSE", "LICENSING.md", "README.md", "docs/readme/README.ru.md", "CLAUDE.md",
 }
+# The notices ship as rmail's own; the old brand may appear there only in a copyright
+# statement or as the origin of a modified asset.
+NOTICES = "THIRD_PARTY_NOTICES.md"
+NOTICE_LINE = re.compile(rf"(?i:copyright|©)[^.]*{BRAND}|created for {BRAND} Mail")
 # CI names the check it runs; a workflow line that is exactly that command may say so.
 INVOCATION = re.compile(r"\s*(- )?run: python3 scripts/check-fork-hygiene\.py --check " + BRAND.lower() + r"\s*")
 ATTRIBUTION = (f"based on {BRAND} Mail", f"основан на {BRAND} Mail")
@@ -109,6 +112,7 @@ def main():
                     continue
                 if name == BRAND.lower() and (
                     i in po_ok
+                    or path == NOTICES and NOTICE_LINE.search(line)
                     or is_ui_text and any(a in line for a in ATTRIBUTION)
                     or path.endswith(".yml") and INVOCATION.fullmatch(line)
                 ):

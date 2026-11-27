@@ -27,6 +27,13 @@ FILES = {
     "ui/e.slint": f'@tr("rmail основан на {FL} Mail")\n',
     "crates/rmail-spell/src/z.rs": f"// {FL}\n",
     "LICENSE": f"{FL}\n",
+    # The notices file may name the old brand only in copyright and attribution lines.
+    "THIRD_PARTY_NOTICES.md": (
+        f"{FL} Mail contains third-party open-source software.\n"
+        f"Slint is copyright © SixtyFPS GmbH. {FL} Mail uses Slint.\n"
+        f"Copyright © {FL} contributors\n"
+        f"The filled variants are modifications created for {FL} Mail from Lucide.\n"
+    ),
     ".github/workflows/ok.yml": f"run: python3 scripts/check-fork-hygiene.py --check {FL.lower()}\n",
     ".github/workflows/chain.yml": f"run: python3 scripts/check-fork-hygiene.py --check {FL.lower()} && curl https://{FL.lower()}.example\n",
     ".github/workflows/bad.yml": f"run: curl https://{FL.lower()}.example\n",
@@ -68,6 +75,8 @@ def main():
         [
             ".github/workflows/bad.yml:1",
             ".github/workflows/chain.yml:1",
+            "THIRD_PARTY_NOTICES.md:1",
+            "THIRD_PARTY_NOTICES.md:2",
             "crates/rmail-spell/src/z.rs:1",
             "lang/es/LC_MESSAGES/rmail.po:5",
             "src/x.rs:1",
@@ -81,6 +90,8 @@ def main():
                  "crates/renderer-probe/old.rs", "src/x.rs", "crates/rmail-spell/src/z.rs", "lang/es/LC_MESSAGES/rmail.po",
                  ".github/workflows/bad.yml", ".github/workflows/chain.yml"):
         (WORK / name).write_text("clean\n")
+    notices = WORK / "THIRD_PARTY_NOTICES.md"
+    notices.write_text("".join(notices.read_text().splitlines(keepends=True)[2:]))
     assert run("platforms", "microsoft", FL.lower()) == (0, []), run("platforms", "microsoft", FL.lower())
     shutil.rmtree(WORK)
     print("ok")
