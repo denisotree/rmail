@@ -3308,7 +3308,7 @@ export component SettingsDialog inherits Rectangle {
                                             profile-button := Button {
                                                 x: parent.width - self.width;
                                                 y: drop-target.plain-control-y;
-                                                width: max(136px, self.content-width + 44px); // the color dot takes the left 22px
+                                                width: max(136px, min(self.content-width, parent.width / 2)); label-inset: 22px; label-overflow: elide; // clear of the color dot; a long name elides at half the row
                                                 height: 34px;
                                                 text: account.has_profile ? account.profile_name : @tr("No profile");
                                                 clicked => { root.open-account-profile-picker(account, account-index); }

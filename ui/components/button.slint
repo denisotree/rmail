@@ -20,6 +20,9 @@ export component Button inherits Rectangle {
     // A button that fills a fixed-width column may elide a label that does
     // not fit there; other buttons are given room for the whole label.
     in property <TextOverflow> label-overflow: clip;
+    // Extra room kept free on both sides of the label, for a mark drawn
+    // over the button's edge; it counts in `content-width`.
+    in property <length> label-inset: 0px;
     // The width that shows the whole label, for buttons sized to it. The
     // label row moves when pressed, so it does not size the button itself.
     out property <length> content-width: label-row.preferred-width;
@@ -58,8 +61,8 @@ export component Button inherits Rectangle {
     label-row := HorizontalBox {
         y: button-area.pressed ? 1px : 0px;
         animate y { duration: 140ms; easing: spring(0); enabled: MotionSettings.movement; }
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 12px + root.label-inset;
+        padding-right: 12px + root.label-inset;
         spacing: 7px;
         alignment: center;
         cross-axis-alignment: center;

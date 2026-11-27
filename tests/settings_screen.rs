@@ -3,8 +3,9 @@
 //! closing Settings shows that screen again.
 
 use i_slint_core::accessibility::{AccessibilityAction, AccessibleStringProperty};
-use i_slint_core::item_tree::ItemRc;
-use i_slint_core::items::AccessibleRole;
+use i_slint_core::item_tree::{ItemRc, ParentItemTraversalMode};
+use i_slint_core::items::{AccessibleRole, ComplexText, SimpleText};
+use i_slint_core::lengths::LogicalRect;
 use i_slint_core::window::WindowInner;
 use rmail::{
     AccountRow, AppIcon, AppWindow, EmailRow, MailListEntry, MailListNavigation,
@@ -484,5 +485,73 @@ fn phones_show_the_tab_overview_over_settings() {
 
     assert!(app.invoke_system_back_requested());
     assert_eq!(app.get_active_view(), "mail");
+    app.hide().unwrap();
+}
+
+/// A profile name may be 48 characters long. On a phone the account's profile
+/// button then elides it instead of squeezing the Profile label beside it out
+/// of the row, and its label stays clear of the colour dot drawn over the
+/// button's left edge.
+#[test]
+fn a_long_profile_name_leaves_the_profile_row_readable() {
+    let (app, window) = window(390, 844);
+    let name = "Quarterly planning and cross-team review group A";
+    assert_eq!(name.chars().count(), 48);
+    app.set_connected_accounts(ModelRc::new(VecModel::from(vec![AccountRow {
+        id: 1,
+        email: "person@example.com".into(),
+        has_profile: true,
+        profile_id: "planning".into(),
+        profile_name: name.into(),
+        profile_color: slint::Color::from_rgb_u8(0x8b, 0x5c, 0xf6),
+        ..Default::default()
+    }])));
+    app.set_settings_tab("Accounts".into());
+    app.set_settings_open_account(1);
+    app.invoke_open_settings();
+    let draw = show(&window, &app);
+    draw();
+
+    let rect = |item: &ItemRc| {
+        let geometry = item.geometry();
+        LogicalRect::new(item.map_to_window(geometry.origin), geometry.size)
+    };
+    let button = labelled(&app, name);
+    // The Button component's root item is also its node in the row.
+    let parent = |item: &ItemRc| item.parent_item(ParentItemTraversalMode::StopAtPopups);
+    let mut button = button;
+    while let Some(outer) = parent(&button).filter(|outer| rect(outer) == rect(&button)) {
+        button = outer;
+    }
+    let row = parent(&button).unwrap();
+    let (row, label, button_at) = (rect(&row), rect(&row.first_child().unwrap()), rect(&button));
+    assert!(
+        button_at.min_x() >= row.min_x() && button_at.max_x() <= row.max_x() + 0.5,
+        "the profile button {button_at:?} leaves its row {row:?}"
+    );
+    assert!(
+        label.width() >= row.width() / 2.0 - 16.5 && label.max_x() <= button_at.min_x(),
+        "the Profile label {label:?} is squeezed by the button {button_at:?}"
+    );
+
+    let dot = rect(&button.next_sibling().unwrap());
+    assert_eq!(
+        (dot.width(), dot.height()),
+        (10.0, 10.0),
+        "not the colour dot"
+    );
+    let text = button
+        .visit_descendants(|item| {
+            if item.downcast::<ComplexText>().is_some() || item.downcast::<SimpleText>().is_some() {
+                ControlFlow::Break(rect(item))
+            } else {
+                ControlFlow::Continue(())
+            }
+        })
+        .expect("the profile button has no label");
+    assert!(
+        text.min_x() >= dot.max_x(),
+        "the button's label {text:?} starts under the colour dot {dot:?}"
+    );
     app.hide().unwrap();
 }
