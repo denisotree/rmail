@@ -7,8 +7,9 @@ use crate::ui_message::UiMessage;
 /// Words that suggest a message has a file attached, as a comma-separated
 /// list that each language translates. English always counts too, as people
 /// write in English whatever their app's language. A word matches when no
-/// letter follows it, so a list names each form, and an entry starting with a
-/// dot matches file names with that extension.
+/// letter follows it (and, for a phrase, none comes before it), so a list names
+/// each form, and an entry starting with a dot matches file names with that
+/// extension.
 pub(crate) fn keywords() -> UiMessage {
     UiMessage::plain(
         "attach, attached, attaching, attachment, attachments, enclosed, enclosure, CV, résumé, cover letter, .pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .odt, .ods, .odp, .rtf, .zip",
@@ -72,16 +73,23 @@ fn found(text: &str, keyword: &str) -> bool {
             word.len() > keyword.len() && word.ends_with(keyword)
         });
     }
-    // Letters may come before the keyword, as in a compound word such as
-    // German "Dateianhang", but not after it. Chinese and Japanese words
-    // have no spaces to tell where they end.
+    // Letters may come before a single word, as in a compound word such as
+    // German "Dateianhang", but not after it, and not before a phrase: "te
+    // envío" is not in "este envío". Chinese and Japanese words have no
+    // spaces to tell where they end.
     let unbounded = keyword.chars().any(is_cjk);
+    let phrase = keyword.contains(' ');
     text.match_indices(keyword).any(|(start, matched)| {
         unbounded
-            || !text[start + matched.len()..]
-                .chars()
-                .next()
-                .is_some_and(char::is_alphabetic)
+            || (!(phrase
+                && text[..start]
+                    .chars()
+                    .next_back()
+                    .is_some_and(char::is_alphabetic))
+                && !text[start + matched.len()..]
+                    .chars()
+                    .next()
+                    .is_some_and(char::is_alphabetic))
     })
 }
 
@@ -126,6 +134,22 @@ mod tests {
         );
         assert_eq!(mentioned("We resume on Monday."), None);
         assert_eq!(mentioned("Just .pdf"), None);
+    }
+
+    #[test]
+    fn a_phrase_starts_at_a_word() {
+        // Letters may come before a single word, but not before a phrase.
+        let lists = ["te envío, cover letter"];
+        assert_eq!(
+            mentioned("Te envío el plan", &lists),
+            Some("te envío".into())
+        );
+        assert_eq!(mentioned("Revisa este envío", &lists), None);
+        assert_eq!(mentioned("Do discover letter things", &lists), None);
+        assert_eq!(
+            mentioned("My cover letter is ready", &lists),
+            Some("cover letter".into())
+        );
     }
 
     #[test]
