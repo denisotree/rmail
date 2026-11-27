@@ -2455,13 +2455,13 @@ export component MailReadingPane inherits FocusScope {
                         x: (parent.width - self.width) / 2;
                         y: (parent.height - self.height) / 2;
                         width: min(360px, parent.width - 32px);
-                        height: root.label-editor-id < 0 ? 294px : 250px;
+                        height: max(root.label-editor-id < 0 ? 294px : 250px, label-editor-box.preferred-height);
                         border-radius: 10px;
                         border-width: 1px;
                         border-color: root.border;
                         background: root.surface-raised;
 
-                        VerticalBox {
+                        label-editor-box := VerticalBox {
                             padding: 20px;
                             spacing: 12px;
                             Text {
@@ -2517,12 +2517,12 @@ export component MailReadingPane inherits FocusScope {
                                 spacing: 8px;
                                 alignment: end;
                                 Button {
-                                    height: parent.height;
+                                    height: parent.height; min-width: max(64px, self.content-width);
                                     text: @tr("Cancel");
                                     clicked => { root.label-editor-open = false; }
                                 }
                                 Button {
-                                    height: parent.height;
+                                    height: parent.height; min-width: max(64px, self.content-width);
                                     text: root.label-editor-id < 0 ? @tr("Create") : @tr("Save");
                                     primary: true;
                                     enabled: root.new-label-name != "";
