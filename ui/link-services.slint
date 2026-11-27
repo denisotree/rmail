@@ -204,12 +204,19 @@ export component LargeFilesCard inherits Rectangle {
                         }
                     }
                 }
-                Button {
+                if !root.compact : Button {
                     width: max(96px, self.content-width);
                     text: root.with-password ? @tr("Sign in in the browser") : @tr("Use an app password");
                     enabled: LinkServices.state == "idle";
                     clicked => { root.with-password = !root.with-password; }
                 }
+            }
+            // On a narrow screen the two buttons don't fit side by side in every language.
+            if root.compact : Button {
+                width: max(96px, self.content-width);
+                text: root.with-password ? @tr("Sign in in the browser") : @tr("Use an app password");
+                enabled: LinkServices.state == "idle";
+                clicked => { root.with-password = !root.with-password; }
             }
         }
 

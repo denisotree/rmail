@@ -8010,15 +8010,15 @@ msgstr ""
 msgid "Until deleted here"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:741 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:741 ui/link-services.slint:235
 msgid "7 days"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:742 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:742 ui/link-services.slint:235
 msgid "14 days"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:743 ui/link-services.slint:228
+#: ui/dialogs/settings-dialog.slint:743 ui/link-services.slint:235
 msgid "30 days"
 msgstr ""
 
@@ -10200,37 +10200,37 @@ msgstr ""
 msgid "Sign in"
 msgstr ""
 
-#: ui/link-services.slint:209
+#: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Sign in in the browser"
 msgstr ""
 
-#: ui/link-services.slint:209
+#: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Use an app password"
 msgstr ""
 
-#: ui/link-services.slint:226
+#: ui/link-services.slint:233
 msgid "Links work for"
 msgstr ""
 
-#: ui/link-services.slint:227
+#: ui/link-services.slint:234
 msgid ""
 "A server that limits links shortens it. Google Drive links last until the "
 "file is deleted."
 msgstr ""
 
-#: ui/link-services.slint:228
+#: ui/link-services.slint:235
 msgid "90 days"
 msgstr ""
 
-#: ui/link-services.slint:228
+#: ui/link-services.slint:235
 msgid "As long as the file is kept"
 msgstr ""
 
-#: ui/link-services.slint:237
+#: ui/link-services.slint:244
 msgid "Ask for a password"
 msgstr ""
 
-#: ui/link-services.slint:238
+#: ui/link-services.slint:245
 msgid ""
 "Each Nextcloud or ownCloud link gets a password of its own, which the "
 "message leaves out for you to pass on another way."
