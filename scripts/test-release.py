@@ -441,6 +441,10 @@ class ReleaseTests(unittest.TestCase):
             for name in ("io.github.denisotree.rmail.desktop", "io.github.denisotree.rmail.metainfo.xml"):
                 self.assertEqual((root / "resources" / name).read_bytes(), (SCRIPTS.parent / "resources" / name).read_bytes())
 
+    @unittest.skipUnless(
+        sys.platform.startswith("linux"),
+        "AppRun runs inside a Linux AppImage and uses GNU readlink -m and install -D",
+    )
     def test_appimage_integration_keeps_mail_link_arguments(self):
         # The desktop entry receives mail links through %U and its New email
         # action passes an empty one; integration only replaces the program.
@@ -471,9 +475,11 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(exec_lines, [f'Exec="{installed}" %U', f'Exec="{installed}" mailto:'])
             self.assertIn("MimeType=x-scheme-handler/mailto;\n", desktop)
 
+    @unittest.skipUnless(shutil.which("dpkg-deb"), "dpkg-deb is not installed")
     def test_linux_package_metadata(self):
         # Exercise the actual shell packagers and dpkg with a tiny existing ELF,
         # so shell expansion bugs cannot hide behind Python-only asset tests.
+        true = shutil.which("true")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = (
@@ -494,7 +500,7 @@ class ReleaseTests(unittest.TestCase):
             shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
             (root / "Cargo.toml").write_text('[package]\nversion = "0.1.0-alpha.1"\n')
             (root / "target/release").mkdir(parents=True)
-            shutil.copyfile("/bin/true", root / "target/release/rmail")
+            shutil.copyfile(true, root / "target/release/rmail")
             # This test checks package metadata using fixture ELFs. Stub only
             # the download/renderer helpers in the disposable checkout; actual
             # native PDF rendering is exercised by the dedicated smoke tests.
@@ -504,13 +510,13 @@ class ReleaseTests(unittest.TestCase):
                 "    output.write(sys.argv[1] + '\\n')\n"
                 "destination = pathlib.Path(sys.argv[2])\n"
                 "destination.mkdir(parents=True, exist_ok=True)\n"
-                "shutil.copyfile('/bin/true', destination / 'libpdfium.so')\n"
+                f"shutil.copyfile({true!r}, destination / 'libpdfium.so')\n"
             )
             (root / "scripts/test-pdf-preview.py").write_text(
                 "import pathlib, sys\n"
                 "assert pathlib.Path(sys.argv[1]).is_file()\n"
             )
-            # The host's /bin/true stands in for each architecture's executable;
+            # The host's true stands in for each architecture's executable;
             # test-pdf-packaging.py covers the real ELF helper.
             (root / "scripts/linux-elf.py").write_text(
                 "import json, pathlib, sys\n"
@@ -533,7 +539,7 @@ class ReleaseTests(unittest.TestCase):
             libraries = root / "fixture-libs"
             libraries.mkdir()
             for name in ("libxkbcommon-x11.so.0", "libxkbcommon.so.0"):
-                shutil.copyfile("/bin/true", libraries / name)
+                shutil.copyfile(true, libraries / name)
             pkg_config = root / "bin/pkg-config"
             pkg_config.write_text(
                 "#!/usr/bin/env python3\n"
