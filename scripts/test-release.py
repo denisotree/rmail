@@ -1567,13 +1567,13 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # A CI build must take its timestamp from the source commit: without
             # SOURCE_DATE_EPOCH it fails before building, where a local one falls back to now.
             without_epoch = {k: v for k, v in environment.items() if k != "SOURCE_DATE_EPOCH"}
-            for ci in ("true", ""):
-                with self.subTest(ci=ci):
+            for ci, actions in (("true", ""), ("", "true"), ("", ""), ("false", ""), ("0", "")):
+                with self.subTest(ci=ci, actions=actions):
                     result = subprocess.run(
                         ["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
-                        env={**without_epoch, "CI": ci, "GITHUB_ACTIONS": ci}, capture_output=True, text=True,
+                        env={**without_epoch, "CI": ci, "GITHUB_ACTIONS": actions}, capture_output=True, text=True,
                     )
-                    if ci:
+                    if ci == "true" or actions:
                         self.assertNotEqual(result.returncode, 0)
                         self.assertIn("SOURCE_DATE_EPOCH must be set in CI", result.stderr)
                     else:
@@ -1631,12 +1631,11 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 if re.search("(?i)flathub", line) and not line.strip().startswith("#"):
                     self.assertRegex(line, r"flatpak (remote-add|install)|^\s+(org\.freedesktop|flathub)|-y flathub", line)
 
-    def test_source_comments_do_not_treat_flathub_as_a_target(self):
+    def test_sources_do_not_mention_flathub(self):
         root = SCRIPTS.parent
         found = [
             str(path.relative_to(root)) for path in (root / "src").rglob("*.rs")
-            if re.search(r"(?i)flathub (?:requires|does|build|manifest)|flathub's (?:build|thunderbird)",
-                         path.read_text(errors="replace"))
+            if "flathub" in path.read_text(errors="replace").lower()
         ]
         self.assertEqual(found, [])
 
@@ -1669,7 +1668,11 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
     def test_linux_job_ships_the_tarball(self):
         job = self.job_block("linux")
         # The tarball's timestamps come from the source commit, like the other packages'.
-        self.assertIn("      SOURCE_DATE_EPOCH: ${{ needs.metadata.outputs.source_date_epoch }}\n", job[:job.index("    steps:")])
+        self.assertRegex(
+            job[:job.index("    steps:")],
+            r"(?m)^      SOURCE_DATE_EPOCH: \$\{\{ needs\.metadata\.outputs\.source_date_epoch \}\}$",
+        )
+        self.assertIn("source_date_epoch: ${{ steps.source.outputs.source_date_epoch }}", self.job_block("metadata"))
         steps = self.job_steps("linux")
         names = [step["name"] for step in steps]
         build = next(step for step in steps if step["run"] and "build-linux-tarball.sh" in step["run"])
@@ -1727,6 +1730,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         # checksums come first.
         self.assertIn("sudo zypper --no-gpg-checks install ./rmail-<version>-linux-x64.rpm", linux)
         self.assertNotIn("sudo zypper install ./", linux)
+        self.assertIn("`SHA256SUMS` and the attestations vouch for the file", linux)
         self.assertIn("Check the download against `SHA256SUMS` first", linux)
         self.assertIn("`dnf` does not check the signature of a local file by default", linux)
         self.assertNotRegex(text, r"(?i)flathub|rpm repository|rmail\.repo|dnf install rmail\b|zypper addrepo")
@@ -1862,6 +1866,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # The RPM is unsigned: zypper needs to be told, and the checksums come first.
             flat = " ".join(notes.split())
             self.assertIn(f"`sudo zypper --no-gpg-checks install ./rmail-{version}-linux-x64.rpm`", flat)
+            self.assertIn("SHA256SUMS and the build attestations vouch for the file", flat)
             self.assertIn("Verify it against SHA256SUMS first", flat)
             self.assertNotIn("`sudo zypper install", flat)
 

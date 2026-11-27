@@ -3,9 +3,9 @@
 //! Inside the sandbox, rmail asks the Secret portal for the secret the
 //! desktop's keyring keeps for it, and seals the profile's credentials in a
 //! file with a key derived from that secret. The app then needs no access to
-//! the user's whole keyring, which a sandbox should not grant. Credentials from versions
-//! that used the keyring directly move into the file as they are used, while
-//! that access is still granted.
+//! the user's whole keyring, which a sandbox should not grant. Credentials
+//! from versions that used the keyring directly move into the file as they
+//! are used, while that access is still granted.
 //!
 //! Desktops without a Secret portal backend, such as sway, keep using the
 //! keyring over D-Bus, which works once the user grants the Flatpak that

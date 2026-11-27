@@ -73,7 +73,7 @@ def release_notes(version: str) -> str:
         "(or `-linux-arm64.rpm`), or on openSUSE "
         f"`sudo zypper --no-gpg-checks install ./rmail-{version}-linux-x64.rpm`: zypper "
         "stops at the missing signature otherwise, and SHA256SUMS and the build "
-        "attestations are what vouch for the file. Verify it against SHA256SUMS first. "
+        "attestations vouch for the file. Verify it against SHA256SUMS first. "
         "dnf does not check the signature of a local file by default. If a graphical "
         "installer reports a conflict, these commands show the dependency details.\n\n"
         f"`rmail-{version}-linux-x64.tar.gz` (and `-linux-arm64.tar.gz`) unpack to an "

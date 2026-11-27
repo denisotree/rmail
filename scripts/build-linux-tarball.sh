@@ -18,7 +18,7 @@ fi
 
 # A release build takes the source commit's time from SOURCE_DATE_EPOCH, which
 # the workflow sets; a local build without it uses the current time.
-if [[ -z "${SOURCE_DATE_EPOCH:-}" && ( -n "${CI:-}" || -n "${GITHUB_ACTIONS:-}" ) ]]; then
+if [[ -z "${SOURCE_DATE_EPOCH:-}" && ( "${CI:-}" == true || -n "${GITHUB_ACTIONS:-}" ) ]]; then
   printf 'SOURCE_DATE_EPOCH must be set in CI, or the tarball is not reproducible.\n' >&2
   exit 1
 fi
