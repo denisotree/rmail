@@ -1913,6 +1913,14 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("SHA256SUMS and the build attestations vouch for the file", flat)
             self.assertIn("Verify it against SHA256SUMS first", flat)
             self.assertNotIn("`sudo zypper install", flat)
+            # The Flatpak has no tray icon, but can keep running in the background
+            # (docs/install.md#flatpak).
+            self.assertIn(
+                "The Flatpak is a sideloaded bundle with no tray icon; Keep running in "
+                "the background works once the desktop's Background portal allows it.",
+                flat,
+            )
+            self.assertNotIn("close-to-tray is disabled", flat)
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:
