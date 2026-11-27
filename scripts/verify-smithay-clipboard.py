@@ -4,6 +4,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import tarfile
@@ -43,7 +44,7 @@ def main():
         if provenance["git"]["sha1"] != metadata["revision"]:
             raise RuntimeError("smithay-clipboard release revision differs from metadata")
         for patch in sorted(PATCHES.glob("*.patch")):
-            subprocess.run(["git", "apply", str(patch)], check=True, cwd=tree)
+            subprocess.run(["git", "apply", str(patch)], check=True, cwd=tree, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(tree.parent)})
         expected = files(tree / "crates" / CRATE)
         actual = files(ROOT / "crates" / CRATE)
         for name in sorted(expected.keys() | actual.keys()):

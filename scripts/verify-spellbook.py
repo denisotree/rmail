@@ -4,6 +4,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
@@ -62,7 +63,7 @@ def main():
         if provenance["git"]["sha1"] != metadata["revision"]:
             raise RuntimeError("spellbook release revision differs from metadata")
         for patch in metadata["patches"]:
-            subprocess.run(["git", "apply", "--directory=crates/spellbook", str(PATCHES / patch)], check=True, cwd=tmp)
+            subprocess.run(["git", "apply", "--directory=crates/spellbook", str(PATCHES / patch)], check=True, cwd=tmp, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(tmp).parent)})
         expected = files(tree)
         actual = files(VENDORED)
         for name in sorted(expected.keys() | actual.keys()):
