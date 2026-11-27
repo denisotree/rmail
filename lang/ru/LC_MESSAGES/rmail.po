@@ -1905,7 +1905,7 @@ msgstr "Резервная копия rmail"
 #: ui/app.slint:595 ui/dialogs/import-dialog.slint:404
 #: ui/views/onboarding-view.slint:225
 msgid "Import accounts and mail"
-msgstr "Импорт учётных записей и почты"
+msgstr "Импорт данных"
 
 #: ui/app.slint:596
 msgid "Choose a Thunderbird profile or a folder of mail"
@@ -3644,7 +3644,7 @@ msgstr "Синхронизировать {}"
 
 #: ui/components/account-calendars.slint:226
 msgid "Retry calendar"
-msgstr "Повторить подключение календаря"
+msgstr "Повторить"
 
 #: ui/components/account-calendars.slint:227
 msgid "Connect Google Calendar"
@@ -5907,7 +5907,7 @@ msgstr "Профили"
 
 #: ui/components/profile-controls.slint:410
 msgid "No profile"
-msgstr "Без профиля"
+msgstr "Не выбран"
 
 #: ui/components/profile-controls.slint:411
 msgid "Own color"
@@ -5915,7 +5915,7 @@ msgstr "Свой цвет"
 
 #: ui/components/profile-controls.slint:411
 msgid "Generated color"
-msgstr "Автоматический цвет"
+msgstr "Авто"
 
 #: ui/components/profile-controls.slint:417
 msgid "New profile…"
@@ -7072,7 +7072,7 @@ msgstr "Создать метку"
 
 #: ui/dialogs/folder-dialog.slint:134
 msgid "Create folder"
-msgstr "Создать папку"
+msgstr "Создать"
 
 #: ui/dialogs/import-dialog.slint:130
 msgid "No valid email address was found."
@@ -7811,7 +7811,7 @@ msgstr "Копировать исходный код"
 
 #: ui/dialogs/rendering-info-dialog.slint:188
 msgid "Report issue"
-msgstr "Сообщить о проблеме"
+msgstr "Сообщить"
 
 #: ui/dialogs/saved-search-dialog.slint:12
 msgid "Save search"
@@ -8676,7 +8676,7 @@ msgstr "Объединённые входящие"
 
 #: ui/dialogs/settings-dialog.slint:1578
 msgid "DEFAULT"
-msgstr "ПО УМОЛЧАНИЮ"
+msgstr "СТАНДАРТ"
 
 #: ui/dialogs/settings-dialog.slint:1580
 msgid "Combines incoming messages from every connected account."
@@ -9052,7 +9052,7 @@ msgstr "Очистить сейчас"
 
 #: ui/dialogs/settings-dialog.slint:2220
 msgid "Clear suggested people"
-msgstr "Удалить предлагаемые контакты"
+msgstr "Очистить предложения"
 
 #: ui/dialogs/settings-dialog.slint:2243
 msgid "Blocked senders"
@@ -9227,7 +9227,7 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2630 ui/dialogs/settings-dialog.slint:2660
 msgid "Add profile"
-msgstr "Новый профиль"
+msgstr "Добавить"
 
 #: ui/dialogs/settings-dialog.slint:2644 ui/dialogs/settings-dialog.slint:2652
 msgid "Show account color at the left edge of each message"
@@ -9542,7 +9542,7 @@ msgstr "Скрыть"
 
 #: ui/dialogs/settings-dialog.slint:3349
 msgid "Configure"
-msgstr "Настроить"
+msgstr "Изменить"
 
 #: ui/dialogs/settings-dialog.slint:3352 ui/dialogs/settings-dialog.slint:3353
 msgid "Gmail desktop client ID"
@@ -10541,7 +10541,7 @@ msgstr "Войти в браузере"
 
 #: ui/link-services.slint:209 ui/link-services.slint:217
 msgid "Use an app password"
-msgstr "Использовать пароль приложения"
+msgstr "Пароль приложения"
 
 #: ui/link-services.slint:233
 msgid "Links work for"
