@@ -77,3 +77,22 @@ fn env_file_drops_an_unquoted_trailing_comment_only() {
     assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_ID"], "id #1");
     assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET"], "s #2");
 }
+
+#[test]
+fn env_file_reads_a_comment_at_the_start_of_a_value_as_empty() {
+    // As in a shell or dotenv: a `#` that starts the value starts a comment,
+    // so the key is unset rather than set to the comment.
+    for line in [
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID= # note",
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID=#x",
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID=\t# note",
+    ] {
+        assert!(parse_env(line).is_empty(), "{line:?}");
+    }
+    // Quoted, or inside a word, the `#` is part of the value.
+    let values = parse_env(
+        "RMAIL_GOOGLE_DESKTOP_CLIENT_ID=\"#x\"\nRMAIL_GOOGLE_DESKTOP_CLIENT_SECRET=a#b\n",
+    );
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_ID"], "#x");
+    assert_eq!(values["RMAIL_GOOGLE_DESKTOP_CLIENT_SECRET"], "a#b");
+}

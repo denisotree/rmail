@@ -33,7 +33,7 @@ pub fn parse_env(contents: &str) -> HashMap<String, String> {
 }
 
 /// A quoted value up to its closing quote (anything after it, such as a
-/// comment, is dropped); an unquoted one up to a `#` that follows whitespace.
+/// comment, is dropped); an unquoted one up to a `#` that starts it or follows whitespace.
 fn unquote(value: &str) -> &str {
     if let Some(quote) = value.chars().next().filter(|c| matches!(c, '"' | '\'')) {
         if let Some(end) = value[1..].find(quote) {
@@ -43,7 +43,7 @@ fn unquote(value: &str) -> &str {
     }
     let comment = value
         .char_indices()
-        .find(|&(i, c)| c == '#' && value[..i].ends_with(char::is_whitespace));
+        .find(|&(i, c)| c == '#' && (i == 0 || value[..i].ends_with(char::is_whitespace)));
     comment.map_or(value, |(i, _)| value[..i].trim_end())
 }
 
