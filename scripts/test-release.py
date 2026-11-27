@@ -1564,6 +1564,20 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                     subprocess.run(["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
                                    env=environment, check=True, capture_output=True)
                     self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), digest)
+            # A CI build must take its timestamp from the source commit: without
+            # SOURCE_DATE_EPOCH it fails before building, where a local one falls back to now.
+            without_epoch = {k: v for k, v in environment.items() if k != "SOURCE_DATE_EPOCH"}
+            for ci in ("true", ""):
+                with self.subTest(ci=ci):
+                    result = subprocess.run(
+                        ["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
+                        env={**without_epoch, "CI": ci, "GITHUB_ACTIONS": ci}, capture_output=True, text=True,
+                    )
+                    if ci:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("SOURCE_DATE_EPOCH must be set in CI", result.stderr)
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             # Without an executable the packager says so instead of building.
             binary.unlink()
             result = subprocess.run(["bash", str(root / "scripts/build-linux-tarball.sh")], cwd=root,
@@ -1617,6 +1631,15 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 if re.search("(?i)flathub", line) and not line.strip().startswith("#"):
                     self.assertRegex(line, r"flatpak (remote-add|install)|^\s+(org\.freedesktop|flathub)|-y flathub", line)
 
+    def test_source_comments_do_not_treat_flathub_as_a_target(self):
+        root = SCRIPTS.parent
+        found = [
+            str(path.relative_to(root)) for path in (root / "src").rglob("*.rs")
+            if re.search(r"(?i)flathub (?:requires|does|build|manifest)|flathub's (?:build|thunderbird)",
+                         path.read_text(errors="replace"))
+        ]
+        self.assertEqual(found, [])
+
     def test_rpm_test_installs_the_unsigned_rpm_artifact(self):
         root = SCRIPTS.parent
         job = self.job_block("rpm-test")
@@ -1645,6 +1668,8 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
 
     def test_linux_job_ships_the_tarball(self):
         job = self.job_block("linux")
+        # The tarball's timestamps come from the source commit, like the other packages'.
+        self.assertIn("      SOURCE_DATE_EPOCH: ${{ needs.metadata.outputs.source_date_epoch }}\n", job[:job.index("    steps:")])
         steps = self.job_steps("linux")
         names = [step["name"] for step in steps]
         build = next(step for step in steps if step["run"] and "build-linux-tarball.sh" in step["run"])
@@ -1698,6 +1723,12 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         ):
             self.assertIn(download, linux)
         self.assertIn("rmail-bin", text)
+        # The RPM is unsigned: zypper needs --no-gpg-checks, dnf does not, and the
+        # checksums come first.
+        self.assertIn("sudo zypper --no-gpg-checks install ./rmail-<version>-linux-x64.rpm", linux)
+        self.assertNotIn("sudo zypper install ./", linux)
+        self.assertIn("Check the download against `SHA256SUMS` first", linux)
+        self.assertIn("`dnf` does not check the signature of a local file by default", linux)
         self.assertNotRegex(text, r"(?i)flathub|rpm repository|rmail\.repo|dnf install rmail\b|zypper addrepo")
         self.assertNotRegex(text, r"(?i)alpha 6|alpha 7|beta 1")
 
@@ -1828,6 +1859,11 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # Releases ship no Flathub package, Windows build, AltStore source or
             # RPM repository, and say nothing of the inherited alpha identities.
             self.assertNotRegex(notes, r"(?i)flathub|windows|altstore|alpha 6|alpha 7|github\.io|rpm repository")
+            # The RPM is unsigned: zypper needs to be told, and the checksums come first.
+            flat = " ".join(notes.split())
+            self.assertIn(f"`sudo zypper --no-gpg-checks install ./rmail-{version}-linux-x64.rpm`", flat)
+            self.assertIn("Verify it against SHA256SUMS first", flat)
+            self.assertNotIn("`sudo zypper install", flat)
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:

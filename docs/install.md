@@ -55,7 +55,7 @@ prerelease's `-` as `.`.
 
 ```bash
 sudo dnf install ./rmail-<version>-linux-x64.rpm
-sudo zypper install ./rmail-<version>-linux-x64.rpm
+sudo zypper --no-gpg-checks install ./rmail-<version>-linux-x64.rpm
 sudo apt install ./rmail_<version>_amd64.deb
 flatpak install --user ./rmail-<version>-linux-x64.flatpak
 flatpak run io.github.denisotree.rmail
@@ -94,8 +94,13 @@ Wayland, and on Wayland only for Enterprise Linux 10, which no longer ships an
 X server. Enterprise Linux 9 is not supported, because its C library is older
 than the one the app needs; use the Flatpak there. If Discover reports a
 generic conflict, run the install command above and include its dependency
-error in your bug report. On openSUSE, `zypper` warns that a local file has no
-signature; choose to continue.
+error in your bug report.
+
+The RPM carries no signature, so `zypper` stops at it unless told to go on, and
+that is what `--no-gpg-checks` does; `dnf` does not check the signature of a
+local file by default, so its command needs no flag. `SHA256SUMS` and the
+attestations cover the file instead. Check the download against `SHA256SUMS`
+first, as [Verifying a download](#verifying-a-download) describes.
 
 ### Flatpak
 

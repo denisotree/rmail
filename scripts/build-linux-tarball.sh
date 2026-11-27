@@ -16,6 +16,14 @@ if [[ -z "$version" ]]; then
   exit 1
 fi
 
+# A release build takes the source commit's time from SOURCE_DATE_EPOCH, which
+# the workflow sets; a local build without it uses the current time.
+if [[ -z "${SOURCE_DATE_EPOCH:-}" && ( -n "${CI:-}" || -n "${GITHUB_ACTIONS:-}" ) ]]; then
+  printf 'SOURCE_DATE_EPOCH must be set in CI, or the tarball is not reproducible.\n' >&2
+  exit 1
+fi
+epoch="${SOURCE_DATE_EPOCH:-$(date +%s)}"
+
 app_features="${RMAIL_APP_FEATURES:-}"
 build_args=(--locked --bin rmail --manifest-path "$project_dir/Cargo.toml" --release --no-default-features --features remote-content,gpu-renderer)
 if [[ -n "$app_features" ]]; then
@@ -75,7 +83,7 @@ install -m644 "$project_dir/resources/fonts/google-sans-flex/README.md" \
 # The same inputs give the same bytes: sorted names, root ownership, the source
 # commit's timestamp, and no name or time in the gzip header. Python's tarfile
 # does this without GNU tar's options, which macOS lacks.
-python3 - "$build_dir" "$output_path" "${SOURCE_DATE_EPOCH:-$(date +%s)}" <<'PY'
+python3 - "$build_dir" "$output_path" "$epoch" <<'PY'
 import gzip
 import os
 import sys

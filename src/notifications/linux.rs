@@ -1,8 +1,8 @@
 //! New-mail notifications on Linux.
 //!
 //! The Flatpak shows them through the notification portal, which the sandbox
-//! reaches without any extra permission; Flathub requires the portal where one
-//! exists. Other builds (deb, rpm, AppImage) talk to the desktop's notification
+//! reaches without any extra permission, and a sandboxed app should use the
+//! portal where one exists. Other builds (deb, rpm, AppImage) talk to the desktop's notification
 //! server directly, as GLib, libnotify and KNotification do outside a sandbox:
 //! the portal tells host apps apart reliably only since xdg-desktop-portal
 //! 1.20, and GNOME's portal backend plays no sound.

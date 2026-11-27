@@ -8,7 +8,7 @@
 //! - Linux desktops keep the choice in the user's `mimeapps.list`, which this
 //!   writes as GNOME Settings and KDE System Settings do. A Flatpak cannot
 //!   change it, as no portal offers that, so the row points to the system
-//!   settings instead, as Flathub's Thunderbird does.
+//!   settings instead.
 
 use crate::{
     AppWindow, DefaultEmailApp,
