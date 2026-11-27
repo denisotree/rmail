@@ -14,10 +14,15 @@
 # Local OAuth application registrations (see .env.example)
 /.env
 
-# Android private signing keys (the public certificate fingerprint is tracked)
+# Private signing keys and certificates: Android's (the public certificate
+# fingerprint is tracked) and Apple's (Developer ID, App Store Connect API key,
+# provisioning profiles)
 *.keystore
 *.jks
 *.p12
+*.p8
+*.cer
+*.mobileprovision
 
 # Editor and operating-system files
 *~
