@@ -852,3 +852,73 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: bash scripts/publish-release.sh
+
+  # Verifies the AUR package of the release that was just published. It only
+  # builds and checks: the package is published by hand with
+  # scripts/publish-aur.sh, using the maintainer's own AUR key, so no secret
+  # and no write access belong here.
+  aur:
+    name: Verify the AUR package
+    needs: [metadata, release]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      needs.release.result == 'success'
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+    permissions:
+      contents: read
+    steps:
+      - name: Install the packaging tools
+        run: pacman -Syu --noconfirm --needed base-devel git namcap python sudo
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # The previous release tag orders the new version after it.
+          fetch-depth: 0
+      - name: Render the package files for this tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # Cargo.toml and the AppStream release must both name this tag.
+          python3 scripts/render-pkgbuild.py --check-release "$version"
+          curl -fsSL "https://github.com/denisotree/rmail/releases/download/${GITHUB_REF_NAME}/SHA256SUMS" -o SHA256SUMS
+          python3 scripts/render-pkgbuild.py --version "$version" --sha256sums SHA256SUMS --out aur-build
+          # makepkg refuses to run as root, and -s installs with sudo.
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder aur-build
+      - name: Compare .SRCINFO with makepkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          runuser -u builder -- bash -c 'cd aur-build && makepkg --printsrcinfo | diff - .SRCINFO'
+      - name: Build the package
+        run: runuser -u builder -- bash -c 'cd aur-build && makepkg -s --noconfirm'
+      - name: Lint the package with namcap
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd aur-build
+          # Warnings are fine, errors are not. A library the executable links
+          # without a matching entry in depends is a missing dependency.
+          namcap PKGBUILD *.pkg.tar.zst | tee namcap.txt
+          if grep -E ' E: |detected and not included' namcap.txt; then
+            echo "::error::namcap reported errors or a missing dependency."
+            exit 1
+          fi
+      - name: Order the version after the previous release
+        shell: bash
+        run: |
+          set -euo pipefail
+          new="$(sed -n 's/^\tpkgver = //p' aur-build/.SRCINFO)"
+          previous_tag="$(git describe --tags --abbrev=0 --match 'v*.*.*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          if [[ -z "$previous_tag" ]]; then
+            echo "No earlier release tag; nothing to order against."
+            exit 0
+          fi
+          previous="${previous_tag#v}"
+          previous="${previous//-/_}"
+          echo "vercmp $new $previous"
+          [[ "$(vercmp "$new" "$previous")" -gt 0 ]]

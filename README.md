@@ -63,7 +63,13 @@ rmail is in development and not yet stable. Preview builds are on
 | Linux x64 and arm64 | AppImage, `.deb`, `.rpm`, Flatpak bundle, or tarball | Needs a Secret Service keyring. The Flatpak is a bundle to install by hand. |
 
 Arch Linux users can install the [`rmail-bin`](https://aur.archlinux.org/packages/rmail-bin)
-package from the AUR.
+package from the AUR:
+
+```sh
+yay -S rmail-bin
+# or, without a helper:
+git clone https://aur.archlinux.org/rmail-bin.git && cd rmail-bin && makepkg -si
+```
 
 Gmail sign-in works in builds that bundle OAuth app keys. A build without them
 keeps Gmail sign-in disabled: use the **Sign-in settings** cog on the welcome

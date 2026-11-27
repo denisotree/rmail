@@ -63,7 +63,13 @@ rmail находится в разработке и пока не являетс
 | Linux x64 и arm64 | AppImage, `.deb`, `.rpm`, пакет Flatpak или tarball | Нужно хранилище ключей с поддержкой Secret Service. Пакет Flatpak устанавливается вручную. |
 
 Пользователи Arch Linux могут поставить пакет
-[`rmail-bin`](https://aur.archlinux.org/packages/rmail-bin) из AUR.
+[`rmail-bin`](https://aur.archlinux.org/packages/rmail-bin) из AUR:
+
+```sh
+yay -S rmail-bin
+# или без помощника:
+git clone https://aur.archlinux.org/rmail-bin.git && cd rmail-bin && makepkg -si
+```
 
 Вход в Gmail работает в сборках со встроенными ключами приложения OAuth. В
 сборках без них вход в Gmail отключён: используйте значок шестерёнки

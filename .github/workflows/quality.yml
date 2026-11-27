@@ -164,6 +164,7 @@ jobs:
       - name: Test release validation and publication
         run: |
           python3 scripts/test-release.py
+          python3 scripts/test-render-pkgbuild.py
           python3 scripts/test-pdf-packaging.py
           python3 scripts/test-android-jni.py
           python3 scripts/test-android-oauth.py
