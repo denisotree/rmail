@@ -979,7 +979,20 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             options, {"method": "app-store-connect", "destination": "upload", "signingStyle": "automatic"},
         )
         # Only standard TLS: App Store Connect asks no export-compliance question.
-        self.assertIs(plistlib.loads((root / "Info.plist").read_bytes())["ITSAppUsesNonExemptEncryption"], False)
+        info = plistlib.loads((root / "Info.plist").read_bytes())
+        self.assertIs(info["ITSAppUsesNonExemptEncryption"], False)
+        # App Store validation rejects an iPad-multitasking app (no
+        # UIRequiresFullScreen) that does not list all four orientations.
+        self.assertIs(info["UIRequiresFullScreen"], False)
+        self.assertEqual(set(info["UISupportedInterfaceOrientations"]), {
+            "UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
+            "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight",
+        })
+        # App Store Connect accepts only uploads built with the current iOS SDK,
+        # so the upload job runs on the newest macOS image, not a pinned older one.
+        workflow = (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text()
+        ios_job = workflow[workflow.index("\n  ios:\n"):]
+        self.assertRegex(ios_job, r"\n    runs-on: macos-26\n")
         project = (root / "project.yml").read_text()
         self.assertIn("ITSAppUsesNonExemptEncryption: false", project)
         # Defaults for builds started from Xcode; the script overrides both.

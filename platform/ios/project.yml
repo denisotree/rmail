@@ -31,6 +31,12 @@ targets:
         UIBackgroundModes: [fetch]
         UILaunchScreen: {}
         UIRequiresFullScreen: false
+        # Without UIRequiresFullScreen, App Store validation wants every orientation.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     sources:
       - path: Assets.xcassets
         buildPhase: resources

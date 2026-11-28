@@ -735,7 +735,8 @@ jobs:
       (needs.quality.result == 'success' || needs.quality.result == 'skipped') &&
       (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.include_ios)
     name: iOS app (TestFlight)
-    runs-on: macos-15
+    # App Store Connect accepts only uploads built with the current iOS SDK.
+    runs-on: macos-26
     # The App Store Connect secrets live in the same environment as the macOS
     # ones, which only v* tags can use (docs/release-setup.md). Pull requests
     # and manual runs from a branch go without it and build unsigned.
