@@ -38,7 +38,7 @@ jmap-client = { path = "crates/jmap-client" }
 
 [package]
 name = "rmail"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 description = "A native email client built with Rust, Slint, and Blitz"
 license = "AGPL-3.0-only"
 repository = "https://github.com/denisotree/rmail"
