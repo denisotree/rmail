@@ -68,11 +68,30 @@ if ((testflight)); then
   options="$output_dir/ExportOptions.plist"
   cp "$project_dir/platform/ios/ExportOptions.plist" "$options"
   plutil -insert teamID -string "$RMAIL_APPLE_TEAM_ID" "$options"
-  # destination=upload sends the build to App Store Connect and leaves no IPA.
+  # Sign a local IPA with the API key. xcodebuild's own upload
+  # (destination=upload) fails on Xcode 26 with "Account credentials have
+  # expired" although the same key signs, so altool uploads the IPA instead.
+  export_dir="$output_dir/export"
+  rm -rf "$export_dir"
   xcodebuild -exportArchive \
     -archivePath "$archive" \
     -exportOptionsPlist "$options" \
+    -exportPath "$export_dir" \
     "${signing[@]}"
+  ipa="$export_dir/Rmail.ipa"
+  if [[ ! -f "$ipa" ]]; then
+    printf 'The export left no %s.\n' "$ipa" >&2
+    exit 1
+  fi
+  # altool reads the key as private_keys/AuthKey_<id>.p8 under its working
+  # directory; stage a copy there only for the upload.
+  staging="$output_dir/asc-key"
+  rm -rf "$staging"
+  trap 'rm -rf "$staging"' EXIT
+  mkdir -m 700 "$staging" "$staging/private_keys"
+  (umask 077; cp "$RMAIL_ASC_KEY_PATH" "$staging/private_keys/AuthKey_$RMAIL_ASC_KEY_ID.p8")
+  (cd "$staging" && xcrun altool --upload-app -f "$ipa" -t ios \
+    --apiKey "$RMAIL_ASC_KEY_ID" --apiIssuer "$RMAIL_ASC_ISSUER")
   printf 'Uploaded %s (build %s) to TestFlight.\n' "$version" "$build_version"
   exit 0
 fi

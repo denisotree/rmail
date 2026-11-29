@@ -48,8 +48,12 @@ export RMAIL_ASC_KEY_ID=<key id>
 export RMAIL_ASC_ISSUER=<issuer id>
 ```
 
-`ExportOptions.plist` asks for `app-store-connect` with `destination` `upload`;
-the script adds `teamID` to a copy, so no team is committed. `Info.plist` sets
+`ExportOptions.plist` asks for `app-store-connect` with `destination` `export`;
+the script adds `teamID` to a copy, so no team is committed, signs
+`<output>/export/Rmail.ipa` with the API key, and uploads it with
+`xcrun altool --upload-app` and the same key. xcodebuild's own upload
+(`destination` `upload`) fails on Xcode 26 with "Account credentials have
+expired" even though the key signs. `Info.plist` sets
 `ITSAppUsesNonExemptEncryption` to `false`, because rmail uses only standard
 TLS, so App Store Connect asks no export-compliance question. The app must
 exist in App Store Connect first; [docs/release-setup.md](../../docs/release-setup.md)

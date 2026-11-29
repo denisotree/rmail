@@ -837,10 +837,14 @@ arguments = sys.argv[1:]
 with open({str(calls)!r}, "a") as log:
     log.write("xcodebuild " + " ".join(arguments) + "\\n")
 if "-exportArchive" in arguments:
-    # An export that uploads leaves no IPA behind.
     options = plistlib.loads(Path(arguments[arguments.index("-exportOptionsPlist") + 1]).read_bytes())
     with open({str(calls)!r}, "a") as log:
         log.write("export-options " + json.dumps(options) + "\\n")
+    # A local export leaves the signed IPA in the export path.
+    if options.get("destination") == "export":
+        export = Path(arguments[arguments.index("-exportPath") + 1])
+        export.mkdir(parents=True, exist_ok=True)
+        (export / "Rmail.ipa").write_bytes(b"ipa")
     sys.exit(0)
 settings = dict(argument.split("=", 1) for argument in arguments if "=" in argument)
 app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/Rmail.app")
@@ -865,6 +869,16 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             "document[sys.argv[2]] = sys.argv[4]\n"
             "with open(path, 'wb') as stream:\n"
             "    plistlib.dump(document, stream)\n"
+        )
+        # altool finds the API key by its id under ./private_keys of its working directory.
+        (tools / "xcrun").write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, sys\n"
+            "arguments = sys.argv[1:]\n"
+            "key = arguments[arguments.index('--apiKey') + 1] if '--apiKey' in arguments else ''\n"
+            "staged = os.path.isfile(os.path.join('private_keys', f'AuthKey_{key}.p8'))\n"
+            f"with open({str(calls)!r}, 'a') as log:\n"
+            "    log.write('xcrun ' + ' '.join(arguments) + f' staged={staged} cwd={os.getcwd()}\\n')\n"
         )
         # `codesign --display` fails for unsigned code.
         (tools / "codesign").write_text('#!/bin/sh\n[ "${FAKE_SIGNED:-}" = 1 ]\n')
@@ -927,6 +941,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             result = subprocess.run(command, cwd=root, env={**environment, **settings}, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             archive, export = [line for line in calls.read_text().splitlines() if line.startswith("xcodebuild")]
+            uploads = [line for line in calls.read_text().splitlines() if line.startswith("xcrun ")]
             signing = [
                 "-allowProvisioningUpdates", "CODE_SIGN_STYLE=Automatic", "DEVELOPMENT_TEAM=TEAM123",
                 "-authenticationKeyPath " + str(key), "-authenticationKeyID TESTKEY123",
@@ -935,8 +950,22 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             for argument in (*signing, "MARKETING_VERSION=0.1.0", "CURRENT_PROJECT_VERSION=1000007", "archive"):
                 self.assertIn(argument, archive)
             self.assertNotIn("CODE_SIGNING_ALLOWED=NO", archive)
-            # The export signs and uploads with the same account.
+            # The export signs with the same key and leaves an IPA; xcodebuild's own
+            # upload fails on Xcode 26 ("Account credentials have expired"), so
+            # altool uploads the IPA with the API key instead.
             self.assertIn("-exportArchive", export)
+            self.assertIn(f"-exportPath {root}/out/export", export)
+            self.assertEqual(len(uploads), 1, uploads)
+            upload = uploads[0]
+            for argument in (
+                f"altool --upload-app -f {root}/out/export/Rmail.ipa -t ios",
+                "--apiKey TESTKEY123", "--apiIssuer 00000000-0000-0000-0000-000000000000", "staged=True",
+            ):
+                self.assertIn(argument, upload)
+            # The staged copy of the key is gone once the upload is done.
+            staging = Path(upload.split(" cwd=")[1])
+            self.assertFalse(staging.exists())
+            self.assertFalse(list(root.rglob("private_keys")))
             self.assertIn(f"-archivePath {root}/out/Rmail.xcarchive", export)
             self.assertRegex(export, r"-exportOptionsPlist \S*ExportOptions\.plist")
             for argument in ("-allowProvisioningUpdates", *signing[3:]):
@@ -944,7 +973,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             # The team comes from the environment, not from the committed file.
             options = json.loads(calls.read_text().split("export-options ")[1].splitlines()[0])
             self.assertEqual(options["method"], "app-store-connect")
-            self.assertEqual(options["destination"], "upload")
+            self.assertEqual(options["destination"], "export")
             self.assertEqual(options["signingStyle"], "automatic")
             self.assertEqual(options["teamID"], "TEAM123")
             self.assertNotIn("teamID", plistlib.loads((root / "platform/ios/ExportOptions.plist").read_bytes()))
@@ -976,7 +1005,7 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         root = SCRIPTS.parent / "platform/ios"
         options = plistlib.loads((root / "ExportOptions.plist").read_bytes())
         self.assertEqual(
-            options, {"method": "app-store-connect", "destination": "upload", "signingStyle": "automatic"},
+            options, {"method": "app-store-connect", "destination": "export", "signingStyle": "automatic"},
         )
         # Only standard TLS: App Store Connect asks no export-compliance question.
         info = plistlib.loads((root / "Info.plist").read_bytes())
