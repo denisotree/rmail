@@ -24,9 +24,9 @@ CI secrets.
    support email and a developer contact email. Skip the logo: with one,
    Google asks for brand verification.
 2. Under **Audience**, choose user type **External**, then **Publish app** so
-   the status reads **In production**. Do not start Google's verification.
-   Without it the app works for up to **100 users**, and Google warns each
-   user once that it has not verified rmail.
+   the status reads **In production**. In **Testing** status only the
+   addresses listed under **Test users** can sign in. Until Google verifies
+   the app, it warns each user once that it has not verified it.
 3. Under **Data access > Add or remove scopes**, add exactly the scopes the
    code requests (`crates/rmail-core/src/oauth/providers.rs`).
 
@@ -81,18 +81,15 @@ reruns when `.env` or those variables change.
 (`gh secret set RMAIL_GOOGLE_DESKTOP_CLIENT_ID -R <owner>/rmail`, and so on).
 The Android secret belongs to the `android-release` environment.
 
-## 5. What users see, and abuse
+## 5. What users see
 
 On first sign-in Google shows "Google hasn't verified this app". The user
 chooses **Advanced**, then **Go to rmail**. The welcome screen says so under
-the button.
+the button. The sign-in uses PKCE and a loopback redirect, and every account
+needs its owner's consent.
 
-The client ID and the desktop "secret" are not secret: they are compiled into
-every copy of rmail and can be read out of it, as in every open-source mail
-client. PKCE, the loopback redirect and the user's own consent protect the
-sign-in. If someone misuses your client ID, for example by using up the
-100-user limit, create a new Desktop client, replace the secrets, publish a
-release and delete the old client.
+Gmail also works without OAuth: connect it over IMAP with an app password
+through **Connect another provider**.
 
 To use your own keys without a custom build, enter them under **Sign-in
 settings** in the app. They take precedence over bundled keys.
