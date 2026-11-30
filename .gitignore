@@ -6,13 +6,20 @@
 /tmp/
 /.devcontainer/
 *.AppImage
+*.dmg
+*.apk
+*.aab
+*.ipa
+*.xcarchive/
 /platform/android/gradle/.gradle/
 /platform/android/gradle/app/build/
 /platform/android/gradle/build/
 /platform/ios/*.xcodeproj/
 
-# Local OAuth application registrations (see .env.example)
-/.env
+# Local OAuth application registrations (see .env.example), and any copy
+.env
+.env.*
+!/.env.example
 
 # Private signing keys and certificates: Android's (the public certificate
 # fingerprint is tracked) and Apple's (Developer ID, App Store Connect API key,
@@ -23,11 +30,25 @@
 *.p8
 *.cer
 *.mobileprovision
+*.certSigningRequest
+*.pem
+*.key
+# Self-signed TLS test fixtures, never trusted outside the tests.
+!/crates/rmail-core/tests/fixtures/tls/inspected-server.pem
+!/crates/rmail-core/tests/fixtures/tls/inspection-ca.pem
+!/crates/rmail-core/tests/fixtures/tls/proton-bridge.pem
+!/crates/rmail-core/tests/fixtures/tls/server-key.pem
+!/crates/rmail-core/tests/fixtures/tls/server.pem
+!/crates/rmail-core/tests/fixtures/tls/wrong-host.pem
 
-# Local assistant notes, kept out of the repository
+# Local assistant notes, plans and settings, kept out of the repository
 /CLAUDE.md
+.claude/
+/.superpowers/
+/docs/superpowers/
 
 # Editor and operating-system files
+__pycache__/
 *~
 .vscode/
 .idea/
