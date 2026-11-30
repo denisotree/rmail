@@ -1,6 +1,6 @@
 # Android JNI regression checks
 
-An early bug report described an `UnsatisfiedLinkError` when Java delivered a Google authorization result.
+An `UnsatisfiedLinkError` can occur when Java delivers a Google authorization result.
 `NativeActivity` opens the native library and calls `ANativeActivity_onCreate`,
 but this does not register the library with ART's Java native-method lookup.
 `RmailActivity` must also call `System.loadLibrary("rmail_android")`
@@ -64,19 +64,19 @@ emulator.
 
 ## Sign-in acceptance check
 
-On the reported Pixel/GrapheneOS configuration and a supported stock Android
-device, use an APK whose signing certificate and package are registered for
+On a Pixel running GrapheneOS and a supported stock Android device, use an APK
+whose signing certificate and package are registered for
 Google authorization. Exercise successful sign-in, consent cancellation,
 and an authorization failure. Check that a result reaches the app without
 `UnsatisfiedLinkError`; cancellation/failure must leave the app usable.
 Also background/resume the app and open/cancel the document picker, since
 those callbacks use the same library-loading path.
 
-Record the APK version, Android version and test results before closing #64.
+Record the APK version, Android version and test results.
 If Google authorization still fails, preserve the provider's error separately
 from JNI linkage failures; never include access tokens or mailbox data in logs.
 
-## OAuth configuration and issue #65
+## OAuth configuration
 
 Preview builds may omit `RMAIL_GOOGLE_ANDROID_CLIENT_ID`. No placeholder is
 substituted: Gmail sign-in stays unavailable until a valid custom registration

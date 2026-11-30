@@ -7495,7 +7495,8 @@ msgstr "无法刷新存储用量，请重试。"
 
 #: ui/dialogs/settings-dialog.slint:599 ui/views/onboarding-view.slint:17
 msgid ""
-"Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail."
+"Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-"
+"client."
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:600

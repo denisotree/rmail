@@ -17,8 +17,8 @@ check off in Settings → About.
 Gmail sign-in needs a Google OAuth registration. Official builds carry rmail's
 own, so they offer **Sign in with Google**. Google has not verified rmail, so
 it first shows "Google hasn't verified this app": choose **Advanced**, then
-**Go to rmail**. If Google sign-in doesn't work for you, connect Gmail over
-IMAP with an app password, or use your own keys in **Sign-in settings**.
+**Go to rmail-client**. If Google sign-in doesn't work for you, connect Gmail
+over IMAP with an app password, or use your own keys in **Sign-in settings**.
 
 Builds without OAuth app keys keep **Sign in with Google** off. Connect Gmail
 with an app password through **Connect another provider**, or use the

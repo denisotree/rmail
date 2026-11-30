@@ -339,7 +339,7 @@ const GOOGLE_BUTTON: &str = "Sign in with Google";
 const NO_GOOGLE_HINT_ONBOARDING: &str = "This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.";
 const NO_GOOGLE_HINT_SETTINGS: &str = "This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.";
 const UNVERIFIED_NOTE: &str =
-    "Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.";
+    "Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-client.";
 
 /// Whether the shown Google button is enabled.
 fn google_enabled(window: &slint::Window) -> bool {

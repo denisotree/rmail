@@ -20,9 +20,10 @@ CI secrets.
 
 ## 2. Configure the consent screen
 
-1. Under **Google Auth Platform > Branding**, set the app name (`rmail`), a
-   support email and a developer contact email. Skip the logo: with one,
-   Google asks for brand verification.
+1. Under **Google Auth Platform > Branding**, set the app name (official
+   builds use `rmail-client`; Google rejects plain `rmail`), a support email
+   and a developer contact email. Skip the logo: with one, Google asks for
+   brand verification.
 2. Under **Audience**, choose user type **External**, then **Publish app** so
    the status reads **In production**. In **Testing** status only the
    addresses listed under **Test users** can sign in. Until Google verifies
@@ -84,9 +85,10 @@ The Android secret belongs to the `android-release` environment.
 ## 5. What users see
 
 On first sign-in Google shows "Google hasn't verified this app". The user
-chooses **Advanced**, then **Go to rmail**. The welcome screen says so under
-the button. The sign-in uses PKCE and a loopback redirect, and every account
-needs its owner's consent.
+chooses **Advanced**, then **Go to** and the app name (**Go to rmail-client**
+for official builds). The welcome screen says so under the button. The
+sign-in uses PKCE and a loopback redirect, and every account needs its
+owner's consent.
 
 Gmail also works without OAuth: connect it over IMAP with an app password
 through **Connect another provider**.

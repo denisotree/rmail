@@ -596,7 +596,7 @@ export component SettingsDialog inherits Rectangle {
     }
 
     private property <string> google-note: root.google_oauth_available
-        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.")
+        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-client.")
         : @tr("This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.");
     // Whether this device can sign in to `provider` itself: it has app keys
     // for it, built in or entered in Sign-in settings.

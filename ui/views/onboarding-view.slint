@@ -14,7 +14,7 @@ import { TypeScale } from "../typography.slint";
 
 export component OnboardingView inherits Rectangle {
     private property <string> google-note: root.google-available
-        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail.")
+        ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-client.")
         : @tr("This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.");
     in property <bool> google-available: false;
     in property <bool> google-bundled: false;
