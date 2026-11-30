@@ -148,9 +148,13 @@ been kept green for several releases and has an owner for its release builds.
 
 ## Signing and secrets
 
-Release signing material and provider client secrets exist only as GitHub
-secrets used by manually dispatched or release workflows, never in pull
-request workflows or the repository. Pull request checks build unsigned.
+Nothing secret is committed to the repository. Release signing material lives
+in protected GitHub environments restricted to `v*` tags (`apple-release`) or
+to `v*` tags and the default branch (`android-release`); the Google client
+registrations are GitHub secrets as well. The maintainer configures them.
+Workflows that pull requests trigger withhold every secret from pull request
+runs, which `scripts/test-release.py` checks, so pull request checks build
+unsigned (or with throwaway test keys) and without bundled Google sign-in.
 
 ## Vendored dependencies
 

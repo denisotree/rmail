@@ -1546,6 +1546,21 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("&& 'apple-release' ||", self.job_block(job), job)
         self.assertNotIn("macos-release", (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text())
 
+    def test_pull_request_runs_receive_no_secrets(self):
+        # In a workflow that pull requests trigger, every secret reaches a job
+        # only through the pull_request gate. Every job is checked, reachable
+        # on pull_request or not, so a later change to an `if:` exposes none.
+        gated = re.compile(r"\$\{\{ github\.event_name != 'pull_request' && secrets\.\w+ \|\| '' \}\}")
+        found = []
+        for path in sorted((SCRIPTS.parent / ".github/workflows").glob("*.yml")):
+            text = path.read_text()
+            if "pull_request" not in text[text.index("\non:"):text.index("\njobs:")]:
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                if re.search(r"(?<![\w.])secrets\.\w+|secrets:\s*inherit", gated.sub("", line)):
+                    found.append(f"{path.name}:{number}: {line.strip()}")
+        self.assertEqual(found, [])
+
     def test_linux_tarball_layout(self):
         # Run the real packager with a stand-in executable and stand-in helpers.
         # test_linux_package_metadata does the same for the other packagers.
@@ -1769,7 +1784,10 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
                 restore = restore[:restore.index("      - uses:")]
                 for key in ("RMAIL_ANDROID_KEYSTORE_BASE64", "RMAIL_ANDROID_KEYSTORE_PASSWORD",
                             "RMAIL_ANDROID_KEY_ALIAS", "RMAIL_ANDROID_KEY_PASSWORD"):
-                    self.assertIn(f"{key}: ${{{{ secrets.{key} }}}}\n", restore)
+                    # The workflow that pull requests trigger withholds every secret from them.
+                    value = (f"secrets.{key}" if workflow == "android-production.yml"
+                             else f"github.event_name != 'pull_request' && secrets.{key} || ''")
+                    self.assertIn(f"{key}: ${{{{ {value} }}}}\n", restore)
                 self.assertIn("run: bash scripts/restore-android-keystore.sh\n", restore)
                 # The restored key is deleted even when the build fails, before any emulator test.
                 cleanup = next(step for step in steps if step["name"] == "Remove restored signing key")
