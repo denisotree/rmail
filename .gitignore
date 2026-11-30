@@ -24,6 +24,9 @@
 *.cer
 *.mobileprovision
 
+# Local assistant notes, kept out of the repository
+/CLAUDE.md
+
 # Editor and operating-system files
 *~
 .vscode/

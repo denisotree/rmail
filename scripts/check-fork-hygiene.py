@@ -40,7 +40,7 @@ SKIP_PARTS = ("/db/migrations/",)
 # Every other crate is vendored.
 SCANNED_CRATES = ("rmail-core", "rmail-spell", "renderer-probe")
 ORIGIN_PATHS = {
-    "LICENSE", "LICENSING.md", "README.md", "docs/readme/README.ru.md", "CLAUDE.md",
+    "LICENSE", "LICENSING.md", "README.md", "docs/readme/README.ru.md",
 }
 # The notices ship as rmail's own; the old brand may appear there only in a copyright
 # statement or as the origin of a modified asset.

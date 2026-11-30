@@ -89,7 +89,8 @@ cargo run --bin rmail
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks to run before a pull
-request, and [CLAUDE.md](CLAUDE.md) describes the code layout.
+request, and [Platform architecture](platform/README.md) describes the code
+layout.
 
 ## Origin
 

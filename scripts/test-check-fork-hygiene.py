@@ -29,6 +29,8 @@ FILES = {
     "ui/e.slint": f'@tr("rmail основан на {FL} Mail")\n',
     "crates/rmail-spell/src/z.rs": f"// {FL}\n",
     "LICENSE": f"{FL}\n",
+    # CLAUDE.md is a local, untracked file; a committed one gets no exemption.
+    "CLAUDE.md": f"{FL}\n",
     # The notices file may name the old brand only in copyright and attribution lines.
     "THIRD_PARTY_NOTICES.md": (
         f"{FL} Mail contains third-party open-source software.\n"
@@ -78,6 +80,7 @@ def main():
         [
             ".github/workflows/bad.yml:1",
             ".github/workflows/chain.yml:1",
+            "CLAUDE.md:1",
             "THIRD_PARTY_NOTICES.md:1",
             "THIRD_PARTY_NOTICES.md:2",
             "THIRD_PARTY_NOTICES.md:3",
@@ -92,7 +95,7 @@ def main():
 
     for name in ("src/a.rs", "src/b.rs", "src/n.rs", "ui/c.slint", "crates/rmail-core/win.rs",
                  "crates/renderer-probe/old.rs", "src/x.rs", "crates/rmail-spell/src/z.rs", "lang/es/LC_MESSAGES/rmail.po",
-                 ".github/workflows/bad.yml", ".github/workflows/chain.yml"):
+                 ".github/workflows/bad.yml", ".github/workflows/chain.yml", "CLAUDE.md"):
         (WORK / name).write_text("clean\n")
     notices = WORK / "THIRD_PARTY_NOTICES.md"
     notices.write_text("".join(notices.read_text().splitlines(keepends=True)[3:]))
