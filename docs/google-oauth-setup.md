@@ -58,7 +58,7 @@ Under **Clients > Create client**, make one client per platform:
 The Android SHA-1 is the one of the key that signs the release APK. Print it
 from a signed APK with `scripts/android-signing-identities.sh <apk>`, which
 prints the package name and the `Google Android OAuth SHA-1`. See
-[Android signing setup and recovery](android-signing.md) for the key itself.
+[Android signing and updates](android-signing.md) for the key itself.
 
 Android and iOS clients have no secret.
 

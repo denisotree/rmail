@@ -2,84 +2,23 @@
 
 Every published APK uses `io.github.denisotree.rmail` and the certificate pinned in
 `platform/android/app-signing-certificate.sha256`. This includes alpha, beta,
-release-candidate, and stable versions. Keep the original private key **and
-certificate** for the lifetime of this update path: Android refuses to update an
-app that a different key signed.
+release-candidate, and stable versions. Android refuses to update an app that a
+different key signed, so every release must keep using the same key.
 
-The pin identifies the certificate, not its subject name. Until the owner
-creates rmail's own key (below), the pin file holds a value inherited from the
-code rmail was forked from, no keystore matches it, and a tagged release stops
-at the Android job. Do not replace it with anything but the real certificate's
-digest.
+The pin identifies the certificate, not its subject name: it is the SHA-256 of
+the release certificate, lowercase and without colons. Never replace it, or
+generate a new key, to make a failed release pass.
 
-## Creating the first key (the owner, once)
+## How CI verifies the key
 
-Requirements: Python 3.11+, a JDK with `keytool` (Java 21 recommended), and
-authenticated GitHub CLI access with permission to manage repository
-environments and secrets. Keep keystores outside the checkout.
-
-1. Create a PKCS12 keystore. The store and key passwords must be equal and at
-   least 16 characters; keep them in a password manager:
-
-   ```bash
-   mkdir -p ~/keys/<project>
-   keytool -genkeypair -v -storetype PKCS12 \
-     -keystore ~/keys/<project>/android-release.p12 -alias rmail \
-     -keyalg RSA -keysize 4096 -validity 10000 \
-     -dname "CN=rmail, O=denisotree"
-   ```
-
-2. Pin the certificate: its SHA-256, lowercase and without colons, goes in
-   `platform/android/app-signing-certificate.sha256`.
-
-   ```bash
-   keytool -exportcert -keystore ~/keys/<project>/android-release.p12 -alias rmail \
-     | shasum -a 256 | cut -d' ' -f1 > platform/android/app-signing-certificate.sha256
-   ```
-
-3. Upload the key. The script verifies the keystore against the pin and the
-   private key, creates the `android-release` environment if absent, restricts
-   it to the repository's default branch and `v*` tags, and sets the four
-   **environment secrets**:
-
-   ```bash
-   python3 scripts/configure-android-signing.py ~/keys/<project>/android-release.p12 \
-     --alias rmail --upload --repo denisotree/rmail --environment android-release
-   ```
-
-   | Secret | Value |
-   | --- | --- |
-   | `RMAIL_ANDROID_KEYSTORE_BASE64` | Base64 encoding of the keystore |
-   | `RMAIL_ANDROID_KEYSTORE_PASSWORD` | Keystore password |
-   | `RMAIL_ANDROID_KEY_ALIAS` | `rmail` |
-   | `RMAIL_ANDROID_KEY_PASSWORD` | Private-key password; the same as the store password for PKCS12 |
-
-4. Commit the pin. Add the certificate's SHA-1
-   (`keytool -list -v -keystore ~/keys/<project>/android-release.p12 -alias rmail`)
-   to the Android OAuth client in Google Cloud, as
-   [Setting up Google sign-in](google-oauth-setup.md) describes.
-
-An existing environment's protection rules are preserved. An environment with
-no branch restrictions is rejected. An empty edit field on GitHub does not show
-whether a stored secret has a value: saved secret values are not returned for
-inspection. Base64 is encoding, not encryption.
-
-To change a password later without changing the key, pass `--output` to
-`configure-android-signing.py`; it re-encrypts the same private key and
-certificate into a new file and refuses to overwrite one. To update the secrets
-manually after configuring the environment:
-
-```bash
-set -o pipefail
-base64 < "$HOME/keys/<project>/android-release.p12" |
-  gh secret set RMAIL_ANDROID_KEYSTORE_BASE64 --repo denisotree/rmail --env android-release
-gh secret set RMAIL_ANDROID_KEYSTORE_PASSWORD --repo denisotree/rmail --env android-release
-gh secret set RMAIL_ANDROID_KEY_ALIAS --repo denisotree/rmail --env android-release
-gh secret set RMAIL_ANDROID_KEY_PASSWORD --repo denisotree/rmail --env android-release
-```
-
-The final three commands prompt for the corresponding value. Do not pass
-passwords on the command line or paste them into issues, chat, or logs.
+The release key and its passwords live in the `android-release` GitHub
+environment, which only the default branch and `v*` tags can use; the
+maintainer configures it. Before compiling, `scripts/restore-android-keystore.sh`
+restores the keystore and `scripts/verify-android-keystore.sh` compares its
+certificate with the pin and proves that the private key and its password are
+usable. After the build, `scripts/verify-android-apk.sh` checks the finished
+APK's signature against the same pin (`scripts/verify-android-signing.py`). A
+missing or different key stops the release.
 
 ## Release behavior
 
@@ -114,22 +53,7 @@ Local `scripts/build-android-test-apk.sh` builds may still use the conventional
 `android` password for a developer-only key. CI redirects that entry point to
 the pinned release builder, and no published workflow uses the developer key.
 
-## Backups, recovery, and Google Play
-
-Store the keystore in a secure backup outside this machine and GitHub, and
-store its password in your password manager. Test the backup with the
-verification/setup command. GitHub
-secrets are not a downloadable backup. If a secret is deleted, restore the
-same keystore and credentials. Never regenerate the key or change the pin to
-make a failed release pass.
-
-When enrolling in Play App Signing, supply this existing **app signing key**
-so that Play and GitHub APKs have the same signing identity. Having Google
-generate a different app key would break this update path. Configure a
-separate **upload key** for later AAB submissions; that key authorizes uploads
-and must not replace the key signing GitHub APKs. The current AAB is signed
-with the app key for initial enrollment; separate upload-key automation must
-be configured when Play is introduced.
+## Verifying an update
 
 Before shipping, verify an actual update on an emulator or test device:
 install a first signed APK, create test app data, and install the newer APK

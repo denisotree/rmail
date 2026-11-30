@@ -180,8 +180,8 @@ key blocks publication. **Do not generate a replacement key or change the
 pinned fingerprint for a routine release.** Password changes preserve the
 identity when the original private key and certificate are retained.
 
-See [Android signing setup and recovery](android-signing.md) for creating the
-first key, the required secrets, backups, and Play App Signing.
+See [Android signing and updates](android-signing.md) for how CI verifies the
+key and how version codes are derived.
 
 Local developer builds can still generate a local test key. They only update
 installations signed with that same local key.
