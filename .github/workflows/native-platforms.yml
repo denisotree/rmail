@@ -467,9 +467,9 @@ jobs:
             runner: macos-15-intel
             architecture: x64
     runs-on: ${{ matrix.runner }}
-    # The Apple secrets live in this environment, which only v* tags can use
-    # (docs/release-setup.md). Pull requests and manual runs from a branch go
-    # without it, so they get no secrets and build ad-hoc signed.
+    # The Apple secrets live in this environment, which only v* tags can use;
+    # the maintainer configures them. Pull requests and manual runs from a
+    # branch go without it, so they get no secrets and build ad-hoc signed.
     environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && 'apple-release' || '' }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "14.0"
@@ -738,8 +738,8 @@ jobs:
     # App Store Connect accepts only uploads built with the current iOS SDK.
     runs-on: macos-26
     # The App Store Connect secrets live in the same environment as the macOS
-    # ones, which only v* tags can use (docs/release-setup.md). Pull requests
-    # and manual runs from a branch go without it and build unsigned.
+    # ones, which only v* tags can use; the maintainer configures them. Pull
+    # requests and manual runs from a branch go without it and build unsigned.
     environment: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && 'apple-release' || '' }}
     env:
       SOURCE_DATE_EPOCH: ${{ needs.metadata.outputs.source_date_epoch }}

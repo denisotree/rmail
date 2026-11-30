@@ -35,7 +35,7 @@ actual="$(keytool -exportcert -keystore "$RMAIL_ANDROID_KEYSTORE" \
   -alias "$RMAIL_ANDROID_KEY_ALIAS" \
   -storepass:env RMAIL_ANDROID_KEYSTORE_PASSWORD | sha256sum)"
 if [[ "${actual%% *}" != "$expected" ]]; then
-  printf 'Android signing key differs from the pinned app identity. Every release must use the same key. When setting up the key for the first time, write its fingerprint as docs/release-setup.md section 5 shows; otherwise never replace the fingerprint.\n' >&2
+  printf 'Android signing key differs from the pinned app identity. Every release must use the same key; never replace the pinned fingerprint to make a release pass.\n' >&2
   exit 1
 fi
 # Exporting a certificate alone also succeeds for certificate-only entries.

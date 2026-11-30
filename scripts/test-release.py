@@ -1541,10 +1541,10 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         text = " ".join((SCRIPTS.parent / "docs/install.md").read_text().split())
         self.assertNotIn("macOS previews are ad-hoc", text)
         self.assertIn("Developer ID certificate and notarized by Apple", text)
-        setup = (SCRIPTS.parent / "docs/release-setup.md").read_text()
         # One environment holds the Apple secrets for the macOS and iOS jobs.
-        self.assertIn("apple-release", setup)
-        self.assertNotIn("macos-release", setup)
+        for job in ("macos", "ios"):
+            self.assertIn("&& 'apple-release' ||", self.job_block(job), job)
+        self.assertNotIn("macos-release", (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text())
 
     def test_linux_tarball_layout(self):
         # Run the real packager with a stand-in executable and stand-in helpers.

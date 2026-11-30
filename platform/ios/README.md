@@ -38,8 +38,8 @@ command line.
 
 `scripts/package-ios.sh target/ios --testflight` signs the archive
 automatically and uploads it to App Store Connect, where it appears in
-TestFlight after processing. It needs the App Store Connect API key
-(role Admin, so Xcode can create the certificate and profile) and the team:
+TestFlight after processing. It needs an App Store Connect API key allowed to
+manage certificates and profiles, so Xcode can create them, and the team:
 
 ```sh
 export RMAIL_APPLE_TEAM_ID=<team id>
@@ -56,8 +56,8 @@ the script adds `teamID` to a copy, so no team is committed, signs
 expired" even though the key signs. `Info.plist` sets
 `ITSAppUsesNonExemptEncryption` to `false`, because rmail uses only standard
 TLS, so App Store Connect asks no export-compliance question. The app must
-exist in App Store Connect first; [docs/release-setup.md](../../docs/release-setup.md)
-walks through it.
+exist in App Store Connect first; the maintainer sets it up and configures the
+signing secrets of the `apple-release` environment.
 
 ## Accounts and sign-in
 
