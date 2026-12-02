@@ -56,10 +56,13 @@ async fn push_row(
     let (href_path, if_match): (String, Option<String>) = match &row.caldav_href {
         Some(href) => (href.clone(), row.etag.clone()),
         None => {
-            let path = match url::Url::parse(&calendar.url) {
-                Ok(u) => format!("{}{}.ics", u.path(), sanitize_uid(&row.ical_uid)),
-                Err(_) => format!("{}{}.ics", calendar.url, sanitize_uid(&row.ical_uid)),
+            let collection = match url::Url::parse(&calendar.url) {
+                Ok(u) => u.path().to_owned(),
+                Err(_) => calendar.url.clone(),
             };
+            // Google names its calendars without a closing slash.
+            let slash = if collection.ends_with('/') { "" } else { "/" };
+            let path = format!("{collection}{slash}{}.ics", sanitize_uid(&row.ical_uid));
             (path, None)
         }
     };
@@ -701,6 +704,66 @@ mod tests {
                 .as_deref()
                 .unwrap()
                 .ends_with("new-1@rmail.ics")
+        );
+    }
+
+    /// Google names a calendar `…/{id}/events`, with no closing slash, and
+    /// a new event is a resource inside it.
+    #[tokio::test]
+    async fn a_new_event_goes_inside_a_calendar_named_without_a_closing_slash() {
+        let (db, _dir) = seed_db().await;
+        let bus = EventBus::new();
+        let id = db
+            .write(|c| {
+                c.execute(
+                    "UPDATE calendars SET url = 'https://apidata.googleusercontent.com/caldav/v2/me@example.com/events' WHERE id = 10",
+                    [],
+                )?;
+                repo::calendar::insert_local(
+                    c,
+                    1,
+                    None,
+                    "new-1@rmail",
+                    "Fresh",
+                    None,
+                    None,
+                    None,
+                    "me@test.dev",
+                    &[],
+                    1_000,
+                    2_000,
+                    false,
+                )
+            })
+            .await
+            .unwrap();
+        db.write(move |c| repo::calendar::mark_dirty(c, id))
+            .await
+            .unwrap();
+        let ok = DavResponse {
+            dav: None,
+            status: 201,
+            etag: Some("\"n1\"".into()),
+            body: String::new(),
+        };
+        let t = MockTransport::new(vec![ok]);
+        assert!(
+            push_dirty(&db, &bus, &t, 1, "me@example.com")
+                .await
+                .unwrap()
+        );
+        assert_eq!(
+            t.seen.lock().unwrap()[0].1,
+            "https://apidata.googleusercontent.com/caldav/v2/me@example.com/events/new-1@rmail.ics"
+        );
+        let row = db
+            .read(move |c| repo::calendar::sync_row_for(c, id))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            row.caldav_href.as_deref(),
+            Some("/caldav/v2/me@example.com/events/new-1@rmail.ics")
         );
     }
 
