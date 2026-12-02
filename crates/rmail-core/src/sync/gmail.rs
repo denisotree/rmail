@@ -2823,6 +2823,13 @@ async fn hydrate_parts(api: &GmailApi, resource: &Value) -> Result<HydratedBody>
             }
             continue;
         }
+        // An invitation sent as a file is the message's calendar too, and
+        // stays an attachment, as IMAP sync reads it (mime::plan).
+        if spec.mime_type == "text/calendar" {
+            hydrated
+                .calendar_parts
+                .push(decode_text_part(&bytes, spec.charset.as_deref()));
+        }
         if hydrated.disposition_report.is_none()
             && crate::mime::is_disposition_report_part(&spec.mime_type)
         {
@@ -5736,6 +5743,43 @@ mod returned_receipt_tests {
         .await
         .unwrap();
         assert!(outcome.receipts.is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_invitation_sent_as_a_file_is_read_as_the_message_calendar() {
+        // Some mail programs send an invitation only as an attached
+        // invite.ics; IMAP sync reads those too (mime::plan).
+        let (_dir, ctx, config) = gmail_account().await;
+        let data = |text: &str| URL_SAFE_NO_PAD.encode(text);
+        let calendar = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:launch@example.com\r\n\
+                        DTSTART:20261204T140000Z\r\nSUMMARY:Launch review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let resource = json!({
+            "id": "invite", "threadId": "thread-invite", "labelIds": ["INBOX"],
+            "internalDate": "1788265800000", "sizeEstimate": 600, "snippet": "Invited",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "headers": [{"name": "Content-Type", "value": "multipart/mixed; boundary=b"}],
+                "parts": [
+                    {"partId": "0", "mimeType": "text/plain", "filename": "",
+                     "body": {"size": 7, "data": data("Invited")}},
+                    {"partId": "1", "mimeType": "text/calendar", "filename": "invite.ics",
+                     "headers": [
+                        {"name": "Content-Type", "value": "text/calendar; method=REQUEST"},
+                        {"name": "Content-Disposition", "value": "attachment; filename=\"invite.ics\""}],
+                     "body": {"size": calendar.len(), "data": data(calendar)}},
+                ],
+            },
+        });
+        let api = GmailApi::new(ctx.clone(), config.clone()).unwrap();
+        let body = hydrate_parts(&api, &resource).await.unwrap();
+        assert_eq!(body.calendar_parts, vec![calendar.to_owned()]);
+        assert_eq!(body.text.as_deref(), Some("Invited"));
+        let files: Vec<_> = body
+            .attachments
+            .iter()
+            .map(|file| file.filename.as_deref())
+            .collect();
+        assert_eq!(files, [Some("invite.ics")]);
     }
 
     #[tokio::test]
