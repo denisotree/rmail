@@ -67,8 +67,14 @@ define_class!(
             match key_path.map(NSString::to_string).as_deref() {
                 // Slint put a new picture on the button.
                 Some(IMAGE) => apply_template(),
-                // The menu bar went light or dark.
-                Some(APPEARANCE) => super::refresh(),
+                // The menu bar went light or dark. AppKit tells this outside
+                // Slint's event loop, which hands the tray a new picture only
+                // on its next turn; going through the loop is that turn now,
+                // not at the next click. At launch the menu bar turns dark
+                // just after the item appears.
+                Some(APPEARANCE) => {
+                    let _ = slint::invoke_from_event_loop(super::refresh);
+                }
                 _ => {}
             }
         }
@@ -197,6 +203,10 @@ fn apply_template() {
         let image: Option<Retained<NSImage>> = unsafe { msg_send![object, image] };
         if let Some(image) = image {
             image.setTemplate(template);
+            // The button drew the picture when it got it, before it was a
+            // template, and keeps that drawing (black on a dark menu bar)
+            // until it is told to draw again.
+            watched.button.setNeedsDisplay(true);
         }
     });
 }
