@@ -1546,6 +1546,18 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("&& 'apple-release' ||", self.job_block(job), job)
         self.assertNotIn("macos-release", (SCRIPTS.parent / ".github/workflows/native-platforms.yml").read_text())
 
+    def test_privacy_policy_lists_every_google_scope(self):
+        # Google's verification compares the policy with the scopes requested.
+        root = SCRIPTS.parent
+        providers = (root / "crates/rmail-core/src/oauth/providers.rs").read_text()
+        scopes = set(re.findall(r'"(https://(?:www\.googleapis\.com/auth/[\w.]+|mail\.google\.com/))"', providers))
+        self.assertGreaterEqual(len(scopes), 4)
+        policy = (root / "site/privacy.html").read_text()
+        listed = set(re.findall(r"<code>(https://[^<]+)</code>", policy))
+        self.assertEqual(listed, scopes)
+        self.assertIn("https://rmail.denxvd.com/privacy.html", (root / "PRIVACY.md").read_text())
+        self.assertIn('href="privacy.html"', (root / "site/index.html").read_text())
+
     def test_pull_request_runs_receive_no_secrets(self):
         # In a workflow that pull requests trigger, every secret reaches a job
         # only through the pull_request gate. Every job is checked, reachable

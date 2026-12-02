@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rmail-client privacy policy</title>
+<meta name="description" content="How rmail-client (rmail) accesses, uses, stores, shares and deletes your data, including Google user data.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>rmail-client privacy policy</h1>
+<p>Effective date: 2 December 2026</p>
+
+<p>This policy covers rmail-client, also called rmail: the email, calendar
+and contacts app published at <a href="https://rmail.denxvd.com/">rmail.denxvd.com</a>
+and <a href="https://github.com/denisotree/rmail">github.com/denisotree/rmail</a>
+for macOS, Linux, Android and iOS. rmail is developed by Denis Vdovin
+(“we”). Contact: <a href="mailto:denxvd@gmail.com">denxvd@gmail.com</a>.</p>
+
+<h2>Summary</h2>
+<ul>
+<li>rmail runs on your device. We run no server for it, there is no rmail
+account, and the app sends us nothing: no mail, no contacts, no analytics, no
+telemetry, no crash reports.</li>
+<li>Your mail, calendars and contacts travel only between your device and the
+providers you add, such as Google.</li>
+<li>Data is sent elsewhere only when you turn on and use a feature that needs
+it, such as translation or an AI assistant that you set up yourself.</li>
+</ul>
+
+<h2>Data rmail accesses</h2>
+<p>For each account you add, rmail accesses what it needs to work as your
+client: your email messages and attachments, folders and labels, calendars and
+events, contacts, the account's address and name, and the server settings and
+credentials you enter. rmail also keeps your app settings, such as accounts,
+signatures and preferences.</p>
+
+<h2>Google user data</h2>
+<p>When you sign in with a Google account, rmail requests these permissions.
+The first group is requested at sign-in; the rest only when you turn on the
+feature that needs them.</p>
+<table>
+<thead><tr><th>Permission</th><th>What rmail does with it</th></tr></thead>
+<tbody>
+<tr><td><code>https://mail.google.com/</code></td><td>Downloads, shows, searches, sends, moves, labels and deletes your Gmail messages over IMAP and SMTP, as you ask it to.</td></tr>
+<tr><td><code>openid</code>, <code>email</code>, <code>profile</code></td><td>Identifies the Google account you signed in to and shows its address, name and picture.</td></tr>
+<tr><td><code>https://www.googleapis.com/auth/calendar</code></td><td>Shows your Google calendars and creates, edits and deletes events as you ask, if you turn calendar sync on.</td></tr>
+<tr><td><code>https://www.googleapis.com/auth/drive.file</code></td><td>Uploads a large attachment you choose to send as a Google Drive link. rmail can see only the files it created.</td></tr>
+<tr><td><code>https://www.googleapis.com/auth/gmail.settings.basic</code></td><td>Turns your Gmail automatic replies (vacation responder) on and off when you set them in rmail.</td></tr>
+</tbody>
+</table>
+<p>rmail uses Google user data only to provide its features to you on your
+device and to carry out the actions you ask for. We, the developers, never
+receive it. It is not sold, not used for advertising, not used to decide
+credit-worthiness or for lending, and not used to develop, improve or train
+artificial intelligence or machine-learning models.</p>
+<p>rmail's use and transfer of information received from Google APIs to any
+other app will adhere to the
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+including the Limited Use requirements.</p>
+
+<h2>How data is stored and protected</h2>
+<ul>
+<li>Messages, events, contacts, attachments and settings are stored in
+rmail's data folder on your device, protected by your device's user account
+and, where the system provides it, its disk encryption.</li>
+<li>Passwords and sign-in tokens, including Google OAuth tokens, are kept in
+the system's credential store: Keychain on macOS and iOS, the Secret Service
+on Linux and the Android Keystore on Android. They are never written to the
+mail database or to backups.</li>
+<li>Connections to Google and to other providers use TLS.</li>
+</ul>
+
+<h2>When data leaves your device</h2>
+<p>Besides your own providers, rmail connects to other services only as
+described here. Each receives your IP address and the request, under its own
+privacy policy.</p>
+<ul>
+<li><strong>Account setup.</strong> To find the server settings for a new
+address, rmail looks up the address's domain (not the full address) in
+Mozilla's <a href="https://autoconfig.thunderbird.net">Thunderbird ISPDB</a>
+and at the provider's own autoconfiguration addresses.</li>
+<li><strong>Sender icons.</strong> To show a sender's logo, rmail requests the
+icon for the sender's domain (not the address) from
+<a href="https://twenty-icons.com">twenty-icons.com</a>.</li>
+<li><strong>Update checks.</strong> Builds that check for updates ask GitHub
+(<code>api.github.com</code>) for the list of rmail releases.</li>
+<li><strong>Remote images.</strong> Images that messages load from the
+internet are blocked until you allow them; when allowed, the sender's server
+receives the request.</li>
+<li><strong>Translation (off by default).</strong> If you set up a
+translation service (DeepL, LibreTranslate or your AI server) and translate a
+message or text, that text is sent to the service you chose.</li>
+<li><strong>AI features (off by default).</strong> If you set up an AI server
+in Settings → AI, which can run on your own computer, and use a feature such
+as Summarize conversation or the writing tools, the conversation or text you
+use it on is sent to that server.</li>
+<li><strong>AI agents (off by default).</strong> If you turn on Settings → AI
+agents, AI apps on your computer that you connect to rmail can read the mail
+in the accounts and folders you allow, and do only the actions you allow.
+Passwords, sign-in tokens and keys never reach them.</li>
+</ul>
+<p>Translation, AI features and AI agents work only after you set them up and
+choose the service, and send only what you use them on. rmail does not send
+Google user data to any other third party, and none of it to us.</p>
+
+<h2>Retention and deletion</h2>
+<ul>
+<li>Data stays on your device for as long as the account is in rmail.
+Translations of messages are kept for 15 days.</li>
+<li>Removing an account in rmail deletes its mail, events, contacts and
+settings from the device and its sign-in tokens from the credential store.
+Delete all local data in Settings → Storage removes every
+account, its data and its credentials from the device.</li>
+<li>You can revoke rmail's access to your Google account at any time at
+<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+rmail then can no longer reach your Google data.</li>
+<li>Uninstalling rmail removes the app; on macOS and Linux, remove its data
+folder too, or use Delete all local data before uninstalling.</li>
+</ul>
+<p>Because we never receive your data, there is nothing for us to delete on
+our side.</p>
+
+<h2>Children</h2>
+<p>rmail is not directed at children under 13 and does not knowingly collect
+their data.</p>
+
+<h2>Changes to this policy</h2>
+<p>When this policy changes, this page shows the new effective date, and the
+history of changes is public in the
+<a href="https://github.com/denisotree/rmail/commits/main/site/privacy.html">repository</a>.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy or your data:
+<a href="mailto:denxvd@gmail.com">denxvd@gmail.com</a>.</p>
+</main>
+<footer>
+<a href="./">rmail-client</a> ·
+<a href="https://github.com/denisotree/rmail">Source code</a>
+</footer>
+</body>
+</html>
