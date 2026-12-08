@@ -35,7 +35,7 @@ CI secrets.
 
    | Scope | Why |
    | --- | --- |
-   | `https://mail.google.com/` | IMAP and SMTP over XOAUTH2, including permanent delete |
+   | `https://mail.google.com/` | Mail through the Gmail API; permanent delete needs the full scope |
    | `openid`, `email`, `profile` | The account's address, name and picture |
 
    Requested later, only when the user turns the feature on:
