@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -335,6 +335,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Install Flatpak, the portal and GNOME Keyring
+        # Usually under two minutes; a stalled download would hold the job for hours.
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder xdg-desktop-portal xdg-desktop-portal-gtk \
