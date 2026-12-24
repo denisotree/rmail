@@ -207,6 +207,11 @@ impl Core {
         })
     }
 
+    /// Goes up when the user opens the draft, to tell whether they did since.
+    pub fn draft_openings(&self, draft_id: i64) -> u64 {
+        self.draft_holds.openings(draft_id)
+    }
+
     /// Whether `draft_id` is a draft an agent wrote that nobody saved since.
     pub async fn agent_draft_unchanged(&self, draft_id: i64) -> Result<bool> {
         self.db

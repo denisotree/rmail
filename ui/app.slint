@@ -149,7 +149,7 @@ export global I18n {
     pure callback notification-unread-count(int) -> string;
     pure callback notification-unread-conversations(int) -> string;
     // The line a desktop shows for the app while it runs with its window
-    // closed (GNOME's Background Apps), given whether AI agents may connect.
+    // closed (GNOME's Background Apps), given whether AI agents may connect. GNOME cuts it after some 38 characters.
     pure callback background-status(bool) -> string;
     // The notification over a question an AI agent raised, given its name, and
     // the one that says rmail stays on for agents, with nothing else to show it.
@@ -297,7 +297,7 @@ export global I18n {
     // notification settings list: mail that may play a sound, and the rest.
     notification-new-mail-channel() => { return @tr("New mail"); }
     notification-quiet-mail-channel() => { return @tr("New mail without sound"); }
-    background-status(agents) => { return agents ? @tr("Checking for new mail and answering AI agents") : @tr("Checking for new mail"); }
+    background-status(agents) => { return agents ? @tr("Answering AI agents, checking mail") : @tr("Checking for new mail"); }
     agent-question-title(agent, sending) => { return sending ? @tr("{} asks to send files", agent) : @tr("{} asks for a file", agent); }
     stays-for-agents-title() => { return @tr("rmail is still running"); }
     stays-for-agents-body() => { return @tr("It answers AI agents in the background. To stop it, open rmail, then Settings, AI agents."); }

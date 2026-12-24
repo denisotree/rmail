@@ -94,6 +94,8 @@ Drafts. Don't try to send it again unless they tell you to.";
 const SEND_NO_ANSWER: &str = "The user didn't answer in time, so the draft wasn't sent. It's still \
 in Drafts. Tell them rmail asks before it sends files, then try again if they want it sent.";
 const DRAFT_CHANGED: &str = "The draft changed while the user was asked, so it wasn't sent.";
+const DRAFT_OPENED: &str = "The user opened the draft while they were asked, so it wasn't sent. It's still in \
+     Drafts. Ask them whether they want it sent.";
 const STOPPED: &str = "The user turned agent access off.";
 const BRIDGE_BROKE_OFF: &str = "The agent's connection broke off.";
 const NOT_SHARED: &str = "That isn't available to agents. The user chooses what agents can read in rmail's \
@@ -244,6 +246,15 @@ impl RateLimiter {
     /// Whether one more message may be sent now, counting it if so.
     fn allow_send(&mut self, now: Instant) -> bool {
         allow_one(&mut self.sends, now, SENDS_PER_MINUTE)
+    }
+
+    /// Whether one more message could be sent now, without counting it.
+    fn room_to_send(&mut self, now: Instant) -> bool {
+        let room = self.allow_send(now);
+        if room {
+            self.sends.pop_back();
+        }
+        room
     }
 
     /// Whether the user may be asked once more now, counting it if so.
@@ -1771,6 +1782,16 @@ impl Call<'_> {
     }
 }
 
+/// A recipient for the user to judge by. The address is the one mail goes to,
+/// so what hides in it is spelled out, not left out.
+fn shown_recipient(recipient: &Address) -> String {
+    let email = files::plainly(&recipient.email);
+    match recipient.name.as_deref().map(one_line) {
+        Some(name) if !name.is_empty() => format!("{} <{email}>", files::plainly(&name)),
+        _ => email,
+    }
+}
+
 /// What an account is called in a question: its address, or its name.
 fn account_label(scope: &Scope, account_id: i64) -> String {
     scope
@@ -1809,7 +1830,11 @@ impl Call<'_> {
                 "The draft has no recipients yet, so it can't be sent.".into(),
             ));
         }
+        // Before the question too: a yes that sends nothing would mislead.
+        // Only what goes out counts, though.
+        self.may_send(RateLimiter::room_to_send)?;
         if !draft.attachments.is_empty() {
+            let openings = core.draft_openings(draft_id);
             // Not held while the user is asked: they may want to look at it.
             drop(hold);
             let shown = sent_content(&draft);
@@ -1818,21 +1843,16 @@ impl Call<'_> {
             let scope = Scope::load(core, &access).await?;
             (hold, draft) = agents_own_draft(core, &scope, draft_id).await?;
             require(access.account(draft.account_id).can_send, "Sending")?;
+            // Closed again without a change, it may still be one they didn't
+            // like. Asked anew, they say so.
+            if core.draft_openings(draft_id) != openings {
+                return Err(Failure::Refused(DRAFT_OPENED.to_owned()));
+            }
             if sent_content(&draft) != shown {
                 return Err(Failure::Refused(DRAFT_CHANGED.to_owned()));
             }
         }
-        let allowed = self
-            .limiter
-            .lock()
-            .map(|mut limiter| limiter.allow_send(Instant::now()))
-            .unwrap_or(false);
-        if !allowed {
-            return Err(Failure::Failed(format!(
-                "Agents can send {SENDS_PER_MINUTE} messages a minute. Wait a minute, then try \
-                 again."
-            )));
-        }
+        self.may_send(RateLimiter::allow_send)?;
         match core.queue_agent_send(&hold).await {
             Ok(_) => {}
             Err(CoreError::NotFound(_)) => {
@@ -1850,6 +1870,22 @@ impl Call<'_> {
             items: recipients,
             changes: Changes::NONE,
         })
+    }
+
+    fn may_send(&self, check: fn(&mut RateLimiter, Instant) -> bool) -> Result<(), Failure> {
+        let allowed = self
+            .limiter
+            .lock()
+            .map(|mut limiter| check(&mut limiter, Instant::now()))
+            .unwrap_or(false);
+        if allowed {
+            Ok(())
+        } else {
+            Err(Failure::Failed(format!(
+                "Agents can send {SENDS_PER_MINUTE} messages a minute. Wait a minute, then try \
+                 again."
+            )))
+        }
     }
 
     /// Asks the user whether `draft` may go out with its files.
@@ -1881,7 +1917,7 @@ impl Call<'_> {
                     .iter()
                     .chain(&draft.cc)
                     .chain(&draft.bcc)
-                    .map(|recipient| files::plainly(&address(recipient)))
+                    .map(shown_recipient)
                     .collect(),
                 files,
             },

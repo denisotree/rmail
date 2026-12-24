@@ -1095,7 +1095,7 @@ mod tests {
         // Also when the page in Settings was never opened.
         assert_eq!(
             background_status(&app),
-            "Checking for new mail and answering AI agents"
+            "Answering AI agents, checking mail"
         );
         app.show().unwrap();
         app.window()

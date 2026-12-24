@@ -125,53 +125,58 @@ msgstr[1] ""
 msgid "Let {} save this file?"
 msgstr ""
 
-#: ui/agent-question.slint:103 ui/agent-question.slint:107
-msgid "File"
-msgstr ""
-
+#. Who gets them first: many files must not push someone out of sight.
 #: ui/agent-question.slint:104
 msgid "Goes to"
 msgstr ""
 
-#: ui/agent-question.slint:111
+#: ui/agent-question.slint:105 ui/agent-question.slint:108
+msgid "File"
+msgstr ""
+
+#: ui/agent-question.slint:112
 msgid "Saves to"
 msgstr ""
 
-#: ui/agent-question.slint:112 ui/components/email-composer.slint:451
-#: ui/agent-question.slint:112 ui/components/email-composer.slint:451
-#: ui/agent-question.slint:112 ui/components/email-composer.slint:451 ui/views/mail-reading-pane.slint:379
+#: ui/agent-question.slint:113 ui/components/email-composer.slint:451
+#: ui/agent-question.slint:113 ui/components/email-composer.slint:451
+#: ui/agent-question.slint:113 ui/components/email-composer.slint:451 ui/views/mail-reading-pane.slint:379
 msgid "From"
 msgstr ""
 
-#: ui/agent-question.slint:113
-#: ui/agent-question.slint:113
-#: ui/agent-question.slint:113
+#: ui/agent-question.slint:114
+#: ui/agent-question.slint:114
+#: ui/agent-question.slint:114
 msgid "Subject"
 msgstr ""
 
-#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125
-#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
-#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
+#: ui/agent-question.slint:115 ui/components/composer-fields.slint:125
+#: ui/agent-question.slint:115 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
+#: ui/agent-question.slint:115 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
 msgid "Account"
 msgstr ""
 
-#: ui/agent-question.slint:119
+#: ui/agent-question.slint:121
+msgid "Scroll to see everyone it goes to and every file."
+msgstr ""
+
+#: ui/agent-question.slint:132
 msgid ""
 "The agent attached these files from your computer. Allow it only if you "
 "asked the agent to send them to these people."
 msgstr ""
 
-#: ui/agent-question.slint:120
+#: ui/agent-question.slint:133
 msgid ""
 "The file comes from the message's sender. Allow it only if you asked the "
 "agent for it and the folder is the right one."
 msgstr ""
 
-#: ui/agent-question.slint:130
+#: ui/agent-question.slint:143
 msgid "Don't allow"
 msgstr ""
 
-#: ui/agent-question.slint:135
+#: ui/agent-question.slint:148
 msgid "Allow"
 msgstr ""
 
@@ -875,7 +880,7 @@ msgid "New mail without sound"
 msgstr ""
 
 #: ui/app.slint:300
-msgid "Checking for new mail and answering AI agents"
+msgid "Answering AI agents, checking mail"
 msgstr ""
 
 #: ui/app.slint:300

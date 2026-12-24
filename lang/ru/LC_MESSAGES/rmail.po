@@ -158,6 +158,10 @@ msgstr "Файл"
 msgid "Goes to"
 msgstr "Кому"
 
+#: ui/agent-question.slint:115
+msgid "Scroll to see everyone it goes to and every file."
+msgstr "Прокрутите, чтобы увидеть всех получателей и все файлы."
+
 #: ui/agent-question.slint:111
 msgid "Saves to"
 msgstr "Куда сохранится"
@@ -906,8 +910,8 @@ msgid "New mail without sound"
 msgstr "Новая почта без звука"
 
 #: ui/app.slint:300
-msgid "Checking for new mail and answering AI agents"
-msgstr "Проверка новой почты и ответы ИИ-агентам"
+msgid "Answering AI agents, checking mail"
+msgstr "Ответы ИИ-агентам и проверка почты"
 
 #: ui/app.slint:300
 msgid "Checking for new mail"

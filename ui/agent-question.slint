@@ -100,8 +100,9 @@ export component AgentQuestionWindow inherits Window {
                     alignment: start;
                     if root.sending : VerticalLayout {
                         spacing: 10px;
-                        for file in root.files : Fact { name: @tr("File"); value: file; strong: true; }
+                        // Who gets them first: many files must not push someone out of sight.
                         for recipient in root.recipients : Fact { name: @tr("Goes to"); value: recipient; strong: true; }
+                        for file in root.files : Fact { name: @tr("File"); value: file; strong: true; }
                     }
                     if !root.sending : Fact {
                         name: @tr("File");
@@ -113,6 +114,18 @@ export component AgentQuestionWindow inherits Window {
                     Fact { name: @tr("Subject"); value: root.subject; }
                     Fact { name: @tr("Account"); value: root.account; }
                 }
+            }
+            // Keeps its place while there is nothing to scroll to: showing up
+            // must not change how much fits.
+            if root.sending : Text {
+                text: @tr("Scroll to see everyone it goes to and every file.");
+                opacity: facts.content-height > facts.visible-height ? 1 : 0;
+                accessible-role: text;
+                accessible-label: self.opacity > 0 ? self.text : "";
+                color: AppTheme.heading;
+                font-size: TypeScale.caption;
+                font-weight: 600;
+                wrap: word-wrap;
             }
             Text {
                 text: root.sending

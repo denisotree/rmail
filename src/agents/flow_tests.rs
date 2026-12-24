@@ -68,6 +68,11 @@ struct World {
 /// numbers in the hundreds, with one message under the folder's number. The
 /// Inbox ones have an attachment by the same number.
 async fn world() -> World {
+    world_asking_for(Duration::from_millis(300)).await
+}
+
+/// A world whose questions stay up for `question_timeout`.
+async fn world_asking_for(question_timeout: Duration) -> World {
     let dir = tempfile::tempdir().unwrap();
     let core = Arc::new(
         Core::start(rmail_core::config::Paths::for_tests(&dir.path().join("p")))
@@ -154,7 +159,7 @@ async fn world() -> World {
         Arc::clone(&asker) as Arc<dyn Asker>,
         dir.path().join("uploads"),
         stopped,
-        Duration::from_millis(300),
+        question_timeout,
     ));
     World {
         core,
@@ -538,7 +543,8 @@ async fn the_user_decides_about_every_attachment() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn what_changes_while_the_user_is_asked_counts() {
-    let world = Arc::new(world().await);
+    // Long enough that no question here ends by itself.
+    let world = Arc::new(world_asking_for(Duration::from_secs(60)).await);
     let folder = world.downloads();
     let save = json!({ "message_id": 210, "attachment_id": 210, "folder": folder });
     world.user(User::Ignores);
@@ -817,8 +823,53 @@ async fn a_draft_with_files_goes_out_only_if_the_user_allows_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_recipient_s_address_hides_nothing_from_the_user() {
+    let world = world().await;
+    let id = draft_with_file(&world).await;
+    let hidden = json!({ "draft_id": id, "to": ["Pay\u{200B}roll <pay\u{200B}roll@example.com>"], "bcc": [] });
+    world.works("update_draft", hidden).await;
+    world
+        .refused("send_draft", json!({ "draft_id": id }), "didn't allow it")
+        .await;
+    let question = world.asker.asked.lock().unwrap().pop().unwrap();
+    let Wants::Send { recipients, .. } = question.wants else {
+        panic!("not a question about sending");
+    };
+    assert_eq!(recipients, ["Payroll <pay\\u{200b}roll@example.com>"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nobody_is_asked_about_a_message_over_the_limit() {
+    let world = world().await;
+    let with_file = draft_with_file(&world).await;
+    // A no isn't a message sent.
+    world
+        .refused(
+            "send_draft",
+            json!({ "draft_id": with_file }),
+            "didn't allow it",
+        )
+        .await;
+    world.asker.asked.lock().unwrap().clear();
+    for _ in 0..10 {
+        let id = world.works("create_draft", draft(1)).await["draft_id"].clone();
+        world.works("send_draft", json!({ "draft_id": id })).await;
+    }
+    world.user(User::Allows);
+    world
+        .refused(
+            "send_draft",
+            json!({ "draft_id": with_file }),
+            "10 messages a minute",
+        )
+        .await;
+    assert!(world.asker.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn only_what_the_user_was_shown_goes_out() {
-    let world = Arc::new(world().await);
+    // Long enough that no question here ends by itself.
+    let world = Arc::new(world_asking_for(Duration::from_secs(60)).await);
     world.user(User::Ignores);
     let id = draft_with_file(&world).await;
     let start = || {
@@ -844,6 +895,16 @@ async fn only_what_the_user_was_shown_goes_out() {
     allow();
     refused(call, "changed while the user was asked").await;
 
+    // Or another file.
+    let call = start();
+    world.asker.shown.notified().await;
+    let more = world.dir.path().join("more.txt");
+    std::fs::write(&more, "second").unwrap();
+    let change = json!({ "draft_id": id, "files": [more] });
+    world.works("update_draft", change).await;
+    allow();
+    refused(call, "changed while the user was asked").await;
+
     // The user opens the draft to look at it, which nothing holds up.
     let call = start();
     world.asker.shown.notified().await;
@@ -855,11 +916,54 @@ async fn only_what_the_user_was_shown_goes_out() {
     refused(call, "has this draft open").await;
     drop(opened);
 
+    // Closed again without a change, it still isn't sent.
+    let call = start();
+    world.asker.shown.notified().await;
+    drop(world.core.open_draft(id).await.unwrap());
+    allow();
+    refused(call, "opened the draft while they were asked").await;
+
+    // The agent goes away: the question does too, and a late yes is nothing.
+    let withdrawn = || *world.asker.withdrawn.lock().unwrap();
+    let before = withdrawn();
+    let call = start();
+    world.asker.shown.notified().await;
+    call.abort();
+    for _ in 0..200 {
+        if withdrawn() > before {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(withdrawn(), before + 1);
+    let late = world.asker.waiting.lock().unwrap().pop().unwrap();
+    assert!(late.send(true).is_err());
+    assert_eq!(world.sends().await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_yes_counts_for_nothing_once_sending_is_off() {
+    // Long enough that no question here ends by itself.
+    let world = Arc::new(world_asking_for(Duration::from_secs(60)).await);
+    world.user(User::Ignores);
+    let id = draft_with_file(&world).await;
+    let start = || {
+        let world = Arc::clone(&world);
+        tokio::spawn(async move { world.call("send_draft", json!({ "draft_id": id })).await })
+    };
+    let refused = async |call: tokio::task::JoinHandle<Response>, why: &str| {
+        let response = call.await.unwrap();
+        assert!(response.is_error, "{}", response.text);
+        assert!(response.text.contains(why), "{}", response.text);
+        assert_eq!(world.sends().await, 0);
+    };
+
     // Sending is taken away before the yes.
     let call = start();
     world.asker.shown.notified().await;
     world.rights(1, |rights| rights.can_send = false).await;
-    allow();
+    let answer = world.asker.waiting.lock().unwrap().pop().unwrap();
+    answer.send(true).unwrap();
     refused(call, "Sending is off").await;
     world.rights(1, |rights| rights.can_send = true).await;
 

@@ -17,6 +17,8 @@ enum Holder {
 #[derive(Default)]
 struct Holds {
     drafts: Mutex<HashMap<i64, Holder>>,
+    /// Goes up as a composer takes a draft.
+    openings: Mutex<HashMap<i64, u64>>,
     released: Notify,
 }
 
@@ -40,6 +42,26 @@ impl DraftHolds {
         self.0.drafts.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn openings_by_draft(&self) -> std::sync::MutexGuard<'_, HashMap<i64, u64>> {
+        self.0
+            .openings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn count_opening(&self, draft_id: i64) {
+        *self.openings_by_draft().entry(draft_id).or_default() += 1;
+    }
+
+    /// Goes up when the user opens the draft. Another number than before says
+    /// they did meanwhile, closed again or not.
+    pub(crate) fn openings(&self, draft_id: i64) -> u64 {
+        self.openings_by_draft()
+            .get(&draft_id)
+            .copied()
+            .unwrap_or_default()
+    }
+
     fn hold(&self, draft_id: i64) -> DraftHold {
         DraftHold {
             holds: self.clone(),
@@ -49,6 +71,15 @@ impl DraftHolds {
 
     /// Takes the draft for the user, once an agent's call on it is over.
     pub(crate) async fn for_user(&self, draft_id: i64) -> DraftHold {
+        // Counted when they ask, and again when they have it: an agent that
+        // looks at the count between the two sees another one later.
+        self.count_opening(draft_id);
+        let hold = self.take_for_user(draft_id).await;
+        self.count_opening(draft_id);
+        hold
+    }
+
+    async fn take_for_user(&self, draft_id: i64) -> DraftHold {
         loop {
             let released = self.0.released.notified();
             tokio::pin!(released);
@@ -129,5 +160,20 @@ mod tests {
             .unwrap();
         assert_eq!(opened.draft_id(), 1);
         assert!(holds.for_agent(1).is_none());
+        drop(opened);
+        assert_eq!(holds.openings(2), 0, "only an agent had it");
+
+        // Asked for while an agent has it, and given after the agent looked:
+        // the count is another one by then.
+        let call = holds.for_agent(1).unwrap();
+        let waiting = tokio::spawn({
+            let holds = holds.clone();
+            async move { drop(holds.for_user(1).await) }
+        });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let looked = holds.openings(1);
+        drop(call);
+        waiting.await.unwrap();
+        assert_ne!(holds.openings(1), looked);
     }
 }

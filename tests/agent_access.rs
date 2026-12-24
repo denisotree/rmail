@@ -254,4 +254,25 @@ fn the_question_says_no_unless_the_user_picks_yes() {
         assert!(find(question.window(), fact).is_some(), "{fact}");
     }
     assert!(find(question.window(), "File: Quarterly report.pdf (1.4 MB)").is_none());
+
+    let scroll = "Scroll to see everyone it goes to and every file.";
+    assert!(find(question.window(), scroll).is_none(), "all of it fits");
+
+    // However many files there are, who gets them is in sight, and the window
+    // says there is more to see.
+    let files = (1..=32)
+        .map(|n| format!("Report {n}.pdf (1 KB)"))
+        .collect::<Vec<_>>();
+    question.set_files(texts(&files.iter().map(String::as_str).collect::<Vec<_>>()));
+    question.set_recipients(texts(&["alex@example.com", "eve@example.com"]));
+    window.set_size(PhysicalSize::new(480, 470));
+    draw(&window, "sending-many");
+    let place = |label: &str| {
+        let item = find(question.window(), label).unwrap();
+        let area = item.geometry();
+        item.map_to_window(area.origin).y + area.height()
+    };
+    let more = place(scroll);
+    assert!(place("Goes to: eve@example.com") < more);
+    assert!(place("File: Report 32.pdf (1 KB)") > more);
 }
