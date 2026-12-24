@@ -297,6 +297,9 @@ fn say_it_stays(app: &AppWindow) {
 #[cfg(desktop)]
 pub(super) fn agents_changed(app: &AppWindow, runtime: &tokio::runtime::Handle) {
     show_icon(app, runtime);
+    // Whichever way the window goes later, or if it never showed.
+    #[cfg(feature = "flatpak")]
+    describe_background(app, runtime);
     if !stays_for_agents() {
         crate::notifications::ui::take_back(crate::notifications::AlertId::StaysForAgents);
         return;
@@ -351,8 +354,16 @@ fn end_event_loop() {
 /// its window is closed: GNOME lists it under Background Apps with this line.
 #[cfg(feature = "flatpak")]
 pub(super) fn describe_background(app: &AppWindow, runtime: &tokio::runtime::Handle) {
-    let status = app.global::<I18n>().invoke_background_status().to_string();
-    runtime.spawn(crate::autostart::set_background_status(status));
+    runtime.spawn(crate::autostart::set_background_status(background_status(
+        app,
+    )));
+}
+
+#[cfg(any(test, feature = "flatpak"))]
+fn background_status(app: &AppWindow) -> String {
+    app.global::<I18n>()
+        .invoke_background_status(stays_for_agents())
+        .into()
 }
 
 /// Whether the Dock shows the app on macOS. In the background its menu bar
@@ -1079,7 +1090,13 @@ mod tests {
         create_and_register_window_lifecycle(&app, runtime.handle()).unwrap();
         // "Keep running" is off, and stays off.
         app.set_close_to_tray(false);
+        assert_eq!(background_status(&app), "Checking for new mail");
         AGENTS.set(true);
+        // Also when the page in Settings was never opened.
+        assert_eq!(
+            background_status(&app),
+            "Checking for new mail and answering AI agents"
+        );
         app.show().unwrap();
         app.window()
             .dispatch_event(slint::platform::WindowEvent::CloseRequested);
