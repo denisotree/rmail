@@ -24,11 +24,13 @@ slint::slint! {
         preferred-width: 1000px;
         preferred-height: 900px;
         in-out property <bool> google;
+        in property <bool> sign-in: true;
 
         OnboardingView {
             width: parent.width;
             height: parent.height;
             startup-ready: true;
+            google-sign-in: root.sign-in;
             google-available: root.google;
         }
     }
@@ -38,6 +40,8 @@ slint::slint! {
         preferred-height: 800px;
         in-out property <bool> google;
         in property <bool> compact;
+        in property <bool> sign-in: true;
+        in property <bool> own-keys;
 
         SettingsDialog {
             width: parent.width;
@@ -45,6 +49,8 @@ slint::slint! {
             settings_tab: "Accounts";
             account_form_open: false;
             compact: root.compact;
+            google_sign_in: root.sign-in;
+            custom_oauth_configured: root.own-keys;
             google_oauth_available: root.google;
         }
     }
@@ -414,4 +420,73 @@ fn google_button_follows_availability() {
     assert_google_follows(phone.window(), NO_GOOGLE_HINT_SETTINGS, |on| {
         phone.set_google(on)
     });
+}
+
+const APP_PASSWORD_HINT: &str = "For Gmail, use an app password from your Google account.";
+
+/// While new accounts can't sign in with Google, nothing offers it, even with
+/// app keys at hand, and a hint says how Gmail connects.
+fn assert_no_google_sign_in(window: &slint::Window, removed: &[&str]) {
+    slint::platform::update_timers_and_animations();
+    for label in removed {
+        assert!(!shows_label(window, label), "{label:?} still shows");
+    }
+    assert!(shows_label(window, APP_PASSWORD_HINT));
+    assert_eq!(
+        shown(window, AccessibleStringProperty::Label, "Add mail account")
+            .accessible_string_property(AccessibleStringProperty::Description)
+            .as_deref(),
+        Some(APP_PASSWORD_HINT)
+    );
+}
+
+#[test]
+fn nothing_offers_google_while_google_sign_in_is_off() {
+    slint::platform::set_platform(Box::new(Headless)).unwrap();
+    let onboarding = GoogleOnboardingHarness::new().unwrap();
+    onboarding.set_google(true);
+    onboarding.show().unwrap();
+    let offers = [
+        GOOGLE_BUTTON,
+        "Connect another provider",
+        "Sign-in settings",
+    ];
+    for (width, height) in [(1000, 900), (400, 800)] {
+        onboarding
+            .window()
+            .set_size(slint::PhysicalSize::new(width, height));
+        // The same labels show while it's on, so their absence means something.
+        onboarding.set_sign_in(true);
+        slint::platform::update_timers_and_animations();
+        for label in offers {
+            assert!(shows_label(onboarding.window(), label), "{label:?}");
+        }
+        onboarding.set_sign_in(false);
+        assert_no_google_sign_in(onboarding.window(), &offers);
+    }
+    onboarding.hide().unwrap();
+
+    let offers = [GOOGLE_BUTTON, "OAuth app credentials"];
+    for (compact, width, height) in [(false, 1320, 2000), (true, 400, 2000)] {
+        let settings = GoogleSettingsHarness::new().unwrap();
+        settings.set_google(true);
+        settings.set_compact(compact);
+        settings
+            .window()
+            .set_size(slint::PhysicalSize::new(width, height));
+        settings.show().unwrap();
+        slint::platform::update_timers_and_animations();
+        for label in offers {
+            assert!(shows_label(settings.window(), label), "{label:?}");
+        }
+        settings.set_sign_in(false);
+        assert_no_google_sign_in(settings.window(), &offers);
+        // An account signed in earlier with the user's own keys still needs a
+        // way to change them.
+        settings.set_own_keys(true);
+        slint::platform::update_timers_and_animations();
+        assert_no_google_sign_in(settings.window(), &[GOOGLE_BUTTON]);
+        assert!(shows_label(settings.window(), "OAuth app credentials"));
+        settings.hide().unwrap();
+    }
 }

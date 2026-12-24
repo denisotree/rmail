@@ -36,9 +36,9 @@ pub(super) fn install(
                 return;
             }
         };
-        // Google accounts reach their own calendars and
-        // contacts through their sign-in, so their dialogs are for other
-        // servers, which the address doesn't point to.
+        // Google accounts reach their own calendars through their sign-in,
+        // so their dialogs are for other servers, which the address doesn't
+        // point to.
         let email = state
             .borrow()
             .account_configs

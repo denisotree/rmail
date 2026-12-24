@@ -12,23 +12,24 @@ a distribution's package, don't ask. The AUR's `rmail-bin` repackages the
 GitHub tarball, so it asks too; if your AUR helper keeps it current, turn the
 check off in Settings → About.
 
-## Signing in to Gmail
+## Connecting Gmail
 
-Gmail sign-in needs a Google OAuth registration. Official builds carry rmail's
-own, so they offer **Sign in with Google**. Google has not verified rmail, so
-it first shows "Google hasn't verified this app": choose **Advanced**, then
-**Go to rmail-client**. If Google sign-in doesn't work for you, connect Gmail
-over IMAP with an app password, or use your own keys in **Sign-in settings**.
+Signing in with Google is turned off for now, so Gmail connects over IMAP and
+SMTP like any other mailbox, with an app password:
 
-Builds without OAuth app keys keep **Sign in with Google** off. Connect Gmail
-with an app password through **Connect another provider**, or use the
-**Sign-in settings** cog on the welcome screen to save your own Google app
-registration. Custom keys are shared with Settings and take precedence over
-bundled keys; clearing a custom client ID restores the defaults when
-available. A Google app needs the Gmail API turned on in its Google Cloud
-project, and the Google Drive API as well for sending large files from Google
-Drive. [Setting up Google sign-in](google-oauth-setup.md) walks through
-creating the project and building with your keys.
+1. Turn on 2-Step Verification for your Google account. Google offers app
+   passwords only with it, and a work or school account may not allow them.
+2. Create an app password at
+   [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+3. In rmail, choose **Add mail account** and enter your Gmail address and the
+   app password. For a `gmail.com` address the servers fill in on their own;
+   otherwise they are `imap.gmail.com` and `smtp.gmail.com`.
+
+This covers mail. Google Calendar, Google Drive links and Gmail's automatic
+replies need Google sign-in. An account that signed in with Google in an
+earlier version keeps working on that device, with all of these, and can sign
+in again. Restored from an rmail backup on another device, it becomes an IMAP
+account that needs an app password.
 
 ## macOS
 
@@ -205,10 +206,6 @@ TestFlight, which also offers every new release as an update.
 rmail checks for new mail in the background when iOS lets it, and shows
 notifications for it, as
 [New-mail notifications](features.md#new-mail-notifications) describes.
-
-Releases built with a bundled iOS registration sign in to Gmail directly. Your
-own keys in **Sign-in settings** must be an iOS registration: a Google OAuth
-client of type iOS.
 
 ## Building from source
 

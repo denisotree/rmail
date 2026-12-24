@@ -27,7 +27,7 @@ pub use apply::{AccountImportReport, FailedAccount, ImportedAccount, MAX_IMPORTE
 pub use model::*;
 pub use plan::{
     AccountDraft, AccountPlan, AliasDraft, Finding, FindingCode, PlanStatus, Severity, SignIn,
-    SignatureDraft, plan,
+    SignatureDraft, plan, plan_for,
 };
 
 use crate::mail_import::ChosenFile;

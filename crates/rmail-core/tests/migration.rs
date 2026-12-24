@@ -67,7 +67,7 @@ fn k9_export_maps_supported_accounts_and_explains_the_rest() {
     let inventory = accounts(migration::open(&fixture("k9-settings.k9s")).unwrap());
     assert_eq!(inventory.source, SourceKind::K9Settings);
     assert_eq!(inventory.source_version.as_deref(), Some("112"));
-    let plans = migration::plan(&inventory, &[]);
+    let plans = migration::plan_for(&inventory, &[], true);
     assert_eq!(plans.len(), 3);
 
     let work = &plans[0];
@@ -348,7 +348,7 @@ fn rmail_backups_and_unknown_files_are_recognized() {
 async fn import_creates_paused_accounts_with_identities_signatures_and_colors() {
     let (_directory, core) = core().await;
     let inventory = accounts(migration::open(&fixture("k9-settings.k9s")).unwrap());
-    let drafts = migration::plan(&inventory, &[])
+    let drafts = migration::plan_for(&inventory, &[], true)
         .into_iter()
         .filter_map(|plan| plan.draft)
         .collect::<Vec<_>>();
@@ -414,7 +414,7 @@ async fn import_creates_paused_accounts_with_identities_signatures_and_colors() 
 async fn another_gmail_spelling_imports_as_the_same_account() {
     let (_directory, core) = core().await;
     let inventory = accounts(migration::open(&fixture("k9-settings.k9s")).unwrap());
-    let gmail = migration::plan(&inventory, &[])
+    let gmail = migration::plan_for(&inventory, &[], true)
         .into_iter()
         .filter_map(|plan| plan.draft)
         .find(|draft| draft.config.email == "jane.doe@gmail.com")
@@ -607,7 +607,11 @@ user_pref(\"mail.server.server{n}.userName\", \"{user}\");
     }
     std::fs::write(profile.path().join("prefs.js"), prefs).unwrap();
 
-    let plans = migration::plan(&accounts(migration::open(profile.path()).unwrap()), &[]);
+    let plans = migration::plan_for(
+        &accounts(migration::open(profile.path()).unwrap()),
+        &[],
+        true,
+    );
     let imported = |index: usize| {
         let plan = &plans[index];
         assert_eq!(plan.status, PlanStatus::Ready, "{:?}", plan.findings);
@@ -713,7 +717,7 @@ fn k9_documents_beyond_the_format_limits_are_rejected() {
 async fn import_rejects_aliases_editors_would_reject_and_batch_duplicates() {
     let (_directory, core) = core().await;
     let inventory = accounts(migration::open(&fixture("k9-settings.k9s")).unwrap());
-    let plans = migration::plan(&inventory, &[]);
+    let plans = migration::plan_for(&inventory, &[], true);
     let work = plans[0].draft.clone().unwrap();
     let mut shouted = work.clone();
     shouted.config.email = work.config.email.to_uppercase();

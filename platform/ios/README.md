@@ -65,7 +65,9 @@ Account secrets live in the Keychain, readable once the device has been
 unlocked after starting up and never restored onto another device
 (`src/platform/keychain.rs`).
 
-Gmail signs in through `ASWebAuthenticationSession`, which shows
+Google sign-in is off for new accounts (`GOOGLE_SIGN_IN` in
+`crates/rmail-core/src/oauth/providers.rs`). When it's used, Gmail signs in
+through `ASWebAuthenticationSession`, which shows
 Google's page in a system sheet and hands its redirect back to the app
 (`src/platform/web_authentication.rs`). Google needs:
 

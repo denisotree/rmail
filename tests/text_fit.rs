@@ -885,6 +885,7 @@ fn reset(app: &AppWindow) {
     app.global::<ComposerUi>().set_open(false);
     app.set_calendar_editor_open(false);
     app.set_rendering_info_open(false);
+    app.set_google_sign_in(false);
     app.set_oauth_setup_open(false);
     app.set_custom_oauth_open(false);
     app.set_account_form_open(false);
@@ -1179,9 +1180,13 @@ fn states() -> Vec<State> {
         state("onboarding", |app| {
             app.set_connected_accounts(model(Vec::new()))
         }),
+        state("onboarding with Google sign-in", |app| {
+            app.set_connected_accounts(model(Vec::new()));
+            app.set_google_sign_in(true);
+        }),
         state("onboarding mail account", |app| {
             app.set_connected_accounts(model(Vec::new()));
-            press(app, "Connect another provider");
+            press(app, "Add mail account");
         }),
         state("calendar week", |app| {
             app.set_active_view("calendar".into());
@@ -1269,7 +1274,7 @@ fn states() -> Vec<State> {
         state("import done", |app| open_import(app, "done")),
         state("import error", |app| open_import(app, "error")),
         // The picker closes again, so the Accounts page after it shows the
-        // account cards and the app keys card, not the picker over them.
+        // account cards, not the picker over them.
         State {
             dismiss: Some("Done"),
             ..state("settings profile picker", |app| {
@@ -1281,6 +1286,12 @@ fn states() -> Vec<State> {
                 press(app, "No profile");
             })
         },
+        // The Google button and the app keys card.
+        state("settings Accounts with Google sign-in", |app| {
+            app.set_google_sign_in(true);
+            app.set_settings_tab("Accounts".into());
+            app.invoke_open_settings();
+        }),
         state("settings caldav form", |app| {
             app.set_settings_tab("Accounts".into());
             app.invoke_open_settings();

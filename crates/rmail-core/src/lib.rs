@@ -307,6 +307,26 @@ async fn read_contact_file(
         .map_err(|error| CoreError::Other(error.to_string()))
 }
 
+/// Turns a Google account from a backup into one that connects to Gmail over
+/// IMAP and SMTP with an app password, as new Gmail accounts do while
+/// [`oauth::providers::GOOGLE_SIGN_IN`] is off. Other accounts stay as they are.
+fn connect_gmail_with_password(config: &mut PortableAccountConfig) {
+    if config.provider != Provider::Gmail {
+        return;
+    }
+    let servers = &accounts::providers::GMAIL;
+    config.provider = Provider::Generic;
+    config.auth_kind = AuthKind::Password;
+    config.mail_protocol = MailProtocol::Imap;
+    config.username = config.email.trim().to_owned();
+    config.jmap_url.clear();
+    config.incoming_host = servers.incoming_host.into();
+    config.incoming_port = servers.incoming_port;
+    config.smtp_host = servers.smtp_host.into();
+    config.smtp_port = servers.smtp_port;
+    config.settings.connection = servers.connection();
+}
+
 pub(crate) fn validate_portable_account(config: &PortableAccountConfig) -> Result<()> {
     net::tls::trusted_certificates(&config.settings.connection.trusted_certificate_pem)?;
     let email = config.email.trim();
@@ -1726,13 +1746,17 @@ impl Core {
 
     /// Import non-secret account metadata from a portable backup. Existing
     /// addresses are preserved, and imported accounts remain paused until the
-    /// user authenticates on this device.
+    /// user authenticates on this device. While Google sign-in is off, Google
+    /// accounts come back as IMAP accounts that take an app password.
     pub async fn import_account_configs(
         &self,
-        configs: Vec<PortableAccountConfig>,
+        mut configs: Vec<PortableAccountConfig>,
     ) -> Result<usize> {
-        for config in &configs {
+        for config in &mut configs {
             validate_portable_account(config)?;
+            if !oauth::providers::GOOGLE_SIGN_IN {
+                connect_gmail_with_password(config);
+            }
         }
 
         self.db
@@ -2896,6 +2920,11 @@ impl Core {
             Provider::Gmail => &accounts::providers::GMAIL,
             Provider::Generic => return Err(CoreError::Auth("not an oauth provider".into())),
         };
+        if !oauth::providers::GOOGLE_SIGN_IN {
+            return Err(CoreError::Auth(
+                "Google sign-in is turned off; connect Gmail over IMAP with an app password".into(),
+            ));
+        }
         credentials::check_available_async(self.credentials.clone()).await?;
         self.recover_incomplete_account_credentials().await?;
 
@@ -15203,6 +15232,52 @@ mod account_backup_import_tests {
         let accounts = core.list_accounts().await.unwrap();
         assert_eq!(accounts.len(), 1);
         assert_eq!(accounts[0].email, "jane.doe@gmail.com");
+        if !oauth::providers::GOOGLE_SIGN_IN {
+            let config = core.list_account_configs().await.unwrap().remove(0);
+            assert_eq!(
+                (config.provider, config.auth_kind, config.mail_protocol),
+                (Provider::Generic, AuthKind::Password, MailProtocol::Imap)
+            );
+            assert_eq!(accounts[0].sync_state, "needs_reauth");
+        }
+    }
+
+    #[test]
+    fn a_google_account_connects_to_gmail_with_a_password() {
+        let mut google = PortableAccountConfig {
+            name: Some("Personal".into()),
+            provider: Provider::Gmail,
+            auth_kind: AuthKind::Oauth2,
+            mail_protocol: MailProtocol::Gmail,
+            // Backups may leave out what the provider preset owns.
+            username: String::new(),
+            incoming_host: String::new(),
+            smtp_host: String::new(),
+            ..portable_imap("jane@workspace.example")
+        };
+        google.settings.mail_history = MailHistory::OneYear;
+        connect_gmail_with_password(&mut google);
+        validate_portable_account(&google).unwrap();
+        assert_eq!(google.provider, Provider::Generic);
+        assert_eq!(google.auth_kind, AuthKind::Password);
+        assert_eq!(google.mail_protocol, MailProtocol::Imap);
+        assert_eq!(google.username, "jane@workspace.example");
+        assert_eq!(
+            (google.incoming_host.as_str(), google.incoming_port),
+            ("imap.gmail.com", 993)
+        );
+        assert_eq!(
+            (google.smtp_host.as_str(), google.smtp_port),
+            ("smtp.gmail.com", 465)
+        );
+        // What the user chose for the account stays.
+        assert_eq!(google.name.as_deref(), Some("Personal"));
+        assert_eq!(google.settings.mail_history, MailHistory::OneYear);
+
+        let other = portable_imap("me@example.com");
+        let mut unchanged = other.clone();
+        connect_gmail_with_password(&mut unchanged);
+        assert_eq!(unchanged, other);
     }
 }
 

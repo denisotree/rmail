@@ -78,6 +78,10 @@ from JNI linkage failures; never include access tokens or mailbox data in logs.
 
 ## OAuth configuration
 
+Google sign-in is off for new accounts (`GOOGLE_SIGN_IN` in
+`crates/rmail-core/src/oauth/providers.rs`). This section is for accounts that
+already signed in with Google, and for a build with it on.
+
 Preview builds may omit `RMAIL_GOOGLE_ANDROID_CLIENT_ID`. No placeholder is
 substituted: Gmail sign-in stays unavailable until a valid custom registration
 is saved through Sign-in settings. A supplied invalid ID fails the build before

@@ -1,6 +1,14 @@
 use crate::error::{CoreError, Result};
 use crate::models::Provider;
 
+/// Whether new accounts can sign in with Google. Off while Google hasn't
+/// verified the app; `true` brings back the buttons, the app-key settings and
+/// Google accounts in imports and restored backups. Gmail connects over IMAP
+/// with an app password meanwhile, and accounts already signed in with Google
+/// keep working.
+/// See docs/google-oauth-setup.md.
+pub const GOOGLE_SIGN_IN: bool = false;
+
 /// Incremental-consent scope for Google Calendar (CalDAV access). Not in
 /// the default GOOGLE scopes: mail-only accounts should not be asked for it.
 pub const GOOGLE_CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar";

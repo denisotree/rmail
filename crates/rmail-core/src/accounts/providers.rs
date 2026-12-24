@@ -23,6 +23,15 @@ pub fn microsoft_hosted(host: &str) -> bool {
         .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
+/// Whether `host` is Gmail's SMTP server, which saves a Sent copy of every
+/// message submitted to it.
+pub fn gmail_smtp(host: &str) -> bool {
+    let host = host.trim();
+    ["smtp.gmail.com", "smtp.googlemail.com"]
+        .iter()
+        .any(|gmail| host.eq_ignore_ascii_case(gmail))
+}
+
 impl ProviderServers {
     pub fn connection(&self) -> MailConnectionSettings {
         MailConnectionSettings::new(self.incoming_security, self.smtp_security)

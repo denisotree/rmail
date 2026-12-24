@@ -7907,6 +7907,10 @@ msgstr ""
 "Es posible que Google diga que no ha verificado rmail. Elige Configuración "
 "avanzada y luego Ir a rmail-client."
 
+#: ui/dialogs/settings-dialog.slint:601 ui/views/onboarding-view.slint:17
+msgid "For Gmail, use an app password from your Google account."
+msgstr "Para Gmail, usa una contraseña de aplicación de tu cuenta de Google."
+
 #: ui/dialogs/settings-dialog.slint:600
 msgid ""
 "This build has no Google sign-in. Use an app password with Add mail account, "

@@ -13,9 +13,13 @@ import { AppTheme } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 
 export component OnboardingView inherits Rectangle {
-    private property <string> google-note: root.google-available
+    private property <string> google-note: !root.google-sign-in
+        ? @tr("For Gmail, use an app password from your Google account.")
+        : root.google-available
         ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-client.")
         : @tr("This build has no Google sign-in. Use an app password with Connect another provider, or add your own app keys in Sign-in settings.");
+    // Whether new accounts can sign in with Google.
+    in property <bool> google-sign-in: false;
     in property <bool> google-available: false;
     in property <bool> google-bundled: false;
     in property <string> google-client-id;
@@ -171,7 +175,7 @@ export component OnboardingView inherits Rectangle {
                     horizontal-alignment: center;
                 }
                 Rectangle { height: 16px; }
-                ProviderButton {
+                if root.google-sign-in : ProviderButton {
                     text: @tr("Sign in with Google");
                     icon: @image-url("../icons/brand/gmail.svg");
                     enabled: !root.account-setup-in-progress && !root.oauth-in-progress && !root.oauth-settings-saving && root.google-available;
@@ -184,7 +188,8 @@ export component OnboardingView inherits Rectangle {
                     clicked => { root.start-oauth("gmail"); }
                 }
                 ProviderButton {
-                    text: @tr("Connect another provider");
+                    text: root.google-sign-in ? @tr("Connect another provider") : @tr("Add mail account");
+                    description: root.google-sign-in ? "" : root.google-note;
                     icon: @image-url("../icons/lucide/outline/mail.svg");
                     colorize-icon: true;
                     // Optical correction for the asymmetric mail-outline glyph.
@@ -204,7 +209,7 @@ export component OnboardingView inherits Rectangle {
                     horizontal-alignment: center;
                     wrap: word-wrap; height: self.preferred-height;
                 }
-                oauth-settings := Button {
+                if root.google-sign-in : Button {
                     height: 40px;
                     text: @tr("Sign-in settings");
                     icon: @image-url("../icons/lucide/outline/gear.svg");

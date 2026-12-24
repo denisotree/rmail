@@ -407,6 +407,7 @@ impl SentCopyPolicy {
         match self {
             Self::Auto => {
                 provider != Provider::Gmail
+                    && !crate::accounts::providers::gmail_smtp(smtp_host)
                     && !crate::accounts::providers::microsoft_hosted(smtp_host)
             }
             Self::Server => false,
@@ -722,6 +723,10 @@ mod account_settings_tests {
         let auto = settings.sent_copy_policy;
         assert!(!auto.should_append(Provider::Gmail, "smtp.gmail.com"));
         assert!(auto.should_append(Provider::Generic, "smtp.example"));
+        // Gmail connected with an app password files sent mail all the same.
+        assert!(!auto.should_append(Provider::Generic, "smtp.gmail.com"));
+        assert!(!auto.should_append(Provider::Generic, "SMTP.GoogleMail.com"));
+        assert!(auto.should_append(Provider::Generic, "smtp.gmail.com.example"));
         assert!(!auto.should_append(Provider::Generic, "smtp.office365.com"));
         assert!(!auto.should_append(Provider::Generic, "SMTP-Mail.Outlook.com"));
         assert!(auto.should_append(Provider::Generic, "smtp.notoutlook.com"));

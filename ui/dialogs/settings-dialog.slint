@@ -342,6 +342,8 @@ export component SettingsDialog inherits Rectangle {
     // Set to open the profile editor for a new profile.
     in-out property <bool> new-profile-requested: false;
     in property <bool> custom_oauth_configured: false;
+    // Whether new accounts can sign in with Google.
+    in property <bool> google_sign_in: false;
     in property <bool> google_oauth_available: false;
     in property <bool> google_oauth_bundled: false;
     in property <bool> remote-images-available: true;
@@ -595,7 +597,9 @@ export component SettingsDialog inherits Rectangle {
         }
     }
 
-    private property <string> google-note: root.google_oauth_available
+    private property <string> google-note: !root.google_sign_in
+        ? @tr("For Gmail, use an app password from your Google account.")
+        : root.google_oauth_available
         ? @tr("Google may say it hasn't verified rmail. Choose Advanced, then Go to rmail-client.")
         : @tr("This build has no Google sign-in. Use an app password with Add mail account, or add your own app keys in Sign-in settings.");
     // Whether this device can sign in to `provider` itself: it has app keys
@@ -2731,7 +2735,11 @@ export component SettingsDialog inherits Rectangle {
                                 }
                             }
                             Rectangle {
-                                height: root.compact ? (root.oauth_in_progress ? 260px : 208px) : (root.oauth_in_progress ? 152px : 92px);
+                                // On a phone, 14px around 48px buttons 8px apart, and the
+                                // 44px Cancel sign-in under them.
+                                height: root.compact
+                                    ? 76px + (root.google_sign_in ? 56px : 0px) + (root.oauth_in_progress ? 52px : 0px)
+                                    : (root.oauth_in_progress ? 152px : 92px);
                                 background: root.surface;
                                 border-radius: 10px;
                                 border-width: 1px;
@@ -2740,7 +2748,7 @@ export component SettingsDialog inherits Rectangle {
                                 if !root.compact : HorizontalBox {
                                     padding: 20px;
                                     spacing: 10px;
-                                    ProviderButton {
+                                    if root.google_sign_in : ProviderButton {
                                         horizontal-stretch: 1;
                                         text: @tr("Sign in with Google");
                                         icon: @image-url("../icons/brand/gmail.svg");
@@ -2756,6 +2764,7 @@ export component SettingsDialog inherits Rectangle {
                                     ProviderButton {
                                         horizontal-stretch: 1;
                                         text: @tr("Add mail account");
+                                        description: root.google_sign_in ? "" : root.google-note;
                                         icon: @image-url("../icons/lucide/outline/mail.svg");
                                         colorize-icon: true;
                                         enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving;
@@ -2775,8 +2784,8 @@ export component SettingsDialog inherits Rectangle {
                                 if root.compact : VerticalBox {
                                     padding: 14px;
                                     spacing: 8px;
-                                    ProviderButton { text: @tr("Sign in with Google"); icon: @image-url("../icons/brand/gmail.svg"); enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available; description: root.google-note; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.start_oauth("gmail"); } }
-                                    ProviderButton { text: @tr("Add mail account"); icon: @image-url("../icons/lucide/outline/mail.svg"); colorize-icon: true; enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.open_new_mail_account(); } }
+                                    if root.google_sign_in : ProviderButton { text: @tr("Sign in with Google"); icon: @image-url("../icons/brand/gmail.svg"); enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available; description: root.google-note; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.start_oauth("gmail"); } }
+                                    ProviderButton { text: @tr("Add mail account"); description: root.google_sign_in ? "" : root.google-note; icon: @image-url("../icons/lucide/outline/mail.svg"); colorize-icon: true; enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; foreground: root.body-text; muted: root.muted-text; surface: root.surface-raised; hover-surface: root.accent-soft; button-border: root.border-subtle; clicked => { root.open_new_mail_account(); } }
                                     if root.oauth_in_progress : Button { height: 44px; text: @tr("Cancel sign-in"); clicked => { root.cancel_oauth(); } }
                                 }
                             }
@@ -3343,7 +3352,8 @@ export component SettingsDialog inherits Rectangle {
                                 }
                             }
                             AccountMailPreferencesPanel { accounts: root.connected_accounts; compact: root.compact; }
-                            Rectangle {
+                            // Saved keys stay editable for the accounts that use them.
+                            if root.google_sign_in || root.custom_oauth_configured : Rectangle {
                                 height: root.custom_oauth_open ? oauth-fields.y + oauth-fields.height + 8px : oauth-card.content-y + 60px;
                                 oauth-card := SettingsCard { title: @tr("OAuth app credentials"); description: root.phone-app ? (root.custom_oauth_configured ? @tr("Your own app keys are set up on this device.") : @tr("Advanced: use your own Gmail app registration on this device.")) : root.custom_oauth_configured ? @tr("Custom desktop app credentials are configured.") : @tr("Advanced: use your own Gmail desktop app registration."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 Button { x: parent.width - self.width - 20px; y: oauth-card.content-y + 12px; width: max(110px, self.content-width); height: 32px; enabled: !root.oauth_settings_saving; text: root.custom_oauth_open ? @tr("Hide") : @tr("Configure"); clicked => { root.configure-app-keys(); } }
@@ -3353,6 +3363,8 @@ export component SettingsDialog inherits Rectangle {
                                     if root.custom_oauth_open && root.compact : VerticalBox { spacing: 8px; LineEdit { enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; text <=> root.google_client_id; placeholder-text: @tr("Gmail desktop client ID"); } LineEdit { enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; text <=> root.google_client_secret; input-type: password; placeholder-text: @tr("Gmail client secret (optional)"); } Button { enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving; text: @tr("Save Gmail settings"); clicked => { root.save_oauth_app("gmail", root.google_client_id, root.google_client_secret); } } }
                                 }
                             }
+                            // Takes the room a short page leaves, so no card stretches.
+                            Rectangle { vertical-stretch: 1; }
                         }
                     }
 

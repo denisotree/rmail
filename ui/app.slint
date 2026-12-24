@@ -1623,6 +1623,10 @@ export component AppWindow inherits Window {
     in-out property <bool> download_directory_available: false;
     in-out property <bool> custom_oauth_open: false;
     in property <bool> custom_oauth_configured: false;
+    // Whether new accounts can sign in with Google: `GOOGLE_SIGN_IN` in
+    // rmail-core. Off hides the buttons, and the app-key
+    // settings unless keys are saved.
+    in property <bool> google_sign_in: false;
     in property <bool> google_oauth_available: false;
     in-out property <bool> oauth_setup_open: false;
     in property <bool> oauth_settings_saving: false;
@@ -2388,6 +2392,7 @@ export component AppWindow inherits Window {
             profile_members: root.profile_members;
             new-profile-requested <=> root.new_profile_requested;
             custom_oauth_configured: root.custom_oauth_configured;
+            google_sign_in: root.google_sign_in;
             google_oauth_available: root.google_oauth_available;
             google_oauth_bundled: root.google_oauth_bundled;
             remote-images-available: root.remote-images-available;
@@ -3005,6 +3010,7 @@ export component AppWindow inherits Window {
         oauth-in-progress: root.oauth_in_progress;
         oauth-settings-saving: root.oauth_settings_saving;
         oauth-settings-error <=> root.oauth_settings_error;
+        google-sign-in: root.google_sign_in;
         google-available: root.google_oauth_available;
         google-bundled: root.google_oauth_bundled;
         google-client-id: root.google_client_id;

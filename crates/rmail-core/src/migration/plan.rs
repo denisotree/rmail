@@ -250,6 +250,20 @@ impl FindingCode {
 /// rmail already has; accounts for the same mailbox, in any spelling, are
 /// reported, never changed.
 pub fn plan(inventory: &ImportInventory, existing_emails: &[String]) -> Vec<AccountPlan> {
+    plan_for(
+        inventory,
+        existing_emails,
+        crate::oauth::providers::GOOGLE_SIGN_IN,
+    )
+}
+
+/// [`plan`] with Google sign-in on or off. While it's off, Google accounts
+/// import as password accounts on the servers the source used.
+pub fn plan_for(
+    inventory: &ImportInventory,
+    existing_emails: &[String],
+    google_sign_in: bool,
+) -> Vec<AccountPlan> {
     let existing = existing_emails
         .iter()
         .map(|email| mailbox_key(email))
@@ -258,7 +272,7 @@ pub fn plan(inventory: &ImportInventory, existing_emails: &[String]) -> Vec<Acco
     inventory
         .accounts
         .iter()
-        .map(|candidate| plan_account(candidate, &existing, &mut seen))
+        .map(|candidate| plan_account(candidate, &existing, &mut seen, google_sign_in))
         .collect()
 }
 
@@ -266,6 +280,7 @@ fn plan_account(
     candidate: &AccountCandidate,
     existing: &HashSet<String>,
     seen: &mut HashSet<String>,
+    google_sign_in: bool,
 ) -> AccountPlan {
     let mut findings = Vec::new();
     let primary = candidate
@@ -273,7 +288,7 @@ fn plan_account(
         .iter()
         .find_map(|identity| Some((identity, sender_address(&identity.email)?)));
     let primary_email = primary.as_ref().map(|(_, email)| email.as_str());
-    let mapping = map_servers(candidate, primary_email, &mut findings);
+    let mapping = map_servers(candidate, primary_email, google_sign_in, &mut findings);
 
     let email = match &mapping {
         Some(mapping) => mapping.email.clone(),
@@ -340,6 +355,7 @@ struct ServerMapping {
 fn map_servers(
     candidate: &AccountCandidate,
     primary_email: Option<&str>,
+    google_sign_in: bool,
     findings: &mut Vec<Finding>,
 ) -> Option<ServerMapping> {
     let Some(incoming) = &candidate.incoming else {
@@ -358,10 +374,15 @@ fn map_servers(
         }
     }
 
-    // Google accounts use their own sign-in, as Thunderbird migrated them.
+    // Google accounts use their own sign-in, as Thunderbird migrated them,
+    // while it's on.
     let oauth = incoming.auth == SourceAuth::OAuth2;
     for oauth_provider in &OAUTH_PROVIDERS {
-        if (oauth_provider.owns_host)(&host) {
+        let offered = match oauth_provider.provider {
+            Provider::Gmail => google_sign_in,
+            Provider::Generic => false,
+        };
+        if offered && (oauth_provider.owns_host)(&host) {
             if incoming.protocol == ServerProtocol::Pop3 {
                 findings.push(Finding::new(
                     FindingCode::ProviderSyncReplacesPop3,
@@ -995,7 +1016,15 @@ mod tests {
     }
 
     fn plan_all(accounts: Vec<AccountCandidate>, existing: &[String]) -> Vec<AccountPlan> {
-        plan(
+        plan_with(accounts, existing, true)
+    }
+
+    fn plan_with(
+        accounts: Vec<AccountCandidate>,
+        existing: &[String],
+        google_sign_in: bool,
+    ) -> Vec<AccountPlan> {
+        plan_for(
             &ImportInventory {
                 source: SourceKind::K9Settings,
                 source_version: None,
@@ -1004,6 +1033,7 @@ mod tests {
                 other_entries: Vec::new(),
             },
             existing,
+            google_sign_in,
         )
     }
 
@@ -1192,6 +1222,51 @@ mod tests {
         let plan = plan_one(account);
         assert_eq!(plan.sign_in, SignIn::Google);
         assert_eq!(codes(&plan), [FindingCode::GoogleSignInReplacesPassword]);
+    }
+
+    #[test]
+    fn google_accounts_import_as_password_accounts_while_google_sign_in_is_off() {
+        let gmail = |protocol, host: &str, port, auth| {
+            let mut account = candidate("me@gmail.com");
+            let incoming = account.incoming.as_mut().unwrap();
+            *incoming = server(protocol, host, port);
+            incoming.auth = auth;
+            incoming.username = "me@gmail.com".into();
+            let outgoing = account.outgoing.as_mut().unwrap();
+            outgoing.host = "smtp.gmail.com".into();
+            outgoing.auth = auth;
+            outgoing.username = "me@gmail.com".into();
+            plan_with(vec![account], &[], false).remove(0)
+        };
+        for (protocol, host, port, auth, mail_protocol, findings) in [
+            (
+                ServerProtocol::Imap,
+                "imap.gmail.com",
+                993,
+                SourceAuth::OAuth2,
+                MailProtocol::Imap,
+                &[FindingCode::OAuthReplacedByPassword][..],
+            ),
+            (
+                ServerProtocol::Pop3,
+                "pop.gmail.com",
+                995,
+                SourceAuth::Password,
+                MailProtocol::Pop3,
+                &[][..],
+            ),
+        ] {
+            let plan = gmail(protocol, host, port, auth);
+            assert_eq!(plan.status, PlanStatus::Ready);
+            assert_eq!(plan.sign_in, SignIn::Password);
+            assert_eq!(codes(&plan), findings);
+            let config = plan.draft.unwrap().config;
+            assert_eq!(config.provider, Provider::Generic);
+            assert_eq!(config.auth_kind, AuthKind::Password);
+            assert_eq!(config.mail_protocol, mail_protocol);
+            assert_eq!(config.incoming_host, host);
+            assert_eq!(config.smtp_host, "smtp.gmail.com");
+        }
     }
 
     #[test]

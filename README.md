@@ -32,7 +32,7 @@ It is built to open quickly, stay responsive, and use little memory.
 
 | Feature | What it does |
 | --- | --- |
-| **Works with your accounts** | Gmail, or standards-based IMAP, POP3, SMTP, JMAP, CalDAV, and CardDAV services. |
+| **Works with your accounts** | Standards-based IMAP, POP3, SMTP, JMAP, CalDAV, and CardDAV services. Gmail connects over IMAP with an app password. |
 | **Offline by design** | Your mailbox and calendar are stored locally, so they stay useful without a connection. |
 | **Everything in one place** | Mail, calendars, contacts, and files in one app. |
 | **Private by default** | Remote images are blocked until you allow them, so tracking pixels can't report when you read a message. |
@@ -71,10 +71,9 @@ yay -S rmail-bin
 git clone https://aur.archlinux.org/rmail-bin.git && cd rmail-bin && makepkg -si
 ```
 
-Gmail sign-in works in builds that bundle OAuth app keys. A build without them
-keeps Gmail sign-in disabled: use the **Sign-in settings** cog on the welcome
-screen to add your own Google app registration, or connect an IMAP, POP3, or
-JMAP account.
+Signing in with Google is turned off for now. To add a Gmail account, choose
+**Add mail account** and use an app password from your Google account;
+[Connecting Gmail](docs/install.md#connecting-gmail) has the steps.
 
 The [installation guide](docs/install.md) covers install commands, the Linux
 keyring and desktop portal, Flatpak and RPM notes, verifying downloads, Android

@@ -209,3 +209,28 @@ async fn only_google_is_configurable() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn new_google_accounts_are_refused_while_google_sign_in_is_off() {
+    if providers::GOOGLE_SIGN_IN {
+        return;
+    }
+    let _registrations = REGISTRATIONS.lock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let core = Core::start(Paths::for_tests(tmp.path())).await.unwrap();
+    // With keys at hand, only the switch stops the sign-in.
+    core.set_oauth_apps(Some(("custom-google-id".into(), String::new())))
+        .await
+        .unwrap();
+    let error = core
+        .start_oauth_with_calendar(Provider::Gmail, false, |_| {
+            panic!("a refused sign-in must never open the browser")
+        })
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("app password"), "{error}");
+    assert!(core.list_accounts().await.unwrap().is_empty());
+    core.set_oauth_apps(Some((String::new(), String::new())))
+        .await
+        .unwrap();
+}

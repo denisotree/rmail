@@ -253,6 +253,11 @@ the way, so **Connect account** waits until you check the server names and tick
 **I checked these servers and trust them**. Your other accounts on the same domain, and
 Gmail's servers for a Gmail address, fill in the form without a lookup.
 
+New accounts can't sign in with Google for now: Gmail
+[connects over IMAP](install.md#connecting-gmail) with an app password. What
+this page says about Google Calendar, Google Drive and Gmail's automatic
+replies is for accounts that signed in with Google earlier.
+
 Adding a CalDAV calendar or connecting CardDAV contacts to one of these accounts
 fills in the server address the same way. The provider's configuration file
 comes first, then the domain's CalDAV or CardDAV records in DNS (RFC 6764), and
@@ -260,9 +265,8 @@ then the domain's own `/.well-known/caldav` or `/.well-known/carddav` address
 over HTTPS. Only servers that use TLS are filled in, and the DNS step is skipped
 while a proxy is set. A DNS record that points to a server outside the
 address's domain could have been forged, so **Connect** waits until you tick
-**I checked this server and trust it**. Google accounts reach
-their own calendars and contacts through their sign-in, so their dialogs stay
-empty.
+**I checked this server and trust it**. Accounts signed in with
+Google reach their calendars through that sign-in, so their dialogs stay empty.
 
 ## Advanced account settings
 

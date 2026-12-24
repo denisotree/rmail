@@ -1,5 +1,14 @@
 # Setting up Google sign-in
 
+> **Google sign-in is off.** Google hasn't verified the app, so rmail doesn't
+> offer it to new accounts. The code is all in place behind one switch: set
+> `GOOGLE_SIGN_IN` in `crates/rmail-core/src/oauth/providers.rs` to `true`, and
+> undo the notes about it in the READMEs, `docs/install.md`,
+> `docs/features.md`, `site/`, `scripts/prepare-release.py`, `.env.example`,
+> `platform/ios/README.md` and `platform/android/TESTING.md`. The keys below
+> still go into builds, because accounts that signed in earlier need them to
+> stay signed in. The rest of this guide describes a build with the switch on.
+
 rmail signs in to Gmail with OAuth. A build can only offer **Sign in with
 Google** when it carries a Google OAuth client ID. This guide creates one
 Google Cloud project with the clients rmail needs and wires them into a build.

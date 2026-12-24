@@ -2089,6 +2089,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     app.set_compose_from_label(app.global::<I18n>().invoke_no_connected_account());
     app.set_remote_images_available(cfg!(feature = "remote-content"));
     app.set_remote_images_enabled(false);
+    app.set_google_sign_in(rmail_core::oauth::providers::GOOGLE_SIGN_IN);
     app.set_google_oauth_bundled(rmail_core::oauth::providers::has_bundled_credentials(
         Provider::Gmail,
     ));
