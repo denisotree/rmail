@@ -160,19 +160,27 @@ pub(crate) enum ColorScheme {
 /// Plasma's in a theme without colours, follow the scheme.
 #[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
 pub(crate) fn panel_is_dark(desktop: &str, scheme: ColorScheme, plasma: Option<[u8; 3]>) -> bool {
-    let named = |name: &str| {
-        desktop
-            .split(':')
-            .any(|part| part.to_ascii_lowercase().contains(name))
-    };
-    if named("kde") {
+    if is_plasma(desktop) {
         if let Some(panel) = plasma {
             return contrast(panel, silhouette_ink(true)) > contrast(panel, silhouette_ink(false));
         }
-    } else if named("gnome") {
+    } else if names(desktop, "gnome") {
         return true;
     }
     scheme == ColorScheme::PreferDark
+}
+
+/// Whether `desktop`, as `XDG_CURRENT_DESKTOP` names it, is KDE Plasma.
+#[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
+pub(crate) fn is_plasma(desktop: &str) -> bool {
+    names(desktop, "kde")
+}
+
+#[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
+fn names(desktop: &str, name: &str) -> bool {
+    desktop
+        .split(':')
+        .any(|part| part.to_ascii_lowercase().contains(name))
 }
 
 /// `icon`, RGBA, in `ink`, with the alpha it had.

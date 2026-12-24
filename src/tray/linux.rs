@@ -63,6 +63,14 @@ pub(super) fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> 
 /// ink of its colour scheme, now and as they change. One connection to the
 /// settings portal serves both.
 pub(super) fn follow_desktop(runtime: &tokio::runtime::Handle) {
+    if DESKTOP.with_borrow(|desktop| badge_pixels::is_plasma(desktop)) {
+        runtime.spawn(crate::plasma::follow_panel_colour(
+            crate::plasma::Dirs::from_env(),
+            || {
+                let _ = slint::invoke_from_event_loop(super::refresh);
+            },
+        ));
+    }
     runtime.spawn(async {
         let Ok(Ok(settings)) = tokio::time::timeout(PORTAL_TIMEOUT, Settings::new()).await else {
             return;

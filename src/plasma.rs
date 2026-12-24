@@ -76,6 +76,68 @@ impl Dirs {
     }
 }
 
+/// Calls `changed` each time the panel's colour is another one: Plasma tells
+/// no one but its own programs when its theme changes.
+#[cfg(all(linux_desktop, not(feature = "flatpak")))]
+pub(crate) async fn follow_panel_colour(dirs: Dirs, changed: impl Fn()) -> std::io::Result<()> {
+    // SAFETY: the descriptor is owned, open, and never replaced.
+    let watch = unsafe { tokio::io::unix::AsyncFd::register(watch(&dirs.config)?)? };
+    let mut colour = dirs.panel_colour();
+    loop {
+        let mut ready = watch.readable().await?;
+        // One change writes several files.
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        // Before reading, so an event that comes meanwhile counts again.
+        ready.clear_ready();
+        // What changed is not asked: the events only have to be gone.
+        let mut events = [0_u8; 4096];
+        // SAFETY: the buffer is writable for the length given.
+        while unsafe {
+            libc::read(
+                std::os::fd::AsRawFd::as_raw_fd(watch.get_ref()),
+                events.as_mut_ptr().cast(),
+                events.len(),
+            )
+        } > 0
+        {}
+        let now = dirs.panel_colour();
+        if now != colour {
+            colour = now;
+            changed();
+        }
+    }
+}
+
+/// An inotify descriptor that is readable once a file in one of
+/// `directories` was written or replaced. Those that don't exist are left out.
+#[cfg(all(linux_desktop, not(feature = "flatpak")))]
+fn watch(directories: &[PathBuf]) -> std::io::Result<std::os::fd::OwnedFd> {
+    use std::os::{
+        fd::{AsRawFd, FromRawFd, OwnedFd},
+        unix::ffi::OsStrExt,
+    };
+    // SAFETY: takes flags alone.
+    let descriptor = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+    if descriptor < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: the descriptor was just made, and nothing else owns it.
+    let watch = unsafe { OwnedFd::from_raw_fd(descriptor) };
+    for directory in directories {
+        if let Ok(directory) = std::ffi::CString::new(directory.as_os_str().as_bytes()) {
+            // SAFETY: the descriptor is open and the path ends with a zero.
+            unsafe {
+                libc::inotify_add_watch(
+                    watch.as_raw_fd(),
+                    directory.as_ptr(),
+                    libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO,
+                )
+            };
+        }
+    }
+    Ok(watch)
+}
+
 #[cfg(any(test, not(feature = "flatpak")))]
 fn last_value<'a>(contents: &'a str, group: &str, key: &str) -> Option<&'a str> {
     ini_group(contents, group)
@@ -168,6 +230,47 @@ mod tests {
             );
             assert_eq!(dirs.panel_colour(), None, "{name:?}");
         }
+    }
+
+    #[cfg(all(linux_desktop, not(feature = "flatpak")))]
+    #[test]
+    fn a_new_theme_is_told_once_its_file_is_replaced() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let themes = root.join("data/plasma/desktoptheme");
+        write(
+            &themes.join("breeze-dark/colors"),
+            "[Colors:Window]\nBackgroundNormal=32,35,38\n",
+        );
+        write(&root.join("user/kwinrc"), "");
+        let (told, mut changes) = tokio::sync::mpsc::unbounded_channel();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let followed = dirs(root);
+        runtime.spawn(super::follow_panel_colour(followed, move || {
+            let _ = told.send(());
+        }));
+        // KConfig writes another file and renames it over the old one. It is
+        // written anew until the watch is there.
+        let changed = runtime.block_on(async {
+            for theme in ["breeze-dark", "default"].into_iter().cycle().take(50) {
+                write(&root.join("user/new"), &format!("[Theme]\nname={theme}\n"));
+                std::fs::rename(root.join("user/new"), root.join("user/plasmarc")).unwrap();
+                let wait = std::time::Duration::from_millis(400);
+                if let Ok(Some(())) = tokio::time::timeout(wait, changes.recv()).await {
+                    return true;
+                }
+            }
+            false
+        });
+        assert!(changed);
+        // A file that says nothing of the theme is no news.
+        write(&root.join("user/kwinrc"), "[Desktops]\n");
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        assert!(changes.try_recv().is_err());
     }
 
     #[test]
