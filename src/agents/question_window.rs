@@ -47,10 +47,12 @@ fn open(id: u64, question: Question, answer: oneshot::Sender<bool>) {
     if answer.is_closed() {
         return;
     }
+    crate::window_chrome::veil_hidden_windows();
     let window = match crate::window_chrome::composer_window(AgentQuestionWindow::new) {
         Ok(window) => window,
         Err(error) => {
             eprintln!("could not ask about an agent's request: {error}");
+            crate::window_chrome::unveil_windows();
             return;
         }
     };
@@ -78,6 +80,7 @@ fn open(id: u64, question: Question, answer: oneshot::Sender<bool>) {
     });
     if let Err(error) = window.show() {
         eprintln!("could not ask about an agent's request: {error}");
+        crate::window_chrome::unveil_windows();
         return;
     }
     let weak = window.as_weak();
@@ -122,7 +125,7 @@ pub(crate) fn bring_forward() -> bool {
             && let Ok(native) = window.window().winit_window().await
         {
             native.set_minimized(false);
-            native.focus_window();
+            crate::window_chrome::bring_alone_to_front(&native);
         }
     });
     true
@@ -141,5 +144,6 @@ fn close(id: u64) {
     if let Some(open) = closed {
         let _ = open.window.hide();
         notifications::ui::take_back(notifications::AlertId::AgentQuestion);
+        crate::window_controller::question_closed();
     }
 }

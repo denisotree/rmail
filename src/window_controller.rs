@@ -20,6 +20,10 @@ pub(super) const TRIM_DELAY: Duration = Duration::from_millis(250);
 /// Coalesces the burst of startup updates applied while the window is hidden.
 const HIDDEN_TRIM_DELAY: Duration = Duration::from_secs(1);
 
+/// How long macOS takes to hide the app's windows.
+#[cfg(target_os = "macos")]
+const UNVEIL_DELAY: Duration = Duration::from_millis(400);
+
 thread_local! {
     static LIFECYCLE: Lifecycle = Lifecycle::default();
 }
@@ -41,6 +45,10 @@ struct Lifecycle {
     quit_after_composers: Cell<bool>,
     /// How many times the app asked to end.
     quits_requested: Cell<u32>,
+    /// The main window, for the Dock icon to follow.
+    window: RefCell<Option<slint::Weak<AppWindow>>>,
+    /// Whether the Dock last had the app, once that was settled.
+    in_dock: Cell<Option<bool>>,
     /// The desktop has a place that shows the tray icon.
     icon_seen: Cell<bool>,
     /// How many times each switch was toggled.
@@ -54,6 +62,8 @@ pub(super) fn create_and_register_window_lifecycle(
 ) -> Result<(), slint::PlatformError> {
     #[cfg(mobile)]
     app.set_close_to_tray(false);
+    LIFECYCLE.with(|lifecycle| *lifecycle.window.borrow_mut() = Some(app.as_weak()));
+    follow_windows_in_dock();
     // Phones, tablets and the Flatpak have no tray icon: on the Flatpak
     // closing keeps it running in the background, and Settings says so.
     app.set_tray_supported(tray_available(cfg!(mobile), cfg!(feature = "flatpak")));
@@ -324,6 +334,7 @@ pub(super) fn show_icon(app: &AppWindow, runtime: &tokio::runtime::Handle) {
     let agents = stays_for_agents();
     crate::tray::set_shown(app, app.get_show_tray_icon() || agents, runtime);
     crate::tray::set_agents(agents);
+    follow_windows_in_dock();
 }
 
 /// End the event loop, and remember that the app was asked to end.
@@ -344,7 +355,71 @@ pub(super) fn describe_background(app: &AppWindow, runtime: &tokio::runtime::Han
     runtime.spawn(crate::autostart::set_background_status(status));
 }
 
+/// Whether the Dock shows the app on macOS. In the background its menu bar
+/// icon stands for it alone. It stays while there is a window to come back
+/// to, the main one or a message's own, minimized or not, and while no icon
+/// would show that it runs. An agent's question isn't such a window: it comes
+/// up by itself.
+fn belongs_in_dock(main_window: bool, composers: usize, icon: bool) -> bool {
+    main_window || composers > 0 || !icon
+}
+
+/// Matches the Dock to the windows there are, once the one that is closing
+/// is gone.
+pub(super) fn follow_windows_in_dock() {
+    slint::Timer::single_shot(Duration::ZERO, match_dock);
+}
+
+fn match_dock() {
+    let main_window = LIFECYCLE.with(|lifecycle| {
+        lifecycle
+            .window
+            .borrow()
+            .as_ref()
+            .and_then(slint::Weak::upgrade)
+            .is_some_and(|app| app.window().is_visible())
+    });
+    set_in_dock(belongs_in_dock(
+        main_window,
+        composer::open_windows(),
+        crate::tray::is_shown(),
+    ));
+}
+
+fn set_in_dock(shown: bool) {
+    let before = LIFECYCLE.with(|lifecycle| lifecycle.in_dock.replace(Some(shown)));
+    #[cfg(not(target_os = "macos"))]
+    let _ = before;
+    #[cfg(target_os = "macos")]
+    if before != Some(shown) && !cfg!(test) {
+        macos::show_in_dock(shown);
+        // AppKit puts an app that leaves the Dock behind the others, with
+        // a question that is open.
+        if !shown {
+            crate::agents::show_question();
+        }
+    }
+}
+
+/// An agent's question was answered or given up. In the background, or when
+/// the user had hidden the app, the app they were in goes on.
+#[cfg(desktop)]
+pub(super) fn question_closed() {
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        let veiled = crate::window_chrome::has_veiled_windows();
+        if veiled || LIFECYCLE.with(|lifecycle| lifecycle.in_dock.get()) == Some(false) {
+            macos::step_back();
+        }
+        if veiled {
+            // Once they are hidden, so they don't flash up.
+            slint::Timer::single_shot(UNVEIL_DELAY, crate::window_chrome::unveil_windows);
+        }
+    }
+}
+
 pub(super) fn prepare_for_tray(app: &AppWindow) {
+    follow_windows_in_dock();
     let window = app.window();
     let state = (window.is_maximized(), window.is_fullscreen());
     LIFECYCLE.with(|lifecycle| {
@@ -359,6 +434,7 @@ pub(super) fn prepare_for_tray(app: &AppWindow) {
 /// A composer window closed. Once the last one is gone, a main window that
 /// was closed while they were open ends the application.
 pub(super) fn composer_closed() {
+    follow_windows_in_dock();
     if LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.get())
         && composer::open_windows() == 0
         && !stays_for_agents()
@@ -371,8 +447,11 @@ pub(super) fn show_from_tray(app: &AppWindow) {
     LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.set(false));
     #[cfg(desktop)]
     crate::notifications::ui::take_back(crate::notifications::AlertId::StaysForAgents);
+    // Back in the Dock before the window, so it opens as an ordinary app's.
+    set_in_dock(true);
     if let Err(error) = app.show() {
         eprintln!("could not restore window: {error}");
+        follow_windows_in_dock();
         return;
     }
     let (maximized, fullscreen) = LIFECYCLE.with(|lifecycle| {
@@ -418,6 +497,12 @@ fn restore_window_state(app: &AppWindow, maximized: bool, fullscreen: bool) {
 /// it is hidden, restore it if it is minimized, and ask for focus with the
 /// launcher's activation token when one was forwarded.
 pub(super) fn activate(app: &AppWindow, activation_token: Option<String>) {
+    #[cfg(desktop)]
+    crate::window_chrome::unveil_windows();
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        macos::unhide();
+    }
     let window = app.window();
     if !window.is_visible() {
         show_from_tray(app);
@@ -902,6 +987,70 @@ mod tests {
     thread_local! {
         /// AI agents may connect, as far as this test's thread knows.
         pub(super) static AGENTS: Cell<bool> = const { Cell::new(false) };
+    }
+
+    #[test]
+    fn the_dock_keeps_the_app_while_something_needs_it_there() {
+        for (main_window, composers, icon, shown) in [
+            (true, 0, true, true),
+            (true, 0, false, true),
+            (false, 0, true, false),
+            // A message being written, or nothing else that shows it runs.
+            (false, 1, true, true),
+            (false, 0, false, true),
+        ] {
+            assert_eq!(
+                belongs_in_dock(main_window, composers, icon),
+                shown,
+                "{main_window} {composers} {icon}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_dock_icon_goes_with_the_window_and_comes_back_with_it() {
+        let (app, _) = headless_app();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        create_and_register_window_lifecycle(&app, runtime.handle()).unwrap();
+        let in_dock = || {
+            slint::platform::update_timers_and_animations();
+            LIFECYCLE.with(|lifecycle| lifecycle.in_dock.get()).unwrap()
+        };
+        let close = || {
+            app.window()
+                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+            assert!(!app.window().is_visible());
+        };
+        // Closing to the menu bar, with no agents about.
+        app.set_close_to_tray(true);
+        app.set_show_tray_icon(true);
+        show_icon(&app, runtime.handle());
+        app.show().unwrap();
+        assert!(in_dock());
+        close();
+        assert!(!in_dock());
+        activate(&app, None);
+        assert!(in_dock());
+
+        // Closing and quitting while agents may connect, whose icon shows
+        // whatever Settings says.
+        app.set_close_to_tray(false);
+        app.set_show_tray_icon(false);
+        AGENTS.set(true);
+        show_icon(&app, runtime.handle());
+        close();
+        assert!(!in_dock());
+        activate(&app, None);
+        quit(&app);
+        assert!(!in_dock());
+
+        // The icon goes: the Dock has to show that rmail runs.
+        AGENTS.set(false);
+        show_icon(&app, runtime.handle());
+        assert!(in_dock());
     }
 
     #[test]

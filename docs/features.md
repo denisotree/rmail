@@ -1035,7 +1035,10 @@ and their attachments are withheld, and passwords, sign-in tokens and keys
 never reach an agent.
 
 While agents can connect, closing or quitting rmail leaves it running in the
-background, with its icon in the menu bar or system tray. **Quit completely** in
+background, with its icon in the menu bar or system tray. On macOS the menu bar
+icon is then all there is: the Dock icon goes away until you open rmail again,
+unless a message you're writing is still open in its own window. The question
+about an attachment comes up by itself, without the main window. **Quit completely** in
 the icon's menu, or **Quit rmail completely** in Settings → AI agents, ends it,
 and so does logging out. Where there is no such icon, as in the Flatpak, a
 notification says that rmail is still running. Turning the switch off stops

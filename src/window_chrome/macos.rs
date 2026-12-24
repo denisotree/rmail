@@ -39,6 +39,9 @@ struct NativeLayout {
 thread_local! {
     static INTEGRATED: Cell<bool> = const { Cell::new(false) };
     static NATIVE_LAYOUT: Cell<Option<NativeLayout>> = const { Cell::new(None) };
+    /// Windows that are transparent for as long as an agent's question is open.
+    static VEILED: std::cell::RefCell<Vec<objc2::rc::Retained<NSWindow>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Create the window with the integrated title bar when it starts enabled, so
@@ -133,6 +136,58 @@ fn ns_window(window: &winit::window::Window) -> Option<objc2::rc::Retained<NSWin
     // out its window on the main thread.
     let view: &NSView = unsafe { handle.ns_view.cast().as_ref() };
     view.window()
+}
+
+/// Keeps the windows of an app the user hid out of sight while another
+/// window opens: macOS brings them all back with it. They turn transparent,
+/// as a window ordered out wouldn't return when the user shows the app.
+pub(super) fn veil_hidden_windows() {
+    let Some(main_thread) = objc2::MainThreadMarker::new() else {
+        return;
+    };
+    let app = objc2_app_kit::NSApplication::sharedApplication(main_thread);
+    if !app.isHidden() {
+        return;
+    }
+    VEILED.with(|veiled| {
+        for window in app.windows() {
+            if window.styleMask().contains(NSWindowStyleMask::Titled) && window.alphaValue() > 0.0 {
+                window.setAlphaValue(0.0);
+                veiled.borrow_mut().push(window);
+            }
+        }
+    });
+}
+
+/// Whether [`veil_hidden_windows`] has windows out of sight.
+pub(super) fn has_veiled_windows() -> bool {
+    VEILED.with(|veiled| !veiled.borrow().is_empty())
+}
+
+/// Shows them again, once the app is hidden again or the user opens it.
+pub(super) fn unveil_windows() {
+    for window in VEILED.with(|veiled| std::mem::take(&mut *veiled.borrow_mut())) {
+        window.setAlphaValue(1.0);
+    }
+}
+
+/// Makes `window` the key window before the app is activated: activating
+/// raises the key window alone, which would otherwise be the main one. It
+/// floats over other apps, as the app has no Dock icon to find it by.
+pub(super) fn bring_alone_to_front(window: &winit::window::Window) {
+    let (Some(ns_window), Some(main_thread)) = (ns_window(window), objc2::MainThreadMarker::new())
+    else {
+        return;
+    };
+    window.set_window_level(winit::window::WindowLevel::AlwaysOnTop);
+    let app = objc2_app_kit::NSApplication::sharedApplication(main_thread);
+    if app.isHidden() {
+        app.unhideWithoutActivation();
+    }
+    ns_window.makeKeyAndOrderFront(None);
+    ns_window.orderFrontRegardless();
+    #[allow(deprecated)]
+    app.activateIgnoringOtherApps(true);
 }
 
 /// Centre the traffic lights vertically in the toolbar row, with the close

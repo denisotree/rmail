@@ -109,6 +109,36 @@ pub(crate) fn composer_window<T>(
     window
 }
 
+/// Before a window opens by itself: the windows of an app the user hid stay
+/// out of sight, until [`unveil_windows`].
+#[cfg(desktop)]
+pub(crate) fn veil_hidden_windows() {
+    #[cfg(target_os = "macos")]
+    macos::veil_hidden_windows();
+}
+
+/// Whether windows are kept out of sight by [`veil_hidden_windows`].
+#[cfg(target_os = "macos")]
+pub(crate) fn has_veiled_windows() -> bool {
+    macos::has_veiled_windows()
+}
+
+#[cfg(desktop)]
+pub(crate) fn unveil_windows() {
+    #[cfg(target_os = "macos")]
+    macos::unveil_windows();
+}
+
+/// Puts a window that asks something in front of every other app's and gives
+/// it the keyboard. The app's other windows stay where they are.
+#[cfg(desktop)]
+pub(crate) fn bring_alone_to_front(window: &winit::window::Window) {
+    #[cfg(target_os = "macos")]
+    macos::bring_alone_to_front(window);
+    #[cfg(not(target_os = "macos"))]
+    window.focus_window();
+}
+
 /// Prepare platform hooks that must observe native window creation. Call
 /// after selecting the backend and before showing the main window.
 pub(crate) fn prepare(startup: WindowFrame) {

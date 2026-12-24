@@ -2101,6 +2101,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     create_and_register_window_lifecycle(&app, &runtime)?;
     if start_hidden {
         tray::set_shown(&app, startup_presentation.show_tray_icon, &runtime);
+        window_controller::follow_windows_in_dock();
     }
     #[cfg(desktop)]
     if let Some(instance) = instance.as_mut() {

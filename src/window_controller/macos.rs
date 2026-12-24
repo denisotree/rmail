@@ -12,7 +12,7 @@
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
-use objc2_app_kit::NSApplication;
+use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 use objc2_foundation::{NSAppleEventManager, NSObject};
 use std::cell::{OnceCell, RefCell};
 
@@ -71,6 +71,50 @@ pub(super) fn on_reopen(callback: impl Fn() + 'static) {
             ];
         }
     });
+}
+
+/// Shows the app in the Dock, or only in the menu bar. AppKit takes an app
+/// that comes back to the Dock for one in the background until it is
+/// activated, which leaves its menus dead, so this activates it.
+pub(super) fn show_in_dock(shown: bool) {
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(main_thread);
+    let policy = if shown {
+        NSApplicationActivationPolicy::Regular
+    } else {
+        NSApplicationActivationPolicy::Accessory
+    };
+    if app.activationPolicy() == policy {
+        return;
+    }
+    app.setActivationPolicy(policy);
+    if shown {
+        #[allow(deprecated)]
+        app.activateIgnoringOtherApps(true);
+    }
+}
+
+/// Shows the app again after the user hid it with Command-H: a window of a
+/// hidden app can't be focused.
+pub(super) fn unhide() {
+    if let Some(main_thread) = MainThreadMarker::new() {
+        let app = NSApplication::sharedApplication(main_thread);
+        if app.isHidden() {
+            app.unhide(None);
+            #[allow(deprecated)]
+            app.activateIgnoringOtherApps(true);
+        }
+    }
+}
+
+/// Gives the keyboard back to the app the user was in, once a window that
+/// came up from the background is gone.
+pub(super) fn step_back() {
+    if let Some(main_thread) = MainThreadMarker::new() {
+        NSApplication::sharedApplication(main_thread).hide(None);
+    }
 }
 
 /// `kAEQuitApplication`, and `kAEQuitReason`, which macOS adds to it when the
