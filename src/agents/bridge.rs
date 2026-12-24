@@ -250,7 +250,8 @@ impl Call {
         let mut offered = Some(offered);
         let mut target = None;
         loop {
-            let limit = if target.is_some() {
+            // A draft with files is sent only once the user allows it.
+            let limit = if target.is_some() || request.tool == "send_draft" {
                 QUESTION_TIMEOUT
             } else {
                 ANSWER_TIMEOUT

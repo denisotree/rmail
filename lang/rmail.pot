@@ -107,51 +107,71 @@ msgstr ""
 msgid "I checked this server and trust it"
 msgstr ""
 
-#: ui/agent-question.slint:50
+#: ui/agent-question.slint:55
+msgid "An AI agent asks to send files"
+msgstr ""
+
+#: ui/agent-question.slint:55
 msgid "An AI agent asks for a file"
 msgstr ""
 
-#: ui/agent-question.slint:81
+#: ui/agent-question.slint:87
+msgid "Let {} send this message with {n} file?"
+msgid_plural "Let {} send this message with {n} files?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/agent-question.slint:88
 msgid "Let {} save this file?"
 msgstr ""
 
-#: ui/agent-question.slint:95
+#: ui/agent-question.slint:103 ui/agent-question.slint:107
 msgid "File"
 msgstr ""
 
-#: ui/agent-question.slint:99
+#: ui/agent-question.slint:104
+msgid "Goes to"
+msgstr ""
+
+#: ui/agent-question.slint:111
 msgid "Saves to"
 msgstr ""
 
-#: ui/agent-question.slint:100 ui/components/email-composer.slint:451
-#: ui/agent-question.slint:100 ui/components/email-composer.slint:451
-#: ui/agent-question.slint:100 ui/components/email-composer.slint:451 ui/views/mail-reading-pane.slint:379
+#: ui/agent-question.slint:112 ui/components/email-composer.slint:451
+#: ui/agent-question.slint:112 ui/components/email-composer.slint:451
+#: ui/agent-question.slint:112 ui/components/email-composer.slint:451 ui/views/mail-reading-pane.slint:379
 msgid "From"
 msgstr ""
 
-#: ui/agent-question.slint:101
-#: ui/agent-question.slint:101
-#: ui/agent-question.slint:101
+#: ui/agent-question.slint:113
+#: ui/agent-question.slint:113
+#: ui/agent-question.slint:113
 msgid "Subject"
 msgstr ""
 
-#: ui/agent-question.slint:102 ui/components/composer-fields.slint:125
-#: ui/agent-question.slint:102 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
-#: ui/agent-question.slint:102 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
+#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125
+#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
+#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125 ui/components/rule-editor.slint:365
 msgid "Account"
 msgstr ""
 
-#: ui/agent-question.slint:106
+#: ui/agent-question.slint:119
+msgid ""
+"The agent attached these files from your computer. Allow it only if you "
+"asked the agent to send them to these people."
+msgstr ""
+
+#: ui/agent-question.slint:120
 msgid ""
 "The file comes from the message's sender. Allow it only if you asked the "
 "agent for it and the folder is the right one."
 msgstr ""
 
-#: ui/agent-question.slint:116
+#: ui/agent-question.slint:130
 msgid "Don't allow"
 msgstr ""
 
-#: ui/agent-question.slint:121
+#: ui/agent-question.slint:135
 msgid "Allow"
 msgstr ""
 
@@ -860,6 +880,10 @@ msgstr ""
 
 #: ui/app.slint:300
 msgid "Checking for new mail"
+msgstr ""
+
+#: ui/app.slint:301
+msgid "{} asks to send files"
 msgstr ""
 
 #: ui/app.slint:301
@@ -4286,7 +4310,9 @@ msgid "Send mail"
 msgstr ""
 
 #: ui/components/agent-access-page.slint:259
-msgid "Send the drafts it wrote, without asking you each time."
+msgid ""
+"Send the drafts it wrote, without asking you each time. rmail asks only "
+"before it sends files."
 msgstr ""
 
 #: ui/components/agent-access-page.slint:268

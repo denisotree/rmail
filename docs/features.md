@@ -1010,7 +1010,9 @@ can be allowed too. Everything else is a right you give for each account:
   agent names. If you connected an agent to the Flatpak before, copy the
   command from the page again: it now gives `rmail mcp`, and only that, access
   to your files.
-- **Send mail**: send the drafts it wrote, without asking you each time. They
+- **Send mail**: send the drafts it wrote, without asking you each time. Only
+  when a draft has files does rmail ask first, in a window that lists the files
+  and everyone they go to. No answer within two minutes counts as a no. Drafts
   wait out the undo delay like your own; opening one in that time stops it, and
   it's yours from then on. Agents can't send or change a draft you have open or
   have changed, and together send 10 messages a minute at most.
@@ -1060,9 +1062,10 @@ data, and message text reaches them between markers that say so, but no agent
 is immune to instructions hidden in mail, so give agents only what they need.
 An agent that both reads mail and sends it without asking is the greatest risk:
 instructions hidden in a message can talk it into sending your data to someone.
-With Prepare mail on as well, that includes files on your computer: `rmail mcp`
-can read what your user account can, even if the agent's app gives the agent no
-other way to your files. Allow sending only where you accept that.
+With Prepare mail on as well, an agent can also attach files from your computer:
+`rmail mcp` can read what your user account can, even if the agent's app gives
+the agent no other way to your files. That's why rmail asks before files go out,
+so look at the list before you allow it.
 
 ## Storage and backups
 

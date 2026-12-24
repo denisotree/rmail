@@ -256,7 +256,7 @@ export component AgentAccessPage inherits VerticalLayout {
                     }
                     if account.writable : RightRow {
                         title: @tr("Send mail");
-                        description: @tr("Send the drafts it wrote, without asking you each time.");
+                        description: @tr("Send the drafts it wrote, without asking you each time. rmail asks only before it sends files.");
                         account: account.name;
                         checked: account.can-send;
                         title-color: root.body-text;

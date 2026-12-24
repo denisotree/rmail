@@ -132,37 +132,59 @@ msgstr ""
 msgid "I checked this server and trust it"
 msgstr "He comprobado este servidor y confío en él"
 
-#: ui/agent-question.slint:50
+#: ui/agent-question.slint:55
+msgid "An AI agent asks to send files"
+msgstr "Un agente de IA pide enviar archivos"
+
+#: ui/agent-question.slint:55
 msgid "An AI agent asks for a file"
 msgstr "Un agente de IA pide un archivo"
 
-#: ui/agent-question.slint:81
+#: ui/agent-question.slint:87
+msgid "Let {} send this message with {n} file?"
+msgid_plural "Let {} send this message with {n} files?"
+msgstr[0] "¿Permitir que {} envíe este mensaje con {n} archivo?"
+msgstr[1] "¿Permitir que {} envíe este mensaje con {n} archivos?"
+
+#: ui/agent-question.slint:88
 msgid "Let {} save this file?"
 msgstr "¿Permitir que {} guarde este archivo?"
 
-#: ui/agent-question.slint:95
+#: ui/agent-question.slint:103 ui/agent-question.slint:107
 msgid "File"
 msgstr "Archivo"
 
-#: ui/agent-question.slint:99
+#: ui/agent-question.slint:104
+msgid "Goes to"
+msgstr "Se envía a"
+
+#: ui/agent-question.slint:111
 msgid "Saves to"
 msgstr "Se guarda en"
 
-#: ui/agent-question.slint:100 ui/components/email-composer.slint:451
+#: ui/agent-question.slint:112 ui/components/email-composer.slint:451
 #: ui/views/mail-reading-pane.slint:379
 msgid "From"
 msgstr "De"
 
-#: ui/agent-question.slint:101
+#: ui/agent-question.slint:113
 msgid "Subject"
 msgstr "Asunto"
 
-#: ui/agent-question.slint:102 ui/components/composer-fields.slint:125
+#: ui/agent-question.slint:114 ui/components/composer-fields.slint:125
 #: ui/components/rule-editor.slint:365
 msgid "Account"
 msgstr "Cuenta"
 
-#: ui/agent-question.slint:106
+#: ui/agent-question.slint:119
+msgid ""
+"The agent attached these files from your computer. Allow it only if you "
+"asked the agent to send them to these people."
+msgstr ""
+"El agente adjuntó estos archivos desde tu equipo. Permítelo solo si le "
+"pediste que los enviara a estas personas."
+
+#: ui/agent-question.slint:120
 msgid ""
 "The file comes from the message's sender. Allow it only if you asked the "
 "agent for it and the folder is the right one."
@@ -170,11 +192,11 @@ msgstr ""
 "El archivo procede del remitente del mensaje. Permítelo solo si se lo "
 "pediste al agente y la carpeta es la correcta."
 
-#: ui/agent-question.slint:116
+#: ui/agent-question.slint:130
 msgid "Don't allow"
 msgstr "No permitir"
 
-#: ui/agent-question.slint:121
+#: ui/agent-question.slint:135
 msgid "Allow"
 msgstr "Permitir"
 
@@ -886,6 +908,10 @@ msgstr "Comprobando si hay correo nuevo y atendiendo a agentes de IA"
 #: ui/app.slint:300
 msgid "Checking for new mail"
 msgstr "Buscando correo nuevo"
+
+#: ui/app.slint:301
+msgid "{} asks to send files"
+msgstr "{} pide enviar archivos"
 
 #: ui/app.slint:301
 msgid "{} asks for a file"
@@ -4404,8 +4430,12 @@ msgid "Send mail"
 msgstr "Enviar correo"
 
 #: ui/components/agent-access-page.slint:259
-msgid "Send the drafts it wrote, without asking you each time."
-msgstr "Enviar los borradores que escribió, sin preguntarte cada vez."
+msgid ""
+"Send the drafts it wrote, without asking you each time. rmail asks only "
+"before it sends files."
+msgstr ""
+"Enviar los borradores que escribió, sin preguntarte cada vez. rmail solo "
+"pregunta antes de que envíe archivos."
 
 #: ui/components/agent-access-page.slint:268
 msgid ""

@@ -6,7 +6,7 @@
 use super::{
     endpoint, files,
     protocol::{self, Ask, Channel, OfferedFile, Outcome, Request, Response, Target},
-    question::{Asker, Question},
+    question::{Asker, Question, Wants},
     tools::{MAX_DRAFT_CHARS, MAX_RECIPIENT_CHARS, MAX_RECIPIENTS, MAX_SUBJECT_CHARS},
 };
 use rmail_core::{
@@ -88,7 +88,12 @@ const NOT_ALLOWED: &str = "The user didn't allow it. Don't ask for this file aga
 tell you to.";
 const NO_ANSWER: &str = "The user didn't answer in time, so the file wasn't saved. Tell them \
 rmail asks for their permission, then try again if they want the file.";
-const CANT_ASK: &str = "rmail couldn't ask the user for permission, so the file wasn't saved.";
+const CANT_ASK: &str = "rmail couldn't ask the user for permission, so nothing was done.";
+const SEND_NOT_ALLOWED: &str = "The user didn't allow it, so the draft wasn't sent. It's still in \
+Drafts. Don't try to send it again unless they tell you to.";
+const SEND_NO_ANSWER: &str = "The user didn't answer in time, so the draft wasn't sent. It's still \
+in Drafts. Tell them rmail asks before it sends files, then try again if they want it sent.";
+const DRAFT_CHANGED: &str = "The draft changed while the user was asked, so it wasn't sent.";
 const STOPPED: &str = "The user turned agent access off.";
 const BRIDGE_BROKE_OFF: &str = "The agent's connection broke off.";
 const NOT_SHARED: &str = "That isn't available to agents. The user chooses what agents can read in rmail's \
@@ -434,7 +439,7 @@ impl Call<'_> {
             "mark_messages" => mark_messages(core, access, limiter, &scope, arguments).await,
             "move_messages" => move_messages(core, access, limiter, &scope, arguments).await,
             "label_messages" => label_messages(core, access, limiter, &scope, arguments).await,
-            "send_draft" => send_draft(core, access, limiter, &scope, arguments).await,
+            "send_draft" => self.send_draft(bridge, &scope, arguments).await,
             _ => Err(Failure::Failed(format!("There's no tool named {tool}."))),
         }
     }
@@ -504,23 +509,7 @@ impl Call<'_> {
         let attachment_id = arguments.required_integer("attachment_id")?;
         let (message, attachment) =
             attachment_to_save(self.core, scope, message_id, attachment_id).await?;
-        let Ok(asking) = self.shared.asking.try_lock() else {
-            return Err(Failure::Failed(
-                "The user is being asked about another file. Try again once they answered.".into(),
-            ));
-        };
-        let allowed = self
-            .limiter
-            .lock()
-            .map(|mut limiter| limiter.allow_question(Instant::now()))
-            .unwrap_or(false);
-        if !allowed {
-            return Err(Failure::Failed(format!(
-                "Agents can ask for {QUESTIONS_PER_MINUTE} files a minute. Wait a minute, then \
-                 try again."
-            )));
-        }
-
+        let asking = self.may_ask()?;
         let name = files::clean_name(attachment.filename.as_deref().unwrap_or_default());
         let target = self
             .unless_stopped(async {
@@ -536,25 +525,25 @@ impl Call<'_> {
         {
             return Err(Failure::Failed("That isn't a place to save a file.".into()));
         }
-        let account = scope.account(message.account_id);
         self.ask_user(
             bridge,
             Question {
                 agent: files::plainly(self.agent),
-                file: target.name.clone(),
-                size: attachment.size.map(size_label).unwrap_or_default(),
-                sender: files::plainly(&address(&message.from)),
                 subject: files::plainly(&one_line(&message.subject)),
-                account: account
-                    .and_then(|account| account.address.clone().or_else(|| account.name.clone()))
-                    .unwrap_or_default(),
-                destination: files::plainly(
-                    &Path::new(&target.folder)
-                        .join(&target.name)
-                        .to_string_lossy(),
-                ),
-                account_id: message.account_id,
+                account: account_label(scope, message.account_id),
+                wants: Wants::Save {
+                    file: target.name.clone(),
+                    size: attachment.size.map(size_label).unwrap_or_default(),
+                    sender: files::plainly(&address(&message.from)),
+                    destination: files::plainly(
+                        &Path::new(&target.folder)
+                            .join(&target.name)
+                            .to_string_lossy(),
+                    ),
+                },
             },
+            NOT_ALLOWED,
+            NO_ANSWER,
         )
         .await?;
         drop(asking);
@@ -597,8 +586,37 @@ impl Call<'_> {
         })
     }
 
-    /// Whether the user allows `question`. Anything but a yes is a refusal.
-    async fn ask_user(&self, bridge: &mut Channel, question: Question) -> Result<(), Failure> {
+    /// Leave to ask the user something, for as long as what it gives is kept:
+    /// one question at a time, and a few a minute.
+    fn may_ask(&self) -> Result<tokio::sync::MutexGuard<'_, ()>, Failure> {
+        let Ok(asking) = self.shared.asking.try_lock() else {
+            return Err(Failure::Failed(
+                "The user is being asked about another file. Try again once they answered.".into(),
+            ));
+        };
+        let allowed = self
+            .limiter
+            .lock()
+            .map(|mut limiter| limiter.allow_question(Instant::now()))
+            .unwrap_or(false);
+        if !allowed {
+            return Err(Failure::Failed(format!(
+                "Agents can ask the user about files {QUESTIONS_PER_MINUTE} times a minute. Wait \
+                 a minute, then try again."
+            )));
+        }
+        Ok(asking)
+    }
+
+    /// Whether the user allows `question`. Anything but a yes is a refusal,
+    /// in the words `denied` or `unanswered`.
+    async fn ask_user(
+        &self,
+        bridge: &mut Channel,
+        question: Question,
+        denied: &str,
+        unanswered: &str,
+    ) -> Result<(), Failure> {
         let asked = super::question::ask(&*self.shared.asker, question);
         let refused = |text: &str| Err(Failure::Refused(text.to_owned()));
         // Leaving here takes the question off the screen, answered or not.
@@ -607,11 +625,11 @@ impl Call<'_> {
             () = self.shared.stopped() => refused(STOPPED),
             answer = asked => match answer {
                 Some(true) => Ok(()),
-                Some(false) => refused(NOT_ALLOWED),
+                Some(false) => refused(denied),
                 None => refused(CANT_ASK),
             },
             () = bridge.gone() => refused(BRIDGE_BROKE_OFF),
-            () = tokio::time::sleep(self.shared.question_timeout) => refused(NO_ANSWER),
+            () = tokio::time::sleep(self.shared.question_timeout) => refused(unanswered),
         }
     }
 }
@@ -1753,48 +1771,124 @@ impl Call<'_> {
     }
 }
 
-/// Sends a draft the way the composer does, undo delay and all. Only one an
-/// agent wrote and the user left alone: the user's own drafts wait for them.
-async fn send_draft(
-    core: &Core,
-    access: &AgentAccess,
-    limiter: &Mutex<RateLimiter>,
-    scope: &Scope,
-    arguments: Arguments<'_>,
-) -> Result<Answer, Failure> {
-    let draft_id = arguments.required_integer("draft_id")?;
-    // Held until the send is queued, so the user can't open the draft and
-    // start editing in between.
-    let (hold, draft) = agents_own_draft(core, scope, draft_id).await?;
-    require(access.account(draft.account_id).can_send, "Sending")?;
-    let recipients = draft.to.len() + draft.cc.len() + draft.bcc.len();
-    if recipients == 0 {
-        return Err(Failure::Failed(
-            "The draft has no recipients yet, so it can't be sent.".into(),
-        ));
+/// What an account is called in a question: its address, or its name.
+fn account_label(scope: &Scope, account_id: i64) -> String {
+    scope
+        .account(account_id)
+        .and_then(|account| account.address.clone().or_else(|| account.name.clone()))
+        .unwrap_or_default()
+}
+
+/// Everything that goes out with a draft, to tell whether it's still what the
+/// user was shown. A file's stored copy never changes, and a new one gets a
+/// path of its own.
+fn sent_content(draft: &SaveDraftArgs) -> Value {
+    json!(draft)
+}
+
+impl Call<'_> {
+    /// Sends a draft the way the composer does, undo delay and all. Only one
+    /// an agent wrote and the user left alone: the user's own drafts wait for
+    /// them. One with files goes only if the user allows it, as the agent may
+    /// have been talked into sending them.
+    async fn send_draft(
+        &self,
+        bridge: &mut Channel,
+        scope: &Scope,
+        arguments: Arguments<'_>,
+    ) -> Result<Answer, Failure> {
+        let core = self.core;
+        let draft_id = arguments.required_integer("draft_id")?;
+        // Held until the send is queued, so the user can't open the draft and
+        // start editing in between.
+        let (mut hold, mut draft) = agents_own_draft(core, scope, draft_id).await?;
+        require(self.access.account(draft.account_id).can_send, "Sending")?;
+        let recipients = draft.to.len() + draft.cc.len() + draft.bcc.len();
+        if recipients == 0 {
+            return Err(Failure::Failed(
+                "The draft has no recipients yet, so it can't be sent.".into(),
+            ));
+        }
+        if !draft.attachments.is_empty() {
+            // Not held while the user is asked: they may want to look at it.
+            drop(hold);
+            let shown = sent_content(&draft);
+            self.ask_to_send(bridge, scope, &draft).await?;
+            let access = self.access_now().await?;
+            let scope = Scope::load(core, &access).await?;
+            (hold, draft) = agents_own_draft(core, &scope, draft_id).await?;
+            require(access.account(draft.account_id).can_send, "Sending")?;
+            if sent_content(&draft) != shown {
+                return Err(Failure::Refused(DRAFT_CHANGED.to_owned()));
+            }
+        }
+        let allowed = self
+            .limiter
+            .lock()
+            .map(|mut limiter| limiter.allow_send(Instant::now()))
+            .unwrap_or(false);
+        if !allowed {
+            return Err(Failure::Failed(format!(
+                "Agents can send {SENDS_PER_MINUTE} messages a minute. Wait a minute, then try \
+                 again."
+            )));
+        }
+        match core.queue_agent_send(&hold).await {
+            Ok(_) => {}
+            Err(CoreError::NotFound(_)) => {
+                return Err(Failure::Refused(NOT_AGENTS_DRAFT.to_owned()));
+            }
+            Err(error) => return Err(error.into()),
+        }
+        Ok(Answer {
+            text: format!(
+                "Draft {draft_id} is on its way. rmail tells the user if it can't be sent."
+            ),
+            structured: json!({ "draft_id": draft_id, "status": "sending" }),
+            account_id: Some(draft.account_id),
+            folder_id: None,
+            items: recipients,
+            changes: Changes::NONE,
+        })
     }
-    let allowed = limiter
-        .lock()
-        .map(|mut limiter| limiter.allow_send(Instant::now()))
-        .unwrap_or(false);
-    if !allowed {
-        return Err(Failure::Failed(format!(
-            "Agents can send {SENDS_PER_MINUTE} messages a minute. Wait a minute, then try again."
-        )));
+
+    /// Asks the user whether `draft` may go out with its files.
+    async fn ask_to_send(
+        &self,
+        bridge: &mut Channel,
+        scope: &Scope,
+        draft: &SaveDraftArgs,
+    ) -> Result<(), Failure> {
+        let _asking = self.may_ask()?;
+        let mut files = Vec::new();
+        for file in &draft.attachments {
+            let name = files::plainly(&file.filename);
+            files.push(match tokio::fs::metadata(&file.file_path).await {
+                Ok(metadata) => {
+                    let size = i64::try_from(metadata.len()).unwrap_or(i64::MAX);
+                    format!("{name} ({})", size_label(size))
+                }
+                Err(_) => name,
+            });
+        }
+        let question = Question {
+            agent: files::plainly(self.agent),
+            subject: files::plainly(&one_line(&draft.subject)),
+            account: account_label(scope, draft.account_id),
+            wants: Wants::Send {
+                recipients: draft
+                    .to
+                    .iter()
+                    .chain(&draft.cc)
+                    .chain(&draft.bcc)
+                    .map(|recipient| files::plainly(&address(recipient)))
+                    .collect(),
+                files,
+            },
+        };
+        self.ask_user(bridge, question, SEND_NOT_ALLOWED, SEND_NO_ANSWER)
+            .await
     }
-    match core.queue_agent_send(&hold).await {
-        Ok(_) => {}
-        Err(CoreError::NotFound(_)) => return Err(Failure::Refused(NOT_AGENTS_DRAFT.to_owned())),
-        Err(error) => return Err(error.into()),
-    }
-    Ok(Answer {
-        text: format!("Draft {draft_id} is on its way. rmail tells the user if it can't be sent."),
-        structured: json!({ "draft_id": draft_id, "status": "sending" }),
-        account_id: Some(draft.account_id),
-        folder_id: None,
-        items: recipients,
-        changes: Changes::NONE,
-    })
 }
 
 /// The messages a change applies to, every one a message agents can read,

@@ -1,9 +1,9 @@
 //! The window that asks the user whether an agent may have a file
 //! (ui/agent-question.slint), and the notification that points to it.
 
-use super::question::{Asker, Question};
+use super::question::{Asker, Question, Wants};
 use crate::{AgentQuestionWindow, AppTheme, AppWindow, I18n, notifications};
-use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, time::Duration};
 use tokio::sync::oneshot;
 
@@ -94,9 +94,15 @@ fn open(id: u64, question: Question, answer: oneshot::Sender<bool>) {
         &app,
         notifications::AlertId::AgentQuestion,
         words
-            .invoke_agent_question_title(question.agent.as_str().into())
+            .invoke_agent_question_title(
+                question.agent.as_str().into(),
+                matches!(question.wants, Wants::Send { .. }),
+            )
             .into(),
-        format!("{} · {}", question.file, question.account),
+        match &question.wants {
+            Wants::Save { file, .. } => format!("{file} · {}", question.account),
+            Wants::Send { files, .. } => format!("{} · {}", files.join(", "), question.account),
+        },
         notifications::Route::AGENT_QUESTION,
     );
     OPEN.with(|open| *open.borrow_mut() = Some(Open { id, window }));
@@ -105,12 +111,30 @@ fn open(id: u64, question: Question, answer: oneshot::Sender<bool>) {
 
 fn fill(window: &AgentQuestionWindow, question: &Question) {
     window.set_agent(question.agent.as_str().into());
-    window.set_file(question.file.as_str().into());
-    window.set_size(question.size.as_str().into());
-    window.set_sender(question.sender.as_str().into());
     window.set_subject(question.subject.as_str().into());
     window.set_account(question.account.as_str().into());
-    window.set_destination(question.destination.as_str().into());
+    let list = |texts: &[String]| {
+        let texts = texts.iter().map(SharedString::from).collect::<Vec<_>>();
+        ModelRc::new(VecModel::from(texts))
+    };
+    match &question.wants {
+        Wants::Save {
+            file,
+            size,
+            sender,
+            destination,
+        } => {
+            window.set_file(file.as_str().into());
+            window.set_size(size.as_str().into());
+            window.set_sender(sender.as_str().into());
+            window.set_destination(destination.as_str().into());
+        }
+        Wants::Send { recipients, files } => {
+            window.set_sending(true);
+            window.set_recipients(list(recipients));
+            window.set_files(list(files));
+        }
+    }
 }
 
 /// Puts the open question in front, as a click on its notification asks.

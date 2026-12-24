@@ -230,4 +230,28 @@ fn the_question_says_no_unless_the_user_picks_yes() {
     key(Key::Return);
     press(question.window(), "Allow");
     assert_eq!(*answers.borrow(), [false, true]);
+
+    // The same window asks before files go out, and names each.
+    let texts = |texts: &[&str]| {
+        let texts = texts.iter().map(|text| (*text).into()).collect::<Vec<_>>();
+        ModelRc::new(VecModel::<slint::SharedString>::from(texts))
+    };
+    question.set_sending(true);
+    question.set_files(texts(&["Budget 2027.xlsx (84 KB)", "Notes.txt (2 KB)"]));
+    question.set_recipients(texts(&["Alex Morgan <alex@example.com>"]));
+    for (size, width, height) in [("desktop", 480, 470), ("phone", 390, 844)] {
+        window.set_size(PhysicalSize::new(width, height));
+        for theme in ["light", "dark"] {
+            question.set_theme(theme.into());
+            draw(&window, &format!("sending-{size}-{theme}"));
+        }
+    }
+    for fact in [
+        "File: Budget 2027.xlsx (84 KB)",
+        "File: Notes.txt (2 KB)",
+        "Goes to: Alex Morgan <alex@example.com>",
+    ] {
+        assert!(find(question.window(), fact).is_some(), "{fact}");
+    }
+    assert!(find(question.window(), "File: Quarterly report.pdf (1.4 MB)").is_none());
 }

@@ -153,7 +153,7 @@ export global I18n {
     pure callback background-status() -> string;
     // The notification over a question an AI agent raised, given its name, and
     // the one that says rmail stays on for agents, with nothing else to show it.
-    pure callback agent-question-title(string) -> string;
+    pure callback agent-question-title(string, bool) -> string;
     pure callback stays-for-agents-title() -> string;
     pure callback stays-for-agents-body() -> string;
     pure callback last-contacted(string) -> string;
@@ -298,7 +298,7 @@ export global I18n {
     notification-new-mail-channel() => { return @tr("New mail"); }
     notification-quiet-mail-channel() => { return @tr("New mail without sound"); }
     background-status() => { return AgentAccess.enabled ? @tr("Checking for new mail and answering AI agents") : @tr("Checking for new mail"); }
-    agent-question-title(agent) => { return @tr("{} asks for a file", agent); }
+    agent-question-title(agent, sending) => { return sending ? @tr("{} asks to send files", agent) : @tr("{} asks for a file", agent); }
     stays-for-agents-title() => { return @tr("rmail is still running"); }
     stays-for-agents-body() => { return @tr("It answers AI agents in the background. To stop it, open rmail, then Settings, AI agents."); }
     last-contacted(date) => { return @tr("Last contacted {}", date); }

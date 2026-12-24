@@ -5,7 +5,7 @@
 use super::{
     bridge::Call,
     protocol::{Channel, Response},
-    question::{Asker, Question},
+    question::{Asker, Question, Wants},
     server::{Shared, serve},
 };
 use rmail_core::{
@@ -477,14 +477,20 @@ async fn the_user_decides_about_every_attachment() {
         .await;
     let question = world.asker.asked.lock().unwrap().pop().unwrap();
     assert_eq!(question.agent, "Test agent");
-    assert_eq!(question.file, "ab.pdf");
-    assert_eq!(question.sender, "ana@example.com");
     assert_eq!(question.subject, "plans INBOX");
     assert_eq!(question.account, "me2@test.dev");
-    assert_eq!(
-        question.destination,
-        folder.join("ab.pdf").to_str().unwrap()
-    );
+    let Wants::Save {
+        file,
+        sender,
+        destination,
+        ..
+    } = question.wants
+    else {
+        panic!("it asks to save");
+    };
+    assert_eq!(file, "ab.pdf");
+    assert_eq!(sender, "ana@example.com");
+    assert_eq!(destination, folder.join("ab.pdf").to_str().unwrap());
 
     world.user(User::Ignores);
     world
@@ -747,6 +753,121 @@ async fn agents_send_their_own_drafts_where_they_may() {
         .filter(|entry| entry.tool == "send_draft" && entry.outcome == AgentOutcome::Done)
         .count();
     assert_eq!(sent, 10);
+}
+
+/// A draft in account 1 to two people, with a file of the agent's.
+async fn draft_with_file(world: &World) -> i64 {
+    let path = world.dir.path().join("secret\u{202E}.txt");
+    std::fs::write(&path, "first").unwrap();
+    let mut draft = draft(1);
+    draft["bcc"] = json!(["Eve <eve@example.com>"]);
+    draft["files"] = json!([path]);
+    let saved = world.works("create_draft", draft).await;
+    saved["draft_id"].as_i64().unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_draft_with_files_goes_out_only_if_the_user_allows_it() {
+    let world = world().await;
+    let id = draft_with_file(&world).await;
+    let send = json!({ "draft_id": id });
+
+    // The user sees who asks, every file and everyone who gets them.
+    world
+        .refused("send_draft", send.clone(), "didn't allow it")
+        .await;
+    let question = world.asker.asked.lock().unwrap().pop().unwrap();
+    assert_eq!(question.agent, "Test agent");
+    assert_eq!(question.subject, "Plans");
+    assert_eq!(question.account, "me1@test.dev");
+    assert_eq!(
+        question.wants,
+        Wants::Send {
+            recipients: vec!["alex@example.com".into(), "Eve <eve@example.com>".into()],
+            files: vec!["secret.txt (5 bytes)".into()],
+        }
+    );
+    world.user(User::Ignores);
+    world
+        .refused("send_draft", send.clone(), "didn't answer in time")
+        .await;
+    world.user(User::Unreachable);
+    world
+        .refused("send_draft", send.clone(), "couldn't ask the user")
+        .await;
+    assert_eq!(world.sends().await, 0);
+    assert_eq!(*world.asker.withdrawn.lock().unwrap(), 3);
+
+    world.user(User::Allows);
+    world.works("send_draft", send).await;
+    assert_eq!(world.sends().await, 1);
+
+    // Without files nobody is asked, and nobody is where sending is off.
+    world.asker.asked.lock().unwrap().clear();
+    let plain = world.works("create_draft", draft(1)).await["draft_id"].clone();
+    world
+        .works("send_draft", json!({ "draft_id": plain }))
+        .await;
+    let id = draft_with_file(&world).await;
+    world.rights(1, |rights| rights.can_send = false).await;
+    world
+        .refused("send_draft", json!({ "draft_id": id }), "Sending is off")
+        .await;
+    assert!(world.asker.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_what_the_user_was_shown_goes_out() {
+    let world = Arc::new(world().await);
+    world.user(User::Ignores);
+    let id = draft_with_file(&world).await;
+    let start = || {
+        let world = Arc::clone(&world);
+        tokio::spawn(async move { world.call("send_draft", json!({ "draft_id": id })).await })
+    };
+    let allow = || {
+        let waiting = world.asker.waiting.lock().unwrap().pop().unwrap();
+        waiting.send(true).unwrap();
+    };
+    let refused = async |call: tokio::task::JoinHandle<Response>, why: &str| {
+        let response = call.await.unwrap();
+        assert!(response.is_error, "{}", response.text);
+        assert!(response.text.contains(why), "{}", response.text);
+        assert_eq!(world.sends().await, 0);
+    };
+
+    // The agent adds someone while the user reads the question.
+    let call = start();
+    world.asker.shown.notified().await;
+    let change = json!({ "draft_id": id, "to": ["alex@example.com", "mallory@example.com"] });
+    world.works("update_draft", change).await;
+    allow();
+    refused(call, "changed while the user was asked").await;
+
+    // The user opens the draft to look at it, which nothing holds up.
+    let call = start();
+    world.asker.shown.notified().await;
+    let opened = tokio::time::timeout(Duration::from_secs(5), world.core.open_draft(id))
+        .await
+        .expect("the question doesn't hold the draft")
+        .unwrap();
+    allow();
+    refused(call, "has this draft open").await;
+    drop(opened);
+
+    // Sending is taken away before the yes.
+    let call = start();
+    world.asker.shown.notified().await;
+    world.rights(1, |rights| rights.can_send = false).await;
+    allow();
+    refused(call, "Sending is off").await;
+    world.rights(1, |rights| rights.can_send = true).await;
+
+    // The server is turned off.
+    let call = start();
+    world.asker.shown.notified().await;
+    world.stop.send(true).unwrap();
+    refused(call, "turned agent access off").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

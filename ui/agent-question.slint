@@ -1,4 +1,5 @@
-// Asks whether an AI agent may save an attachment (src/agents/question_window.rs).
+// Asks whether an AI agent may save an attachment, or send a draft with files
+// it attached (src/agents/question_window.rs).
 // A window of its own, so it can be answered while rmail runs in the
 // background, on systems whose notifications have no buttons too.
 
@@ -42,12 +43,16 @@ export component AgentQuestionWindow inherits Window {
     in property <string> subject;
     in property <string> account;
     in property <string> destination;
+    // Instead of saving `file`, the agent wants to send a message with these.
+    in property <bool> sending: false;
+    in property <[string]> files;
+    in property <[string]> recipients;
     // Allow counts only once the user had a moment to see the question, so a
     // click or key meant for another window doesn't answer it.
     in property <bool> ready: false;
     callback answered(bool);
 
-    title: @tr("An AI agent asks for a file");
+    title: root.sending ? @tr("An AI agent asks to send files") : @tr("An AI agent asks for a file");
     icon: AppIcon.window-image;
     default-font-family: "Google Sans Flex";
     preferred-width: 480px;
@@ -78,7 +83,9 @@ export component AgentQuestionWindow inherits Window {
             padding: 20px;
             spacing: 14px;
             Text {
-                text: @tr("Let {} save this file?", root.agent);
+                text: root.sending
+                    ? @tr("Let {} send this message with {n} file?" | "Let {} send this message with {n} files?" % root.files.length, root.agent)
+                    : @tr("Let {} save this file?", root.agent);
                 color: AppTheme.heading;
                 font-size: TypeScale.title;
                 font-weight: 700;
@@ -91,19 +98,26 @@ export component AgentQuestionWindow inherits Window {
                     padding-right: 8px;
                     spacing: 10px;
                     alignment: start;
-                    Fact {
+                    if root.sending : VerticalLayout {
+                        spacing: 10px;
+                        for file in root.files : Fact { name: @tr("File"); value: file; strong: true; }
+                        for recipient in root.recipients : Fact { name: @tr("Goes to"); value: recipient; strong: true; }
+                    }
+                    if !root.sending : Fact {
                         name: @tr("File");
                         value: root.size == "" ? root.file : root.file + " (" + root.size + ")";
                         strong: true;
                     }
-                    Fact { name: @tr("Saves to"); value: root.destination; strong: true; }
-                    Fact { name: @tr("From"); value: root.sender; }
+                    if !root.sending : Fact { name: @tr("Saves to"); value: root.destination; strong: true; }
+                    if !root.sending : Fact { name: @tr("From"); value: root.sender; }
                     Fact { name: @tr("Subject"); value: root.subject; }
                     Fact { name: @tr("Account"); value: root.account; }
                 }
             }
             Text {
-                text: @tr("The file comes from the message's sender. Allow it only if you asked the agent for it and the folder is the right one.");
+                text: root.sending
+                    ? @tr("The agent attached these files from your computer. Allow it only if you asked the agent to send them to these people.")
+                    : @tr("The file comes from the message's sender. Allow it only if you asked the agent for it and the folder is the right one.");
                 color: AppTheme.secondary;
                 font-size: TypeScale.caption;
                 wrap: word-wrap;
