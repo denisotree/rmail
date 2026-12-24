@@ -64,7 +64,11 @@ jobs:
         run: |
           set -euo pipefail
           for architecture in arm64 x64; do
-            # Never beside files of a macOS job that did run.
+            # GitHub's own build counts where its macOS job did run.
+            if [ -d "release-assets/rmail-macos-$architecture" ]; then
+              echo "$architecture was built in the run."
+              continue
+            fi
             mkdir "release-assets/rmail-macos-$architecture"
             gh release download "$TAG" --dir "release-assets/rmail-macos-$architecture" \
               --pattern "rmail-macos-$architecture.zip" --pattern "rmail-macos-$architecture.dmg"

@@ -20,11 +20,15 @@ keys in `.env` (`docs/google-oauth-setup.md`).
 2. Push the tag, and wait until the run it started has ended. Every job that
    doesn't need a Mac has to pass.
 3. Build, sign and notarize macOS from the tag, and put the files in a draft
-   release. Without `--upload` nothing is sent:
+   release. Apple silicon and Intel are built apart, one after the other or at
+   once where the Mac has the memory. Without `--upload` nothing is sent:
 
    ```sh
-   scripts/release-macos.sh vX.Y.Z --upload
+   scripts/release-macos.sh arm64 vX.Y.Z --upload
+   scripts/release-macos.sh x64 vX.Y.Z --upload
    ```
+
+   A build that stopped goes on where it was when it's started again.
 
 4. Publish. This checks the tag's run, attests what GitHub built, writes
    `SHA256SUMS` over all the files and publishes the release:
