@@ -64,12 +64,15 @@ pub(super) fn picture(icon: &slint::Image, unread: u32) -> Option<slint::Image> 
 /// settings portal serves both.
 pub(super) fn follow_desktop(runtime: &tokio::runtime::Handle) {
     if DESKTOP.with_borrow(|desktop| badge_pixels::is_plasma(desktop)) {
-        runtime.spawn(crate::plasma::follow_panel_colour(
-            crate::plasma::Dirs::from_env(),
-            || {
+        runtime.spawn(async {
+            let dirs = crate::plasma::Dirs::from_env();
+            let followed = crate::plasma::follow_panel_colour(dirs, || {
                 let _ = slint::invoke_from_event_loop(super::refresh);
-            },
-        ));
+            });
+            if let Err(error) = followed.await {
+                tracing::warn!(%error, "not following Plasma's theme");
+            }
+        });
     }
     runtime.spawn(async {
         let Ok(Ok(settings)) = tokio::time::timeout(PORTAL_TIMEOUT, Settings::new()).await else {

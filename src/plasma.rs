@@ -126,13 +126,17 @@ fn watch(directories: &[PathBuf]) -> std::io::Result<std::os::fd::OwnedFd> {
     for directory in directories {
         if let Ok(directory) = std::ffi::CString::new(directory.as_os_str().as_bytes()) {
             // SAFETY: the descriptor is open and the path ends with a zero.
-            unsafe {
+            let added = unsafe {
                 libc::inotify_add_watch(
                     watch.as_raw_fd(),
                     directory.as_ptr(),
                     libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO,
                 )
             };
+            let error = std::io::Error::last_os_error();
+            if added < 0 && error.kind() != std::io::ErrorKind::NotFound {
+                tracing::warn!(%error, ?directory, "not following Plasma's theme here");
+            }
         }
     }
     Ok(watch)

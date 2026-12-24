@@ -395,7 +395,11 @@ pub(super) fn title_bar_action(app: &AppWindow, gesture: &str) -> Option<TitleBa
 /// its screen. Mutter does so by itself, but KWin leaves the title bar's
 /// buttons past the edge. Later the size is the user's.
 pub(super) fn fit_screen(window: &slint::Window) {
-    if FITTED.get() || window.is_maximized() || window.is_fullscreen() {
+    if FITTED.get() {
+        return;
+    }
+    if window.is_maximized() || window.is_fullscreen() {
+        FITTED.set(true);
         return;
     }
     let too_large = window
