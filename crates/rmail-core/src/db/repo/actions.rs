@@ -659,6 +659,33 @@ pub fn try_cancel(conn: &Connection, id: i64) -> Result<bool> {
     Ok(n > 0)
 }
 
+/// The send an agent queued for `draft_id` that hasn't ended, and its state.
+/// One the user queued since, for any time, counts as theirs.
+pub fn agent_send(conn: &Connection, draft_id: i64) -> Result<Option<(i64, String)>> {
+    Ok(conn
+        .query_row(
+            "SELECT id, state FROM pending_actions
+             WHERE message_id = ?1 AND kind = 'send' AND state IN ('pending', 'inflight')
+               AND json_extract(payload, '$.byAgent') = 1
+             ORDER BY id DESC LIMIT 1",
+            params![draft_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?)
+}
+
+/// Cancels send `id` while its undo delay runs: before it was due, and never
+/// tried. A send that waits for the network or another try is past that.
+pub fn cancel_in_undo_delay(conn: &Connection, id: i64, now: i64) -> Result<bool> {
+    let cancelled = conn.execute(
+        "UPDATE pending_actions SET state = 'cancelled', finished_at = ?2
+         WHERE id = ?1 AND state = 'pending' AND not_before > ?2
+           AND attempts = 0 AND last_error IS NULL",
+        params![id, now],
+    )?;
+    Ok(cancelled > 0)
+}
+
 pub fn bump_attempt(conn: &Connection, id: i64, retry_at: i64, error: &str) -> Result<()> {
     conn.execute(
         "UPDATE pending_actions SET attempts = attempts + 1, state = 'pending',

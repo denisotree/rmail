@@ -7391,6 +7391,9 @@ impl Core {
                     "mailSecurity": policy,
                     "scheduled": scheduled,
                 });
+                if by_agent {
+                    payload["byAgent"] = serde_json::Value::Bool(true);
+                }
                 if let Some(email) = &held_email {
                     payload["jmapPreparedEmailId"] = serde_json::json!(email);
                 }

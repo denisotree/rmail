@@ -172,41 +172,38 @@ impl Core {
     }
 
     /// Opens a draft for the user to edit: waits for an agent's call on it to
-    /// end, keeps agents off it from then on, and takes back a send still in
-    /// its undo delay. Fails when the message is already going out. A draft
-    /// whose send the user stopped this way isn't the agent's anymore, so it
-    /// can't be sent again behind their back.
+    /// end, and keeps agents off it from then on.
+    ///
+    /// A send an agent queued is taken back while its undo delay runs, and
+    /// fails the opening while it goes out. Once it was due it goes on, as it
+    /// may wait for the network or for another try. Either way the draft
+    /// isn't the agent's anymore, so it can't send it behind the user's back.
+    /// The user's own sends stay as they are: looking at a message that waits
+    /// to go out must not stop it.
     pub async fn open_draft(&self, draft_id: i64) -> Result<OpenedDraft> {
         let hold = self.hold_draft_for_user(draft_id).await;
-        let sending = self
+        let send_cancelled = self
             .db
-            .read(move |conn| {
-                use rusqlite::OptionalExtension;
-                Ok(conn
-                    .query_row(
-                        "SELECT id FROM pending_actions
-                         WHERE message_id = ?1 AND kind = 'send'
-                           AND state IN ('pending', 'inflight')
-                           AND COALESCE(json_extract(payload, '$.scheduled'), 0) = 0
-                         ORDER BY id DESC LIMIT 1",
-                        [draft_id],
-                        |row| row.get::<_, i64>(0),
-                    )
-                    .optional()?)
+            .write(move |conn| {
+                let tx = conn.transaction()?;
+                let cancelled = match repo::actions::agent_send(&tx, draft_id)? {
+                    None => false,
+                    Some((_, state)) if state == "inflight" => {
+                        return Err(CoreError::Other("this message is being sent".into()));
+                    }
+                    Some((action_id, _)) => {
+                        repo::agent_drafts::forget(&tx, draft_id)?;
+                        repo::actions::cancel_in_undo_delay(&tx, action_id, now_ms())?
+                    }
+                };
+                tx.commit()?;
+                Ok(cancelled)
             })
             .await?;
-        if let Some(action_id) = sending {
-            if !self.cancel_send(action_id).await? {
-                return Err(CoreError::Other("this message is being sent".into()));
-            }
-            self.db
-                .write(move |conn| repo::agent_drafts::forget(conn, draft_id))
-                .await?;
-        }
         Ok(OpenedDraft {
             draft: self.get_draft(draft_id).await?,
             hold,
-            send_cancelled: sending.is_some(),
+            send_cancelled,
         })
     }
 
@@ -947,6 +944,99 @@ mod tests {
         assert_eq!(send_state(&core, id).await.as_deref(), Some("inflight"));
         // The failed opening left nothing held.
         assert!(core.hold_draft_for_agent(id).is_some());
+    }
+
+    /// What can happen to a queued send before its next try.
+    #[derive(Clone, Copy, Debug)]
+    enum Waits {
+        UndoDelay,
+        /// Due, and not tried yet, as with the account's worker busy.
+        Due,
+        Offline,
+        Retry,
+    }
+
+    async fn make_wait(core: &Core, action_id: i64, waits: Waits) {
+        core.db
+            .write(move |conn| {
+                let later = now_ms() + 60_000;
+                match waits {
+                    Waits::UndoDelay => Ok(()),
+                    Waits::Due => {
+                        conn.execute(
+                            "UPDATE pending_actions SET not_before = 1 WHERE id = ?1",
+                            [action_id],
+                        )?;
+                        Ok(())
+                    }
+                    Waits::Offline => {
+                        repo::actions::defer_offline(conn, action_id, later, "no connection")
+                    }
+                    Waits::Retry => repo::actions::bump_attempt(conn, action_id, later, "busy"),
+                }
+            })
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn looking_at_a_message_waiting_to_go_out_leaves_its_send_alone() {
+        for waits in [Waits::UndoDelay, Waits::Due, Waits::Offline, Waits::Retry] {
+            let (core, _temp, _) = core_with_agent_draft().await;
+            let own = core.save_draft(agent_draft(None, "Mine")).await.unwrap();
+            let queued = core
+                .queue_send(QueueSendArgs {
+                    draft_id: own,
+                    send_at: None,
+                    remind_at: None,
+                })
+                .await
+                .unwrap();
+            make_wait(&core, queued.action_id, waits).await;
+            let opened = core.open_draft(own).await.unwrap();
+            assert!(!opened.send_cancelled, "{waits:?}");
+            drop(opened);
+            assert_eq!(
+                send_state(&core, own).await.as_deref(),
+                Some("pending"),
+                "{waits:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_agent_s_send_past_its_undo_delay_goes_on_without_the_agent() {
+        for waits in [Waits::Due, Waits::Offline, Waits::Retry] {
+            let (core, _temp, id) = core_with_agent_draft().await;
+            let hold = core.hold_draft_for_agent(id).unwrap();
+            let queued = core.queue_agent_send(&hold).await.unwrap();
+            drop(hold);
+            make_wait(&core, queued.action_id, waits).await;
+            let opened = core.open_draft(id).await.unwrap();
+            assert!(!opened.send_cancelled, "{waits:?}");
+            drop(opened);
+            assert_eq!(
+                send_state(&core, id).await.as_deref(),
+                Some("pending"),
+                "{waits:?}"
+            );
+
+            // The user has seen it: even once that send has failed for good,
+            // the agent neither changes the draft nor sends it again.
+            core.db
+                .write(move |conn| {
+                    conn.execute(
+                        "UPDATE pending_actions SET state = 'failed' WHERE id = ?1",
+                        [queued.action_id],
+                    )?;
+                    Ok(())
+                })
+                .await
+                .unwrap();
+            assert!(!core.agent_draft_unchanged(id).await.unwrap(), "{waits:?}");
+            let hold = core.hold_draft_for_agent(id).unwrap();
+            assert!(core.queue_agent_send(&hold).await.is_err(), "{waits:?}");
+        }
     }
 
     #[tokio::test]
