@@ -4783,7 +4783,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
                     if let Some(settings) = settings.as_ref() {
                         apply_settings(&app, settings);
-                        tray::set_shown(&app, app.get_show_tray_icon(), &startup_runtime);
+                        window_controller::show_icon(&app, &startup_runtime);
                         // A start in the background, now in the user's
                         // language.
                         #[cfg(feature = "flatpak")]
@@ -6661,6 +6661,19 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     );
     #[cfg(desktop)]
     agents::register_settings(&app, &state, &runtime);
+    #[cfg(desktop)]
+    agents::register_questions(&app);
+    #[cfg(desktop)]
+    {
+        let weak = app.as_weak();
+        let runtime = runtime.clone();
+        agents::on_running_changed(move || {
+            let runtime = runtime.clone();
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                window_controller::agents_changed(&app, &runtime);
+            });
+        });
+    }
 
     account_mail_preferences::register(&app, &state, &runtime);
     auto_replies::register(&app, &state, &runtime, platform.external_urls.clone());

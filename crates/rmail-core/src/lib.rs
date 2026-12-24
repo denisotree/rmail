@@ -13,6 +13,7 @@ pub mod carddav;
 mod cleanup;
 pub mod config;
 pub mod db;
+pub mod draft_holds;
 pub mod embed;
 pub mod error;
 pub mod events;
@@ -98,8 +99,10 @@ impl InlineImageLimits {
         images: MAX_INLINE_CID_IMAGES_PER_MESSAGE,
     };
 }
-const MAX_DRAFT_ATTACHMENTS: usize = 32;
-const MAX_DRAFT_ATTACHMENT_BYTES: usize = 25 * 1024 * 1024;
+/// The most files a draft takes, and the most they and its pictures weigh
+/// together.
+pub const MAX_DRAFT_ATTACHMENTS: usize = 32;
+pub const MAX_DRAFT_ATTACHMENT_BYTES: usize = 25 * 1024 * 1024;
 const MAX_DRAFT_BODY_BYTES: usize = 8 * 1024 * 1024;
 const MAX_CACHED_MESSAGE_BYTES: usize = 128 * 1024 * 1024;
 /// Notification rows one database write settles; a dispatch keeps going until
@@ -1017,6 +1020,8 @@ pub struct Core {
     metered: Arc<net::metered::Metered>,
     /// Set once the startup has started the account workers.
     accounts_started: Arc<tokio::sync::watch::Sender<bool>>,
+    /// Drafts open in a composer, or that an agent's call is working on.
+    draft_holds: draft_holds::DraftHolds,
     /// When each account's last complete sync before this start began: mail
     /// that came in after it was caught up on silently, so a check in the
     /// background tells of it instead (see [`Core::announce_missed`]).
@@ -1138,6 +1143,7 @@ impl Core {
             accounts_started: Arc::new(tokio::sync::watch::Sender::new(false)),
             missed_since: Arc::new(std::sync::Mutex::new(Some(missed_since))),
             server_found: Arc::default(),
+            draft_holds: Default::default(),
         };
 
         // Finish any destructive operation interrupted between the mail and
@@ -3319,6 +3325,8 @@ impl Core {
                 settings.account_colors.remove(&account_key);
                 settings.account_themes.remove(&account_key);
                 settings.signature_defaults.remove(&account_key);
+                // A later account can be given the same id, and starts closed.
+                settings.agent_access.accounts.remove(&account_id);
                 settings
                     .signature_list
                     .retain(|signature| signature.account_id != account_id);
@@ -7254,6 +7262,17 @@ impl Core {
     }
 
     pub async fn queue_send(&self, args: QueueSendArgs) -> Result<QueueSendResult> {
+        self.queue_send_as(args, false).await
+    }
+
+    /// Queues a send for the user, or `by_agent`, which works only on a draft
+    /// an agent wrote and nobody changed since, checked in the transaction
+    /// that queues it.
+    pub(crate) async fn queue_send_as(
+        &self,
+        args: QueueSendArgs,
+        by_agent: bool,
+    ) -> Result<QueueSendResult> {
         // A reminder at or before the time the message goes out would come
         // as it leaves.
         if let (Some(send_at), Some(remind_at)) = (args.send_at, args.remind_at)
@@ -7357,6 +7376,9 @@ impl Core {
                     Ok(())
                 };
                 let tx = conn.transaction()?;
+                if by_agent && !repo::agent_drafts::unchanged(&tx, draft_id)? {
+                    return Err(CoreError::NotFound("draft".into()));
+                }
                 remind(&tx)?;
                 let conn = &tx;
                 conn.execute(

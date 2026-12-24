@@ -5,26 +5,32 @@
 //! running app, which alone decides what it may see.
 
 use super::{
-    endpoint,
-    protocol::{self, Request, Response},
+    endpoint, files,
+    protocol::{self, Ask, Channel, OfferedFile, Outcome, Request, Response},
     tools,
 };
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt,
     model::{
         CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-        ListToolsResult, MetaObject, PaginatedRequestParams, ServerCapabilities, ServerConfig,
-        Tool, ToolAnnotations,
+        ListToolsResult, PaginatedRequestParams, ProgressNotificationParam, ServerCapabilities,
+        ServerConfig, Tool, ToolAnnotations,
     },
     service::RequestContext,
 };
 use std::{io, path::PathBuf, sync::Arc, time::Duration};
 
-/// How long a tool call may take in the app.
+/// How long the app may take for one step of a call.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
+/// The same for a step that waits for the user, and then for a mail server.
+/// The app gives up on both before this.
+const QUESTION_TIMEOUT: Duration = Duration::from_secs(8 * 60);
+/// How often an agent's app that wants to hear so is told a call still runs.
+const PROGRESS_EVERY: Duration = Duration::from_secs(10);
 
-const NOT_REACHABLE: &str = "rmail isn't running, or agent access is off. Open rmail \
-Mail and turn on AI agents in Settings, then try again.";
+const NOT_REACHABLE: &str = "rmail isn't running, or agent access is off. Ask the user to start \
+rmail and to turn on AI agents in its Settings, then try again. While that's on, rmail keeps \
+answering with its window closed.";
 
 /// Runs the bridge when the desktop launcher was started as `rmail
 /// mcp`, before anything else starts, and returns its exit code.
@@ -110,14 +116,39 @@ impl ServerHandler for Bridge {
             .client_info()
             .map(|client| client.title.unwrap_or(client.name))
             .unwrap_or_default();
-        let request = Request {
-            protocol: protocol::PROTOCOL,
-            version: env!("CARGO_PKG_VERSION").to_owned(),
-            agent,
-            tool: request.name.into_owned(),
-            arguments: request.arguments.unwrap_or_default(),
+        let progress = context.meta.get_progress_token();
+        let tool = request.name.into_owned();
+        let arguments = request.arguments.unwrap_or_default();
+        let call = async {
+            match Call::prepare(agent, tool, arguments) {
+                Ok(call) => call.forward(&self.data_dir).await,
+                Err(error) => Response::error(error),
+            }
         };
-        let response = forward(&self.data_dir, &request).await;
+        tokio::pin!(call);
+        let mut elapsed = 0.0;
+        let mut ticks = tokio::time::interval(PROGRESS_EVERY);
+        ticks.tick().await;
+        // Leaving this ends the connection to the app, which takes back a
+        // question the user hasn't answered.
+        let response = loop {
+            tokio::select! {
+                response = &mut call => break response,
+                () = context.ct.cancelled() => break Response::error("The call was cancelled."),
+                _ = ticks.tick() => {
+                    if let Some(token) = &progress {
+                        elapsed += PROGRESS_EVERY.as_secs_f64();
+                        let _ = context
+                            .peer
+                            .notify_progress(ProgressNotificationParam::new(
+                                token.clone(),
+                                elapsed,
+                            ))
+                            .await;
+                    }
+                }
+            }
+        };
         let mut result = if response.is_error {
             CallToolResult::error(vec![ContentBlock::text(response.text)])
         } else {
@@ -134,60 +165,176 @@ fn mcp_tool(tool: &tools::Tool) -> Tool {
         serde_json::Value::Object(schema) => schema,
         _ => serde_json::Map::new(),
     };
-    let described = Tool::new(tool.name, tool.description, Arc::new(schema))
+    Tool::new(tool.name, tool.description, Arc::new(schema))
         .with_title(tool.title)
         .with_annotations(
             ToolAnnotations::with_title(tool.title)
                 .read_only(tool.effect.read_only)
                 .destructive(tool.effect.destructive)
                 .idempotent(tool.effect.idempotent)
-                .open_world(false),
-        );
-    if !tool.effect.asks_user {
-        return described;
-    }
-    // Claude Code then asks the user before every call, even when its other
-    // tools run without asking.
-    let mut meta = MetaObject::new();
-    meta.0.insert(
-        "anthropic/requiresUserInteraction".into(),
-        serde_json::Value::Bool(true),
-    );
-    described.with_meta(meta)
+                .open_world(tool.effect.open_world),
+        )
 }
 
-/// Hands `request` to the running app and returns its answer.
-async fn forward(data_dir: &std::path::Path, request: &Request) -> Response {
-    let stream = match endpoint::connect(data_dir).await {
-        Ok(stream) => stream,
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-            return Response::error(
-                "The agent connection that was found belongs to another user, so it wasn't \
-                 used.",
-            );
+/// One call for the app, with what the bridge holds open for it.
+pub(super) struct Call {
+    request: Request,
+    /// Files to attach, in the order the request offers them.
+    offered: Vec<std::fs::File>,
+    /// Where an attachment goes.
+    folder: Option<files::Folder>,
+}
+
+impl Call {
+    /// Opens the files and the folder the arguments name. Their paths go no
+    /// further: the app gets names and sizes, and the folder only to show it.
+    pub(super) fn prepare(
+        agent: String,
+        tool: String,
+        mut arguments: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<Self, String> {
+        let mut offered = Vec::new();
+        let mut folder = None;
+        match tool.as_str() {
+            "create_draft" | "update_draft" => {
+                let paths = match arguments.remove("files") {
+                    None | Some(serde_json::Value::Null) => Vec::new(),
+                    Some(paths) => serde_json::from_value::<Vec<String>>(paths)
+                        .map_err(|_| "files must be a list of paths.")?,
+                };
+                offered = files::offer(&paths)?;
+            }
+            "save_attachment" => {
+                let path = arguments.remove("folder");
+                let path = path.as_ref().and_then(serde_json::Value::as_str);
+                folder = Some(files::Folder::open(path.ok_or("folder is missing.")?)?);
+            }
+            _ => {}
         }
-        Err(_) => return Response::error(NOT_REACHABLE),
+        let (files, offered): (Vec<OfferedFile>, _) = offered.into_iter().unzip();
+        Ok(Self {
+            request: Request {
+                protocol: protocol::PROTOCOL,
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                agent,
+                tool,
+                arguments,
+                files,
+            },
+            offered,
+            folder,
+        })
+    }
+
+    /// Hands the call to the running app and returns its answer.
+    pub(super) async fn forward(self, data_dir: &std::path::Path) -> Response {
+        match endpoint::connect(data_dir).await {
+            Ok(stream) => self.over(Channel::new(stream)).await,
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => Response::error(
+                "The agent connection that was found belongs to another user, so it wasn't used.",
+            ),
+            Err(_) => Response::error(NOT_REACHABLE),
+        }
+    }
+
+    /// Asks the app over `app`, and does what it asks for in between.
+    pub(super) async fn over(self, mut app: Channel) -> Response {
+        let Self {
+            request,
+            offered,
+            folder,
+        } = self;
+        // When something can't be written, the app may have refused and hung
+        // up: its last line says why, so it's read all the same.
+        let mut written = app.write_line(&request).await;
+        let mut offered = Some(offered);
+        let mut target = None;
+        loop {
+            let limit = if target.is_some() {
+                QUESTION_TIMEOUT
+            } else {
+                ANSWER_TIMEOUT
+            };
+            let answer =
+                tokio::time::timeout(limit, app.read_line::<Response>(protocol::MAX_RESPONSE))
+                    .await;
+            let response = match answer {
+                Ok(Ok(response)) => response,
+                Ok(Err(_)) => {
+                    return Response::error(match written {
+                        Ok(()) => "rmail's answer couldn't be read.".to_owned(),
+                        Err(error) => format!("The connection to rmail broke off: {error}."),
+                    });
+                }
+                Err(_) => return Response::error("rmail didn't answer in time."),
+            };
+            if response.protocol != protocol::PROTOCOL {
+                return Response::error(format!(
+                    "rmail {} is running, but the agent's app started rmail {}. Restart \
+                     rmail, then try again.",
+                    response.version,
+                    env!("CARGO_PKG_VERSION"),
+                ));
+            }
+            let Some(ask) = response.ask else {
+                return response;
+            };
+            written = match (ask, &folder) {
+                (Ask::SendFiles, _) => {
+                    send_files(&mut app, &request.files, offered.take().unwrap_or_default()).await
+                }
+                (Ask::NameTarget { name }, Some(folder)) => match folder.target(&name) {
+                    Ok(place) => {
+                        let written = app.write_line(&place).await;
+                        target = Some(place.name);
+                        written
+                    }
+                    Err(error) => return Response::error(error),
+                },
+                (Ask::TakeFile { size }, Some(folder)) if target.is_some() => {
+                    let name = target.clone().unwrap_or_default();
+                    take_file(&mut app, folder, &name, size).await
+                }
+                _ => return Response::error("rmail asked for something that wasn't offered."),
+            };
+        }
+    }
+}
+
+async fn send_files(
+    app: &mut Channel,
+    offers: &[OfferedFile],
+    offered: Vec<std::fs::File>,
+) -> io::Result<()> {
+    for (offer, file) in offers.iter().zip(offered) {
+        app.send_file(&mut tokio::fs::File::from_std(file), offer.size)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Saves the file the app sends, telling it first that it can come and then
+/// that it's there.
+async fn take_file(
+    app: &mut Channel,
+    folder: &files::Folder,
+    name: &str,
+    size: u64,
+) -> io::Result<()> {
+    let refuse = |error: String| Outcome { error: Some(error) };
+    let new = match folder.create(name) {
+        Ok(new) => new,
+        Err(error) => return app.write_line(&refuse(error)).await,
     };
-    let (reader, writer) = tokio::io::split(stream);
-    if protocol::write_line(writer, request).await.is_err() {
-        return Response::error(NOT_REACHABLE);
-    }
-    match tokio::time::timeout(
-        ANSWER_TIMEOUT,
-        protocol::read_line::<Response>(reader, protocol::MAX_RESPONSE),
-    )
-    .await
-    {
-        Ok(Ok(response)) if response.protocol == protocol::PROTOCOL => response,
-        Ok(Ok(response)) => Response::error(format!(
-            "rmail {} is running, but the agent's app started rmail {}. Restart \
-             rmail, then try again.",
-            response.version,
-            env!("CARGO_PKG_VERSION"),
-        )),
-        Ok(Err(_)) => Response::error("rmail's answer couldn't be read."),
-        Err(_) => Response::error("rmail didn't answer in time."),
-    }
+    app.write_line(&Outcome::default()).await?;
+    let mut writer = new.writer()?;
+    app.take_file(&mut writer, size).await?;
+    drop(writer);
+    let saved = match new.keep() {
+        Ok(()) => Outcome::default(),
+        Err(error) => refuse(format!("{name} couldn't be saved: {error}.")),
+    };
+    app.write_line(&saved).await
 }
 
 #[cfg(test)]
@@ -229,6 +376,7 @@ mod tests {
             &tokio::runtime::Handle::current(),
             &data_dir,
             Arc::clone(&core),
+            Arc::new(super::super::question_window::Windows),
         )
         .unwrap();
 
@@ -288,13 +436,7 @@ mod tests {
                 tool["annotations"]["destructiveHint"],
                 ours.effect.destructive
             );
-            assert_eq!(tool["annotations"]["openWorldHint"], false);
-            assert_eq!(
-                tool["_meta"]["anthropic/requiresUserInteraction"].as_bool(),
-                ours.effect.asks_user.then_some(true),
-                "{}",
-                ours.name
-            );
+            assert_eq!(tool["annotations"]["openWorldHint"], ours.effect.open_world);
             assert_eq!(tool["inputSchema"]["type"], "object");
         }
 
@@ -322,28 +464,18 @@ mod tests {
         let refused = receive(&mut lines).await;
         assert_eq!(refused["result"]["isError"], true, "{refused}");
 
-        // Drafts stay off until the user allows them, and then only in
-        // accounts agents can read.
-        let draft = json!({
-            "jsonrpc": "2.0", "id": 6, "method": "tools/call",
-            "params": {
-                "name": "create_draft",
-                "arguments": { "account_id": 1, "subject": "Plans", "text": "Hi" },
-            },
-        });
-        send(&mut host_write, draft.clone()).await;
-        let off = receive(&mut lines).await;
-        assert_eq!(off["result"]["isError"], true);
-        assert!(
-            off["result"]["content"][0]["text"]
-                .as_str()
-                .unwrap()
-                .contains("Writing drafts is off")
-        );
-        core.update_agent_access(|access| access.can_write_drafts = true)
-            .await
-            .unwrap();
-        send(&mut host_write, draft).await;
+        // So is an account that isn't there, before any file is asked for.
+        send(
+            &mut host_write,
+            json!({
+                "jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                "params": {
+                    "name": "create_draft",
+                    "arguments": { "account_id": 1, "subject": "Plans", "text": "Hi" },
+                },
+            }),
+        )
+        .await;
         let unknown_account = receive(&mut lines).await;
         assert_eq!(unknown_account["result"]["isError"], true);
         assert!(
@@ -351,43 +483,6 @@ mod tests {
                 .as_str()
                 .unwrap()
                 .contains("isn't available to agents")
-        );
-
-        // Changing mail stays off until the user allows it.
-        send(
-            &mut host_write,
-            json!({
-                "jsonrpc": "2.0", "id": 7, "method": "tools/call",
-                "params": {
-                    "name": "move_messages",
-                    "arguments": { "message_ids": [1], "to": "trash" },
-                },
-            }),
-        )
-        .await;
-        let moving_off = receive(&mut lines).await;
-        assert_eq!(moving_off["result"]["isError"], true);
-        assert!(
-            moving_off["result"]["content"][0]["text"]
-                .as_str()
-                .unwrap()
-                .contains("Moving messages is off")
-        );
-        send(
-            &mut host_write,
-            json!({
-                "jsonrpc": "2.0", "id": 8, "method": "tools/call",
-                "params": { "name": "send_draft", "arguments": { "draft_id": 1 } },
-            }),
-        )
-        .await;
-        let sending_off = receive(&mut lines).await;
-        assert_eq!(sending_off["result"]["isError"], true);
-        assert!(
-            sending_off["result"]["content"][0]["text"]
-                .as_str()
-                .unwrap()
-                .contains("Asking to send is off")
         );
 
         // Once access is off, nothing more is read or logged.
@@ -420,21 +515,6 @@ mod tests {
             [
                 (
                     "test-host",
-                    "send_draft",
-                    rmail_core::models::AgentOutcome::Refused
-                ),
-                (
-                    "test-host",
-                    "move_messages",
-                    rmail_core::models::AgentOutcome::Refused
-                ),
-                (
-                    "test-host",
-                    "create_draft",
-                    rmail_core::models::AgentOutcome::Refused
-                ),
-                (
-                    "test-host",
                     "create_draft",
                     rmail_core::models::AgentOutcome::Refused
                 ),
@@ -455,16 +535,13 @@ mod tests {
     #[tokio::test]
     async fn without_the_app_every_call_says_how_to_reach_it() {
         let profile = tempfile::tempdir().unwrap();
-        let response = forward(
-            profile.path(),
-            &Request {
-                protocol: protocol::PROTOCOL,
-                version: "1".into(),
-                agent: "test-host".into(),
-                tool: "list_accounts".into(),
-                arguments: Default::default(),
-            },
+        let response = Call::prepare(
+            "test-host".into(),
+            "list_accounts".into(),
+            Default::default(),
         )
+        .unwrap()
+        .forward(profile.path())
         .await;
         assert!(response.is_error);
         assert_eq!(response.text, NOT_REACHABLE);

@@ -1,7 +1,25 @@
 //! Runtime helpers for the Slint theme editor.
 
+#[cfg(desktop)]
+use crate::AppTheme;
 use crate::{AppWindow, ThemeUtilities};
 use slint::{Color, ComponentHandle};
+
+/// Gives another window's theme the main window's colors.
+#[cfg(desktop)]
+pub(crate) fn copy_theme(from: &AppTheme<'_>, to: &AppTheme<'_>) {
+    to.set_preset(from.get_preset());
+    to.set_custom_light_primary(from.get_custom_light_primary());
+    to.set_custom_light_page_bg(from.get_custom_light_page_bg());
+    to.set_custom_light_surface(from.get_custom_light_surface());
+    to.set_custom_light_text(from.get_custom_light_text());
+    to.set_custom_light_border(from.get_custom_light_border());
+    to.set_custom_dark_primary(from.get_custom_dark_primary());
+    to.set_custom_dark_page_bg(from.get_custom_dark_page_bg());
+    to.set_custom_dark_surface(from.get_custom_dark_surface());
+    to.set_custom_dark_text(from.get_custom_dark_text());
+    to.set_custom_dark_border(from.get_custom_dark_border());
+}
 
 pub(crate) fn register_theme_utilities(app: &AppWindow) {
     let utilities = app.global::<ThemeUtilities>();

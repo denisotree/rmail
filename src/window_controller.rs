@@ -41,6 +41,8 @@ struct Lifecycle {
     quit_after_composers: Cell<bool>,
     /// How many times the app asked to end.
     quits_requested: Cell<u32>,
+    /// The desktop has a place that shows the tray icon.
+    icon_seen: Cell<bool>,
     /// How many times each switch was toggled.
     tray_icon_toggles: Cell<u64>,
     close_toggles: Cell<u64>,
@@ -60,12 +62,27 @@ pub(super) fn create_and_register_window_lifecycle(
     #[cfg(target_os = "macos")]
     {
         let app = app.as_weak();
+        let app_for_quit = app.clone();
         slint::Timer::single_shot(Duration::ZERO, move || {
             macos::on_reopen(move || {
                 if let Some(app) = app.upgrade() {
                     activate(&app, None);
                 }
             });
+            let app = app_for_quit;
+            let hooked = macos::on_quit(move |from| {
+                let Some(app) = app.upgrade() else {
+                    return true;
+                };
+                let stays = stays_after_quit(from, stays_for_agents());
+                if stays {
+                    hide_for_agents(&app);
+                }
+                !stays
+            });
+            if !hooked {
+                eprintln!("quitting will end rmail even while AI agents may connect");
+            }
         });
     }
 
@@ -79,10 +96,13 @@ pub(super) fn create_and_register_window_lifecycle(
         if app.invoke_system_back_requested() {
             return slint::CloseRequestResponse::KeepWindowShown;
         }
-        if app.get_close_to_tray() {
+        if app.get_close_to_tray() || stays_for_agents() {
             prepare_for_tray(&app);
             #[cfg(feature = "flatpak")]
             describe_background(&app, &runtime);
+            if stays_for_agents() {
+                say_it_stays(&app);
+            }
             slint::CloseRequestResponse::HideWindow
         } else if composer::open_windows() > 0 {
             LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.set(true));
@@ -172,7 +192,7 @@ pub(super) fn revert_failed_toggles(
         )
     }) {
         app.set_show_tray_icon(back);
-        crate::tray::set_shown(app, back, runtime);
+        show_icon(app, runtime);
     }
     if let Some(back) = close_to_tray.and_then(|toggle| {
         restored(
@@ -186,11 +206,124 @@ pub(super) fn revert_failed_toggles(
     }
 }
 
-/// End the app, as Quit in the tray menu or a desktop's background-apps list
-/// asks.
+/// Who asks the app to end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum QuitFrom {
+    /// Command-Q, the app menu or the Dock on macOS, Control+Q on Linux.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    User,
+    /// The user logs out, or the computer restarts or shuts down.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    Session,
+}
+
+/// Whether quitting only hides the app: while AI agents may connect, unless
+/// the whole session ends, which nothing here may hold up.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn stays_after_quit(from: QuitFrom, agents: bool) -> bool {
+    agents && from == QuitFrom::User
+}
+
+/// Whether AI agents may connect, so closing or quitting leaves rmail in the
+/// background.
+fn stays_for_agents() -> bool {
+    #[cfg(all(test, desktop))]
+    if tests::AGENTS.get() {
+        return true;
+    }
+    #[cfg(desktop)]
+    return crate::agents::running();
+    #[cfg(not(desktop))]
+    false
+}
+
+/// Quit, as Control+Q asks: only into the background while AI agents may
+/// connect.
+#[cfg_attr(not(linux_desktop), allow(dead_code))]
 pub(super) fn quit(app: &AppWindow) {
+    if stays_for_agents() {
+        hide_for_agents(app);
+    } else {
+        quit_completely(app);
+    }
+}
+
+/// End the app, whoever uses it: Quit in the tray menu or a desktop's
+/// background-apps list, and the button in Settings, AI agents.
+pub(super) fn quit_completely(app: &AppWindow) {
     let _ = app.hide();
     end_event_loop();
+}
+
+/// Close the main window and stay on for AI agents. Messages in windows of
+/// their own stay open, as when the main window is closed.
+fn hide_for_agents(app: &AppWindow) {
+    if app.window().is_visible() {
+        prepare_for_tray(app);
+        let _ = app.hide();
+    }
+    say_it_stays(app);
+}
+
+/// Where no icon shows that rmail is still there, a notification says so.
+fn say_it_stays(app: &AppWindow) {
+    #[cfg(desktop)]
+    if !LIFECYCLE.with(|lifecycle| lifecycle.icon_seen.get()) || !crate::tray::is_shown() {
+        let words = app.global::<I18n>();
+        crate::notifications::ui::tell(
+            app,
+            crate::notifications::AlertId::StaysForAgents,
+            words.invoke_stays_for_agents_title().into(),
+            words.invoke_stays_for_agents_body().into(),
+            crate::notifications::Route::WINDOW,
+        );
+    }
+    #[cfg(not(desktop))]
+    let _ = app;
+}
+
+/// Agents may connect from now on, or no longer: show the icon that says so,
+/// whatever Settings says about it, or go back to what Settings says.
+#[cfg(desktop)]
+pub(super) fn agents_changed(app: &AppWindow, runtime: &tokio::runtime::Handle) {
+    show_icon(app, runtime);
+    if !stays_for_agents() {
+        crate::notifications::ui::take_back(crate::notifications::AlertId::StaysForAgents);
+        return;
+    }
+    let weak = app.as_weak();
+    let icon = crate::tray::is_shown();
+    let handle = runtime.clone();
+    runtime.spawn_blocking(move || {
+        // The desktop may have nowhere to show an icon.
+        let seen = icon && can_start_hidden(&handle, true) && !cfg!(feature = "flatpak");
+        #[cfg(feature = "flatpak")]
+        let refused = !matches!(crate::autostart::allow_background(), Ok(true));
+        #[cfg(not(feature = "flatpak"))]
+        let refused = false;
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            LIFECYCLE.with(|lifecycle| lifecycle.icon_seen.set(seen));
+            app.global::<crate::AgentAccess>()
+                .set_background_problem(if refused {
+                    crate::ui_message::translated(
+                        &app,
+                        &UiMessage::plain(
+                            "Your desktop did not allow rmail to run in the background, so agents reach it only while it's open.",
+                        ),
+                    )
+                } else {
+                    "".into()
+                });
+        });
+    });
+}
+
+/// Show the tray icon where the user wants it, and always while AI agents
+/// may connect: something has to show that rmail is there.
+pub(super) fn show_icon(app: &AppWindow, runtime: &tokio::runtime::Handle) {
+    let agents = stays_for_agents();
+    crate::tray::set_shown(app, app.get_show_tray_icon() || agents, runtime);
+    crate::tray::set_agents(agents);
 }
 
 /// End the event loop, and remember that the app was asked to end.
@@ -228,6 +361,7 @@ pub(super) fn prepare_for_tray(app: &AppWindow) {
 pub(super) fn composer_closed() {
     if LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.get())
         && composer::open_windows() == 0
+        && !stays_for_agents()
     {
         end_event_loop();
     }
@@ -235,6 +369,8 @@ pub(super) fn composer_closed() {
 
 pub(super) fn show_from_tray(app: &AppWindow) {
     LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.set(false));
+    #[cfg(desktop)]
+    crate::notifications::ui::take_back(crate::notifications::AlertId::StaysForAgents);
     if let Err(error) = app.show() {
         eprintln!("could not restore window: {error}");
         return;
@@ -487,7 +623,7 @@ pub(super) fn register_window_preference_callbacks(
         };
         let generation = begin_toggle(Toggle::TrayIcon);
         app.set_show_tray_icon(enabled);
-        crate::tray::set_shown(&app, enabled, &runtime_for_tray_icon);
+        show_icon(&app, &runtime_for_tray_icon);
         let Some(core) = state_for_tray_icon.borrow().core.clone() else {
             return;
         };
@@ -528,7 +664,8 @@ pub(super) fn register_window_preference_callbacks(
         app.set_close_to_tray(enabled);
 
         let core = state_for_close_setting.borrow().core.clone();
-        let icon_shown = app.get_tray_supported() && app.get_show_tray_icon();
+        let agents = stays_for_agents();
+        let icon_shown = app.get_tray_supported() && (app.get_show_tray_icon() || agents);
         app.set_sync_status(UiMessage::plain("Saving close behavior…"));
         let updates = ui_task_tx_for_close_setting.clone();
         runtime_for_close_setting.spawn(async move {
@@ -551,7 +688,12 @@ pub(super) fn register_window_preference_callbacks(
                 ),
                 Some(core) => match core.set_close_to_tray(enabled).await {
                     Ok(()) => close_behavior_update(
-                        close_behavior_saved(enabled, icon_shown, cfg!(target_os = "macos")),
+                        close_behavior_saved(
+                            enabled,
+                            icon_shown,
+                            cfg!(target_os = "macos"),
+                            agents,
+                        ),
                         None,
                     ),
                     // Restore the setting if the preference could not be
@@ -589,8 +731,15 @@ async fn background_refusal() -> Option<UiMessage> {
 
 /// What closing the window does now. `icon_shown`: the tray icon is on and
 /// this package has a tray; `menu_bar`: the icon sits in macOS's menu bar.
-fn close_behavior_saved(enabled: bool, icon_shown: bool, menu_bar: bool) -> UiMessage {
-    if !enabled {
+fn close_behavior_saved(
+    enabled: bool,
+    icon_shown: bool,
+    menu_bar: bool,
+    agents: bool,
+) -> UiMessage {
+    if !enabled && agents {
+        UiMessage::plain("Closing the window will quit rmail once AI agents can't connect.")
+    } else if !enabled {
         UiMessage::plain("Closing the window will now quit rmail.")
     } else if !icon_shown {
         UiMessage::plain("Closing the window will now keep rmail running in the background.")
@@ -750,6 +899,61 @@ mod tests {
         (AppWindow::new().unwrap(), runtime)
     }
 
+    thread_local! {
+        /// AI agents may connect, as far as this test's thread knows.
+        pub(super) static AGENTS: Cell<bool> = const { Cell::new(false) };
+    }
+
+    #[test]
+    fn only_the_user_s_quit_gives_way_to_agents() {
+        for (from, agents, stays) in [
+            (QuitFrom::User, true, true),
+            (QuitFrom::User, false, false),
+            // A logout, restart or shutdown is never held up.
+            (QuitFrom::Session, true, false),
+            (QuitFrom::Session, false, false),
+        ] {
+            assert_eq!(stays_after_quit(from, agents), stays, "{from:?} {agents}");
+        }
+    }
+
+    #[test]
+    fn closing_and_quitting_leave_rmail_on_for_agents() {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
+        #[allow(deprecated)]
+        Headless(window).set_event_loop_quit_on_last_window_closed(false);
+        let app = AppWindow::new().unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        create_and_register_window_lifecycle(&app, runtime.handle()).unwrap();
+        // "Keep running" is off, and stays off.
+        app.set_close_to_tray(false);
+        AGENTS.set(true);
+        app.show().unwrap();
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        assert!(!app.window().is_visible());
+        activate(&app, None);
+        assert!(app.window().is_visible());
+        quit(&app);
+        assert!(!app.window().is_visible());
+        composer_closed();
+        assert_eq!(quits(), 0);
+        assert!(!app.get_close_to_tray());
+
+        // The tray menu and Settings end it all the same.
+        quit_completely(&app);
+        assert_eq!(quits(), 1);
+
+        // With the server off, quitting quits.
+        AGENTS.set(false);
+        activate(&app, None);
+        quit(&app);
+        assert_eq!(quits(), 2);
+    }
+
     fn quits() -> u32 {
         LIFECYCLE.with(|lifecycle| lifecycle.quits_requested.get())
     }
@@ -757,7 +961,7 @@ mod tests {
     #[test]
     fn close_behavior_message_names_where_rmail_stays() {
         let key = |enabled, icon_shown, menu_bar| {
-            close_behavior_saved(enabled, icon_shown, menu_bar).key()
+            close_behavior_saved(enabled, icon_shown, menu_bar, false).key()
         };
         assert_eq!(
             key(false, true, false),
@@ -766,6 +970,11 @@ mod tests {
         assert_eq!(
             key(true, true, false),
             "Closing the window will now keep rmail in the tray."
+        );
+        // Agents keep it running whatever this switch says.
+        assert_eq!(
+            close_behavior_saved(false, true, false, true).key(),
+            "Closing the window will quit rmail once AI agents can't connect."
         );
         // macOS shows the icon in the menu bar.
         assert_eq!(

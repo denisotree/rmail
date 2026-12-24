@@ -16,7 +16,15 @@ export struct AgentAccount {
     id: int,
     name: string,
     address: string,
-    shown: bool,
+    // Agents can search and read it. The rights below count only then.
+    allowed: bool,
+    // Mail on this device can't be written from, so it has no such rights.
+    writable: bool,
+    can-write-drafts: bool,
+    can-send: bool,
+    can-mark: bool,
+    can-move: bool,
+    can-label: bool,
     // Which folders agents can read, in a few words.
     folders-summary: string,
     folders-open: bool,
@@ -47,22 +55,21 @@ export global AgentAccess {
     in-out property <bool> enabled;
     in property <[AgentAccount]> accounts;
     callback set-enabled(bool);
-    callback set-account-shown(int, bool);
+    // Changes one right of an account: "read", "drafts", "send", "mark",
+    // "move" or "label".
+    callback set-right(int, string, bool);
     callback toggle-folders(int);
     callback set-folder-shown(int, int, bool);
-    // What agents may do besides reading: save drafts for the user to review
-    // and send, mark messages read or flagged, move them and label them.
-    in-out property <bool> can-write-drafts;
-    callback set-can-write-drafts(bool);
-    in-out property <bool> can-mark;
-    callback set-can-mark(bool);
-    in-out property <bool> can-move;
-    callback set-can-move(bool);
-    in-out property <bool> can-label;
-    callback set-can-label(bool);
-    // Agents may ask to send a draft, which opens for the user to check.
-    in-out property <bool> can-send;
-    callback set-can-send(bool);
+    // Calendars and contacts belong to no single account's mail, so each has
+    // one switch.
+    in-out property <bool> can-read-calendar;
+    callback set-can-read-calendar(bool);
+    in-out property <bool> can-read-contacts;
+    callback set-can-read-contacts(bool);
+    // Why agents can't reach rmail with its window closed, if they can't.
+    in property <string> background-problem;
+    // Ends rmail, which stays on for agents when it's closed or quit.
+    callback quit-completely();
 
     // Connecting an agent's app: the apps there are instructions for, the
     // chosen one's text to paste, where it goes, and whether the app can

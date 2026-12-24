@@ -25,13 +25,17 @@ pub fn forget(conn: &Connection, draft_id: i64) -> Result<()> {
     Ok(())
 }
 
-/// Whether `draft_id` is still a draft an agent wrote, unchanged since.
+/// Whether `draft_id` is still a draft an agent wrote, unchanged since and not
+/// on its way out.
 pub fn unchanged(conn: &Connection, draft_id: i64) -> Result<bool> {
     Ok(conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM agent_drafts d
                         JOIN messages m ON m.id = d.draft_id
                         WHERE d.draft_id = ?1 AND m.is_draft = 1
-                          AND m.date = d.saved_at)",
+                          AND m.date = d.saved_at
+                          AND NOT EXISTS (SELECT 1 FROM pending_actions p
+                                          WHERE p.message_id = d.draft_id AND p.kind = 'send'
+                                            AND p.state IN ('pending', 'inflight')))",
         params![draft_id],
         |r| r.get(0),
     )?)

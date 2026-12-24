@@ -1,6 +1,7 @@
 use crate::error::Result;
 use crate::models::Settings;
 use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::{Value, json};
 
 pub fn get(conn: &Connection) -> Result<Settings> {
     let json: Option<String> = conn
@@ -21,6 +22,99 @@ pub fn set(conn: &Connection, settings: &Settings) -> Result<()> {
         "INSERT INTO app_settings (key, value) VALUES ('settings', ?1)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![serde_json::to_string(settings)?],
+    )?;
+    Ok(())
+}
+
+/// Gives each account the rights agents had in it when one switch counted for
+/// every account. Agents get nothing they didn't have: Spam closes, Trash
+/// stays hidden where it was, and asking to send, which the user answered
+/// each time, doesn't become sending. Where agents were never set up, every
+/// account starts closed.
+pub(crate) fn convert_agent_access(conn: &Connection) -> Result<()> {
+    let json: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = 'settings' AND json_valid(value)",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(mut settings) = json
+        .and_then(|json| serde_json::from_str::<Value>(&json).ok())
+        .filter(|settings| settings["agentAccess"].is_object())
+    else {
+        return Ok(());
+    };
+    let old = settings["agentAccess"].clone();
+    let on = |name: &str| old[name].as_bool().unwrap_or(false);
+    let ids = |name: &str| -> Vec<i64> {
+        old[name]
+            .as_array()
+            .map(|ids| ids.iter().filter_map(Value::as_i64).collect())
+            .unwrap_or_default()
+    };
+    let hidden_accounts = ids("hiddenAccounts");
+    let shown_folders = ids("shownFolders");
+    let mut hidden_folders = ids("hiddenFolders");
+    let set_up = on("enabled")
+        || [
+            "canWriteDrafts",
+            "canMark",
+            "canMove",
+            "canLabel",
+            "canSend",
+        ]
+        .into_iter()
+        .any(on)
+        || !(hidden_accounts.is_empty() && shown_folders.is_empty() && hidden_folders.is_empty());
+    let mut accounts = serde_json::Map::new();
+    if set_up {
+        let trash = conn
+            .prepare("SELECT id, account_id FROM folders WHERE role = ?1 ORDER BY id")?
+            .query_map([crate::models::roles::TRASH], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut statement = conn.prepare("SELECT id FROM accounts ORDER BY id")?;
+        for id in statement.query_map([], |row| row.get::<_, i64>(0))? {
+            let id = id?;
+            let shows_trash = trash
+                .iter()
+                .any(|(folder, account)| *account == id && shown_folders.contains(folder));
+            // An account hidden before is listed too, closed, so its Trash
+            // stays closed when the user allows it.
+            let shown = !hidden_accounts.contains(&id);
+            accounts.insert(
+                id.to_string(),
+                json!({
+                    "allowed": shown,
+                    "canWriteDrafts": shown && on("canWriteDrafts"),
+                    "canSend": false,
+                    "canMark": shown && on("canMark"),
+                    "canMove": shown && on("canMove"),
+                    "canLabel": shown && on("canLabel"),
+                    "hidesTrash": !shows_trash,
+                }),
+            );
+        }
+        // An account that showed one of its Trash folders keeps the others
+        // hidden.
+        for (folder, _) in trash {
+            if !shown_folders.contains(&folder) && !hidden_folders.contains(&folder) {
+                hidden_folders.push(folder);
+            }
+        }
+    }
+    settings["agentAccess"] = json!({
+        "enabled": on("enabled"),
+        "accounts": accounts,
+        "hiddenFolders": hidden_folders,
+        "canReadCalendar": set_up,
+        "canReadContacts": set_up,
+    });
+    conn.execute(
+        "UPDATE app_settings SET value = ?1 WHERE key = 'settings'",
+        params![serde_json::to_string(&settings)?],
     )?;
     Ok(())
 }
@@ -148,6 +242,125 @@ mod tests {
                 .and_then(|d| d.new_id.as_deref()),
             Some("a")
         );
+    }
+
+    /// `agentAccess` as an earlier version stored it, converted.
+    fn converted(conn: &Connection, old: serde_json::Value) -> crate::models::AgentAccess {
+        conn.execute(
+            "INSERT INTO app_settings (key, value) VALUES ('settings', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [json!({ "theme": "carbon", "undoSendSeconds": 10, "agentAccess": old }).to_string()],
+        )
+        .unwrap();
+        convert_agent_access(conn).unwrap();
+        let settings = get(conn).unwrap();
+        assert_eq!(settings.theme, "carbon", "other settings stay");
+        settings.agent_access
+    }
+
+    #[test]
+    fn agents_get_no_more_than_they_had_when_rights_go_to_accounts() {
+        use crate::models::{AgentAccess, AgentAccountAccess};
+        let conn = testutil::conn();
+        testutil::seed_account(&conn);
+        conn.execute_batch(
+            "INSERT INTO accounts (id, email, provider, auth_kind, username, incoming_host,
+                incoming_port, smtp_host, smtp_port, created_at, mail_protocol, settings_json)
+                VALUES (2, 'two@test.dev', 'generic', 'password', 'me', 'h', 993, 'h', 587, 0, 'imap', '{}');
+             INSERT INTO accounts (id, email, provider, auth_kind, username, incoming_host,
+                incoming_port, smtp_host, smtp_port, created_at, mail_protocol, settings_json)
+                VALUES (3, 'three@test.dev', 'generic', 'password', 'me', 'h', 993, 'h', 587, 0, 'imap', '{}');
+             INSERT INTO folders (id, account_id, path, role) VALUES
+                (10, 1, 'Spam', 'spam'), (11, 1, 'Trash', 'trash'), (12, 1, 'Private', NULL),
+                (20, 2, 'Spam', 'spam'), (21, 2, 'Trash', 'trash'),
+                (31, 3, 'Trash', 'trash');",
+        )
+        .unwrap();
+        let folders = || crate::db::repo::folders::list(&conn, None).unwrap();
+        let shown = |access: &AgentAccess| {
+            folders()
+                .iter()
+                .filter(|folder| folder.id >= 10)
+                .filter(|folder| {
+                    access.shows_folder(&crate::models::FolderInfo {
+                        id: folder.id,
+                        account_id: folder.account_id,
+                        parent_id: None,
+                        display_name: String::new(),
+                        is_jmap: false,
+                        path: String::new(),
+                        delimiter: None,
+                        role: folder.role.clone(),
+                        selectable: true,
+                        can_create_children: true,
+                        can_rename: true,
+                        can_delete: true,
+                    })
+                })
+                .map(|folder| folder.id)
+                .collect::<Vec<_>>()
+        };
+
+        // Never set up: every account starts closed.
+        let access = converted(&conn, json!({ "enabled": false }));
+        assert_eq!(access, AgentAccess::default());
+
+        // Account 1 shows Spam and Trash and hides a folder, 2 is as it
+        // came, and 3 is hidden.
+        let mut access = converted(
+            &conn,
+            json!({
+                "enabled": true,
+                "hiddenAccounts": [3],
+                "hiddenFolders": [12],
+                "shownFolders": [10, 11],
+                "canWriteDrafts": true,
+                "canMark": true,
+                "canMove": false,
+                "canLabel": true,
+                "canSend": true,
+            }),
+        );
+        assert!(access.enabled && access.can_read_calendar && access.can_read_contacts);
+        let rights = AgentAccountAccess {
+            allowed: true,
+            can_write_drafts: true,
+            can_send: false,
+            can_mark: true,
+            can_move: false,
+            can_label: true,
+            hides_trash: false,
+        };
+        assert_eq!(access.account(1), rights);
+        assert_eq!(
+            access.account(2),
+            AgentAccountAccess {
+                hides_trash: true,
+                ..rights
+            }
+        );
+        assert_eq!(access.account(3), AgentAccountAccess::default());
+        assert_eq!(shown(&access), [11], "Spam closed, even where it was shown");
+
+        // A Trash that turns up later stays closed where Trash was, and an
+        // account hidden before keeps it closed once allowed.
+        conn.execute_batch(
+            "INSERT INTO folders (id, account_id, path, role) VALUES (22, 2, 'Bin', 'trash');",
+        )
+        .unwrap();
+        access.accounts.get_mut(&3).unwrap().allowed = true;
+        assert_eq!(shown(&access), [11]);
+        // An account added since is closed, and shows its Trash once allowed.
+        assert!(!access.shows_account(4));
+
+        // Switched off with choices made, the choices are kept.
+        let access = converted(
+            &conn,
+            json!({ "enabled": false, "hiddenAccounts": [1], "canMove": true }),
+        );
+        assert!(!access.enabled && !access.shows_account(2));
+        assert!(!access.accounts[&1].allowed && !access.accounts[&1].can_move);
+        assert!(access.accounts[&2].allowed && access.accounts[&2].can_move);
     }
 
     /// Installs with no stored settings, and a reset, start on Everforest; a

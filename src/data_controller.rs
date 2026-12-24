@@ -782,7 +782,7 @@ pub(super) fn restore_account_backup(
     state.borrow_mut().mark_read = settings.mark_read;
     app.set_remote_images_enabled(settings.load_remote_images && cfg!(feature = "remote-content"));
     app.set_show_tray_icon(settings.show_tray_icon);
-    crate::tray::set_shown(app, settings.show_tray_icon, runtime);
+    crate::window_controller::show_icon(app, runtime);
     app.set_close_to_tray(settings.close_to_tray && !cfg!(mobile));
     Ok(restore)
 }
@@ -1766,7 +1766,7 @@ pub(super) fn register_data_management_callbacks(
                     app.set_mark_read("immediately".into());
                     app.set_remote_images_enabled(false);
                     app.set_show_tray_icon(true);
-                    crate::tray::set_shown(&app, true, &data_reset_runtime);
+                    crate::window_controller::show_icon(&app, &data_reset_runtime);
                     app.set_close_to_tray(false);
                     crate::window_chrome::apply_preference(
                         &app,

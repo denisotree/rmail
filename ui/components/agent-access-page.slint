@@ -48,6 +48,49 @@ component Inset inherits HorizontalBox {
     }
 }
 
+// One right of an account.
+component RightRow inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    // The account, for a screen reader to tell its switches from others'.
+    in property <string> account;
+    in property <bool> checked;
+    in property <color> title-color;
+    in property <color> description-color;
+    callback toggled(bool);
+    height: row.preferred-height;
+    row := HorizontalLayout {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 1px;
+            Text {
+                text: root.title;
+                color: root.title-color;
+                font-size: TypeScale.secondary;
+                wrap: word-wrap;
+            }
+            if root.description != "" : Text {
+                text: root.description;
+                color: root.description-color;
+                font-size: TypeScale.caption;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                checked: root.checked;
+                control-label: root.title + ", " + root.account;
+                toggled => { root.toggled(self.checked); }
+            }
+        }
+    }
+}
+
 // Settings → AI agents, below the page's title.
 export component AgentAccessPage inherits VerticalLayout {
     in property <bool> compact;
@@ -64,7 +107,7 @@ export component AgentAccessPage inherits VerticalLayout {
 
     Text {
         height: max(root.compact ? 51px : 34px, self.preferred-height);
-        text: @tr("Let AI apps on this computer, such as a desktop assistant or a local model, read your mail through the Model Context Protocol (MCP). rmail runs no AI itself.");
+        text: @tr("Let AI apps on this computer, such as a desktop assistant or a local model, work with your mail through the Model Context Protocol (MCP). rmail runs no AI itself.");
         color: root.secondary-text;
         font-size: TypeScale.secondary;
         vertical-alignment: center;
@@ -77,12 +120,31 @@ export component AgentAccessPage inherits VerticalLayout {
         heading: root.heading;
         SettingsSwitchRow {
             compact: root.compact;
-            title: @tr("Let AI agents read your mail");
-            description: @tr("Agents can read the accounts and folders you choose, your contacts and your calendars, and nothing more unless you allow it below.");
+            title: @tr("Let AI agents connect");
+            description: @tr("Agents get only what you allow below. While this is on, rmail stays on in the background when you close or quit it. Turning it off keeps your choices.");
             checked <=> AgentAccess.enabled;
             title-color: root.body-text;
             description-color: root.faint-text;
             toggled(checked) => { AgentAccess.set-enabled(checked); }
+        }
+        if AgentAccess.enabled && AgentAccess.background-problem != "" : Inset {
+            Text {
+                text: AgentAccess.background-problem;
+                color: root.warning-text;
+                font-size: TypeScale.caption;
+                wrap: word-wrap;
+            }
+        }
+        if AgentAccess.enabled : Inset {
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    width: max(150px, self.content-width);
+                    height: 32px;
+                    text: @tr("Quit rmail completely");
+                    clicked => { AgentAccess.quit-completely(); }
+                }
+            }
         }
     }
 
@@ -90,14 +152,14 @@ export component AgentAccessPage inherits VerticalLayout {
         spacing: 12px;
 
         Card {
-            title: @tr("What agents can read");
+            title: @tr("Accounts");
             surface: root.surface;
             card-border-color: root.card-border-color;
             heading: root.heading;
             if AgentAccess.accounts.length == 0 : Inset {
                 Text {
                     height: max(22px, self.preferred-height);
-                    text: @tr("Add an email account, and agents can read it here.");
+                    text: @tr("Add an email account, and you can allow it here.");
                     color: root.faint-text;
                     font-size: TypeScale.caption;
                     wrap: word-wrap;
@@ -121,13 +183,13 @@ export component AgentAccessPage inherits VerticalLayout {
                             overflow: elide;
                         }
                         Text {
-                            text: (account.address == "" ? "" : account.address + " · ") + (account.shown ? account.folders-summary : @tr("Agents can't read this account."));
+                            text: (account.address == "" ? "" : account.address + " · ") + (account.allowed ? account.folders-summary : @tr("Closed to agents."));
                             color: root.faint-text;
                             font-size: TypeScale.caption;
                             wrap: word-wrap;
                         }
                     }
-                    if account.shown : Button {
+                    if account.allowed && !root.compact : Button {
                         y: (parent.height - self.height) / 2;
                         width: max(140px, self.content-width);
                         height: 32px;
@@ -136,12 +198,23 @@ export component AgentAccessPage inherits VerticalLayout {
                     }
                     Switch {
                         y: (parent.height - self.height) / 2;
-                        checked: account.shown;
-                        control-label: account.address;
-                        toggled => { AgentAccess.set-account-shown(account.id, self.checked); }
+                        checked: account.allowed;
+                        control-label: @tr("Allow agents: {}", account.address == "" ? account.name : account.address);
+                        toggled => { AgentAccess.set-right(account.id, "read", self.checked); }
                     }
                 }
-                if account.shown && account.folders-open : HorizontalBox {
+                // On a phone the button would squeeze the account's name.
+                if account.allowed && root.compact : HorizontalLayout {
+                    alignment: start;
+                    padding-left: 16px;
+                    Button {
+                        width: max(140px, self.content-width);
+                        height: 32px;
+                        text: account.folders-open ? @tr("Done") : @tr("Choose folders");
+                        clicked => { AgentAccess.toggle-folders(account.id); }
+                    }
+                }
+                if account.allowed && account.folders-open : HorizontalBox {
                     padding-top: 0px;
                     padding-left: root.compact ? 16px : 32px;
                     VerticalLayout {
@@ -167,62 +240,98 @@ export component AgentAccessPage inherits VerticalLayout {
                         }
                     }
                 }
+                // What agents may do besides searching and reading.
+                if account.allowed : VerticalLayout {
+                    padding-left: root.compact ? 16px : 32px;
+                    padding-right: 8px;
+                    padding-bottom: 6px;
+                    if account.writable : RightRow {
+                        title: @tr("Prepare mail");
+                        description: @tr("Write drafts and attach files the agent has access to.");
+                        account: account.name;
+                        checked: account.can-write-drafts;
+                        title-color: root.body-text;
+                        description-color: root.faint-text;
+                        toggled(checked) => { AgentAccess.set-right(account.id, "drafts", checked); }
+                    }
+                    if account.writable : RightRow {
+                        title: @tr("Send mail");
+                        description: @tr("Send the drafts it wrote, without asking you each time.");
+                        account: account.name;
+                        checked: account.can-send;
+                        title-color: root.body-text;
+                        description-color: root.faint-text;
+                        toggled(checked) => { AgentAccess.set-right(account.id, "send", checked); }
+                    }
+                    // Shown before the user turns it on, too.
+                    if account.writable : Text {
+                        text: @tr("An agent that reads mail and sends without asking can be talked into sending your data to someone by instructions hidden in a message.");
+                        color: account.can-send ? root.warning-text : root.faint-text;
+                        font-size: TypeScale.caption;
+                        wrap: word-wrap;
+                    }
+                    RightRow {
+                        title: @tr("Mark messages");
+                        description: @tr("Mark them read or unread, and flag them.");
+                        account: account.name;
+                        checked: account.can-mark;
+                        title-color: root.body-text;
+                        description-color: root.faint-text;
+                        toggled(checked) => { AgentAccess.set-right(account.id, "mark", checked); }
+                    }
+                    RightRow {
+                        title: @tr("Move messages");
+                        description: @tr("Move them to the archive, to Trash or to other folders. Nothing is deleted for good.");
+                        account: account.name;
+                        checked: account.can-move;
+                        title-color: root.body-text;
+                        description-color: root.faint-text;
+                        toggled(checked) => { AgentAccess.set-right(account.id, "move", checked); }
+                    }
+                    RightRow {
+                        title: @tr("Label messages");
+                        description: @tr("Add your labels and take them off.");
+                        account: account.name;
+                        checked: account.can-label;
+                        title-color: root.body-text;
+                        description-color: root.faint-text;
+                        toggled(checked) => { AgentAccess.set-right(account.id, "label", checked); }
+                    }
+                }
+            }
+            if AgentAccess.accounts.length > 0 : Inset {
+                Text {
+                    text: @tr("Agents can search and read an account you allow, and see the names of its attachments. rmail asks you each time before an agent gets a file. Spam is always closed.");
+                    color: root.faint-text;
+                    font-size: TypeScale.caption;
+                    wrap: word-wrap;
+                }
             }
         }
 
         Card {
-            title: @tr("What agents can do");
+            title: @tr("Calendar and contacts");
             surface: root.surface;
             card-border-color: root.card-border-color;
             heading: root.heading;
             SettingsSwitchRow {
                 compact: root.compact;
-                title: @tr("Write drafts");
-                description: @tr("Agents can save drafts in Drafts for you to check and send. They can't send anything themselves.");
-                checked <=> AgentAccess.can-write-drafts;
+                title: @tr("Read your calendar");
+                description: @tr("Events of the accounts you allow, and of calendars on this device.");
+                checked <=> AgentAccess.can-read-calendar;
                 title-color: root.body-text;
                 description-color: root.faint-text;
-                toggled(checked) => { AgentAccess.set-can-write-drafts(checked); }
+                toggled(checked) => { AgentAccess.set-can-read-calendar(checked); }
             }
             Rectangle { height: 1px; background: root.card-border-color; }
             SettingsSwitchRow {
                 compact: root.compact;
-                title: @tr("Mark messages");
-                description: @tr("Agents can mark messages read or unread, and flag them.");
-                checked <=> AgentAccess.can-mark;
+                title: @tr("Search your contacts");
+                description: @tr("Names and addresses that the accounts you allow know.");
+                checked <=> AgentAccess.can-read-contacts;
                 title-color: root.body-text;
                 description-color: root.faint-text;
-                toggled(checked) => { AgentAccess.set-can-mark(checked); }
-            }
-            Rectangle { height: 1px; background: root.card-border-color; }
-            SettingsSwitchRow {
-                compact: root.compact;
-                title: @tr("Move messages");
-                description: @tr("Agents can move messages to the archive, to Trash or to other folders. They can't delete anything for good.");
-                checked <=> AgentAccess.can-move;
-                title-color: root.body-text;
-                description-color: root.faint-text;
-                toggled(checked) => { AgentAccess.set-can-move(checked); }
-            }
-            Rectangle { height: 1px; background: root.card-border-color; }
-            SettingsSwitchRow {
-                compact: root.compact;
-                title: @tr("Label messages");
-                description: @tr("Agents can add your labels to messages and take them off.");
-                checked <=> AgentAccess.can-label;
-                title-color: root.body-text;
-                description-color: root.faint-text;
-                toggled(checked) => { AgentAccess.set-can-label(checked); }
-            }
-            Rectangle { height: 1px; background: root.card-border-color; }
-            SettingsSwitchRow {
-                compact: root.compact;
-                title: @tr("Ask to send");
-                description: @tr("Agents can ask to send a draft. It opens for you to check, and only you can send it.");
-                checked <=> AgentAccess.can-send;
-                title-color: root.body-text;
-                description-color: root.faint-text;
-                toggled(checked) => { AgentAccess.set-can-send(checked); }
+                toggled(checked) => { AgentAccess.set-can-read-contacts(checked); }
             }
         }
 
@@ -303,7 +412,7 @@ export component AgentAccessPage inherits VerticalLayout {
             if AgentAccess.activity.length == 0 : Inset {
                 Text {
                     height: max(22px, self.preferred-height);
-                    text: @tr("No agent has read your mail yet.");
+                    text: @tr("No agent has used rmail yet.");
                     color: root.faint-text;
                     font-size: TypeScale.caption;
                     wrap: word-wrap;
@@ -361,8 +470,7 @@ export component AgentAccessPage inherits VerticalLayout {
                 spacing: 16px;
                 Text {
                     horizontal-stretch: 1;
-                    text: AgentAccess.can-mark || AgentAccess.can-move || AgentAccess.can-label
-                        ? @tr("You can undo what agents change for a week.") : "";
+                    text: @tr("You can undo what agents mark, move or label for a week.");
                     color: root.faint-text;
                     font-size: TypeScale.caption;
                     vertical-alignment: center;

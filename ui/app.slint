@@ -19,6 +19,7 @@ export { DefaultEmailApp } from "default-email-app.slint";
 export { SystemNotifications } from "system-notifications.slint";
 export { Updates } from "updates.slint";
 export { AgentAccess, AgentAccount, AgentActivityEntry, AgentFolder } from "agent-access.slint";
+export { AgentQuestionWindow } from "agent-question.slint";
 export { Notice } from "notice.slint";
 export { Unsubscribe } from "unsubscribe.slint";
 export { AccountDiscovery, DavLookup } from "account-discovery.slint";
@@ -150,6 +151,11 @@ export global I18n {
     // The line a desktop shows for the app while it runs with its window
     // closed (GNOME's Background Apps).
     pure callback background-status() -> string;
+    // The notification over a question an AI agent raised, given its name, and
+    // the one that says rmail stays on for agents, with nothing else to show it.
+    pure callback agent-question-title(string) -> string;
+    pure callback stays-for-agents-title() -> string;
+    pure callback stays-for-agents-body() -> string;
     pure callback last-contacted(string) -> string;
     pure callback loading-local-data() -> string;
     pure callback local-data-ready() -> string;
@@ -291,7 +297,10 @@ export global I18n {
     // notification settings list: mail that may play a sound, and the rest.
     notification-new-mail-channel() => { return @tr("New mail"); }
     notification-quiet-mail-channel() => { return @tr("New mail without sound"); }
-    background-status() => { return @tr("Checking for new mail"); }
+    background-status() => { return AgentAccess.enabled ? @tr("Checking for new mail and answering AI agents") : @tr("Checking for new mail"); }
+    agent-question-title(agent) => { return @tr("{} asks for a file", agent); }
+    stays-for-agents-title() => { return @tr("rmail is still running"); }
+    stays-for-agents-body() => { return @tr("It answers AI agents in the background. To stop it, open rmail, then Settings, AI agents."); }
     last-contacted(date) => { return @tr("Last contacted {}", date); }
     loading-local-data() => { return @tr("Loading local data…"); }
     local-data-ready() => { return @tr("Local data ready."); }
@@ -370,8 +379,11 @@ export global I18n {
         if (key == "Marked messages") { return @tr("Marked messages"); }
         if (key == "Moved messages") { return @tr("Moved messages"); }
         if (key == "Labeled messages") { return @tr("Labeled messages"); }
-        if (key == "Asked to send a draft") { return @tr("Asked to send a draft"); }
-        if (key == "{} asked to send this message. Check it, and send it only if it's right.") { return @tr("{} asked to send this message. Check it, and send it only if it's right.", argument); }
+        if (key == "Sent a draft") { return @tr("Sent a draft"); }
+        if (key == "Asked for an attachment") { return @tr("Asked for an attachment"); }
+        if (key == "Saved an attachment") { return @tr("Saved an attachment"); }
+        if (key == "Not allowed") { return @tr("Not allowed"); }
+        if (key == "Your desktop did not allow rmail to run in the background, so agents reach it only while it's open.") { return @tr("Your desktop did not allow rmail to run in the background, so agents reach it only while it's open."); }
         if (key == "{} messages") { return @tr("{n} message" | "{n} messages" % round(argument.to-float())); }
         if (key == "There's nothing left to undo.") { return @tr("There's nothing left to undo."); }
         if (key == "To {} people") { return @tr("To {n} person" | "To {n} people" % round(argument.to-float())); }
@@ -513,6 +525,7 @@ export global I18n {
         if (key == "Saving close behavior…") { return @tr("Saving close behavior…"); }
         if (key == "Closing the window will now keep rmail in the tray.") { return @tr("Closing the window will now keep rmail in the tray."); }
         if (key == "Closing the window will now keep rmail in the menu bar.") { return @tr("Closing the window will now keep rmail in the menu bar."); }
+        if (key == "Closing the window will quit rmail once AI agents can't connect.") { return @tr("Closing the window will quit rmail once AI agents can't connect."); }
         if (key == "Closing the window will now quit rmail.") { return @tr("Closing the window will now quit rmail."); }
         if (key == "Closing the window will now keep rmail running in the background.") { return @tr("Closing the window will now keep rmail running in the background."); }
         if (key == "Your desktop did not allow rmail to run in the background.") { return @tr("Your desktop did not allow rmail to run in the background."); }

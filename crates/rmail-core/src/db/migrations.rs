@@ -92,6 +92,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration::Plain(include_str!("migrations/073_sync_turned_away.sql")),
     Migration::Plain(include_str!("migrations/074_sign_in_holds.sql")),
     Migration::Plain(include_str!("migrations/075_drop_device_sync.sql")),
+    Migration::Plain(include_str!("migrations/076_agent_account_rights.sql")),
 ];
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
 
@@ -102,6 +103,7 @@ fn convert(conn: &Connection, version: i64) -> Result<()> {
         13 => super::repo::contact_entries::migrate(conn),
         19 => clean_snippets(conn),
         21 => find_verification_codes(conn),
+        76 => super::repo::settings::convert_agent_access(conn),
         _ => Ok(()),
     }
 }

@@ -6,14 +6,24 @@
 use crate::Core;
 use crate::db::repo;
 use crate::db::repo::agent_activity::{NewAgentActivity, Undo};
-use crate::error::Result;
+use crate::draft_holds::DraftHold;
+use crate::error::{CoreError, Result};
 use crate::models::{
     ActionKind, ActionParams, ActionTarget, Address, AgentAccess, AgentActivity, FolderInfo,
     MailProtocol, MessageCursor, MessageDetail, MessagePage, MessageSearchCursor,
-    MessageSearchPage, PerformActionArgs, SaveDraftArgs, now_ms, roles,
+    MessageSearchPage, PerformActionArgs, QueueSendArgs, QueueSendResult, SaveDraftArgs, now_ms,
+    roles,
 };
 use crate::search::{Filter, ParsedQuery};
 use std::collections::{BTreeMap, HashSet};
+
+/// A draft opened in a composer, with the hold that keeps agents off it.
+pub struct OpenedDraft {
+    pub draft: SaveDraftArgs,
+    pub hold: DraftHold,
+    /// It was on its way out, within the undo delay, and stays here now.
+    pub send_cancelled: bool,
+}
 
 impl Core {
     /// Messages matching `query` in any of `folder_ids`, newest first, that
@@ -64,8 +74,7 @@ impl Core {
     /// folder and every other folder or label it's in, except Gmail's All
     /// Mail, which every Gmail message is in. An agent may read the message
     /// only when it may read each of them, so a folder or label hidden from
-    /// agents, as Spam and Trash are until the user shows them, wins over any
-    /// other the message is in.
+    /// agents, as Spam always is, wins over any other the message is in.
     pub async fn agent_folder_ids(&self, message_id: i64) -> Result<Vec<i64>> {
         self.db
             .read(move |conn| repo::messages::agent_folder_ids(conn, message_id))
@@ -138,6 +147,67 @@ impl Core {
     /// that changed since the agent's last save, fails with `NotFound`.
     pub async fn save_agent_draft(&self, args: SaveDraftArgs, agent: String) -> Result<i64> {
         self.save_draft_as(args, Some(agent)).await
+    }
+
+    /// Keeps `draft_id` for one agent's call, unless the user has it open or
+    /// another call is working on it.
+    pub fn hold_draft_for_agent(&self, draft_id: i64) -> Option<DraftHold> {
+        self.draft_holds.for_agent(draft_id)
+    }
+
+    /// Keeps `draft_id` for a composer, once an agent's call on it is over.
+    pub async fn hold_draft_for_user(&self, draft_id: i64) -> DraftHold {
+        self.draft_holds.for_user(draft_id).await
+    }
+
+    /// Queues the draft an agent holds to be sent as the composer does, undo
+    /// delay and all. One that isn't the agent's as it stands is `NotFound`.
+    pub async fn queue_agent_send(&self, hold: &DraftHold) -> Result<QueueSendResult> {
+        let args = QueueSendArgs {
+            draft_id: hold.draft_id(),
+            send_at: None,
+            remind_at: None,
+        };
+        self.queue_send_as(args, true).await
+    }
+
+    /// Opens a draft for the user to edit: waits for an agent's call on it to
+    /// end, keeps agents off it from then on, and takes back a send still in
+    /// its undo delay. Fails when the message is already going out. A draft
+    /// whose send the user stopped this way isn't the agent's anymore, so it
+    /// can't be sent again behind their back.
+    pub async fn open_draft(&self, draft_id: i64) -> Result<OpenedDraft> {
+        let hold = self.hold_draft_for_user(draft_id).await;
+        let sending = self
+            .db
+            .read(move |conn| {
+                use rusqlite::OptionalExtension;
+                Ok(conn
+                    .query_row(
+                        "SELECT id FROM pending_actions
+                         WHERE message_id = ?1 AND kind = 'send'
+                           AND state IN ('pending', 'inflight')
+                           AND COALESCE(json_extract(payload, '$.scheduled'), 0) = 0
+                         ORDER BY id DESC LIMIT 1",
+                        [draft_id],
+                        |row| row.get::<_, i64>(0),
+                    )
+                    .optional()?)
+            })
+            .await?;
+        if let Some(action_id) = sending {
+            if !self.cancel_send(action_id).await? {
+                return Err(CoreError::Other("this message is being sent".into()));
+            }
+            self.db
+                .write(move |conn| repo::agent_drafts::forget(conn, draft_id))
+                .await?;
+        }
+        Ok(OpenedDraft {
+            draft: self.get_draft(draft_id).await?,
+            hold,
+            send_cancelled: sending.is_some(),
+        })
     }
 
     /// Whether `draft_id` is a draft an agent wrote that nobody saved since.
@@ -367,8 +437,7 @@ pub fn is_end_to_end_encrypted(message: &MessageDetail) -> bool {
 mod tests {
     use super::*;
     use crate::db::testutil;
-    use crate::error::CoreError;
-    use crate::models::AttachmentMeta;
+    use crate::models::{AgentAccountAccess, AttachmentMeta};
 
     fn attachment(filename: &str, mime_type: &str) -> AttachmentMeta {
         AttachmentMeta {
@@ -566,6 +635,14 @@ mod tests {
             core.db.write(|conn| Ok(seed_gmail(conn))).await.unwrap();
         let mut access = AgentAccess {
             enabled: true,
+            accounts: BTreeMap::from([(
+                1,
+                AgentAccountAccess {
+                    allowed: true,
+                    hides_trash: true,
+                    ..Default::default()
+                },
+            )]),
             ..AgentAccess::default()
         };
         let sorted = |mut ids: Vec<i64>| {
@@ -622,7 +699,7 @@ mod tests {
             }
         };
 
-        // Spam and Trash stay out until the user shows them, though every
+        // Spam stays out, and Trash while the account hides it, though every
         // message is in All Mail, and so does mail sync left only there.
         check(&access, &[inbox, labeled, archived]).await;
         // Hiding a label hides its mail, though it's in the Inbox too.
@@ -657,13 +734,13 @@ mod tests {
         // Mail only takes that folder away: the Inbox still shows.
         access.hidden_folders = vec![2, 3];
         check(&access, &[inbox, labeled]).await;
-        // Once the user shows Spam, its mail is there for agents.
+        // Nothing opens Spam, while Trash can be opened.
         access.hidden_folders.clear();
-        access.shown_folders = vec![4];
-        check(&access, &[inbox, spam, labeled, archived]).await;
+        access.accounts.get_mut(&1).unwrap().hides_trash = false;
+        assert_eq!(readable(&core, &access).await, [1, 2, 3, 5, 6]);
+        check(&access, &[inbox, labeled, archived]).await;
 
         // Unread only, newest first, a page at a time.
-        access.shown_folders.clear();
         let readable_now = readable(&core, &access).await;
         let first = core
             .agent_folder_messages(3, readable_now.clone(), false, None, 2)
@@ -717,26 +794,7 @@ mod tests {
             })
             .await
             .unwrap();
-        let draft = |draft_id: Option<i64>, text: &str| SaveDraftArgs {
-            draft_id,
-            account_id: 1,
-            from: None,
-            to: vec![Address {
-                name: None,
-                email: "alex@example.com".into(),
-            }],
-            cc: Vec::new(),
-            bcc: Vec::new(),
-            subject: "Plans".into(),
-            body_text: text.into(),
-            body_html: None,
-            mode: "new".into(),
-            in_reply_to_message_id: None,
-            in_reply_to_header: None,
-            attachments: Vec::new(),
-            request_read_receipt: false,
-            importance: Default::default(),
-        };
+        let draft = agent_draft;
 
         let id = core
             .save_agent_draft(draft(None, "First"), "Test agent".into())
@@ -768,6 +826,166 @@ mod tests {
             .await;
         assert!(matches!(taken, Err(CoreError::NotFound(_))), "{taken:?}");
         assert_eq!(core.get_draft(own).await.unwrap().body_text, "My own");
+    }
+
+    /// A core with account 1 and a draft an agent wrote there.
+    async fn core_with_agent_draft() -> (Core, tempfile::TempDir, i64) {
+        let temp = tempfile::tempdir().unwrap();
+        let core = Core::start_mail_ui(crate::config::Paths::for_tests(temp.path()))
+            .await
+            .unwrap();
+        core.db
+            .write(|conn| {
+                testutil::seed_account(conn);
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let id = core
+            .save_agent_draft(agent_draft(None, "First"), "Test agent".into())
+            .await
+            .unwrap();
+        (core, temp, id)
+    }
+
+    fn agent_draft(draft_id: Option<i64>, text: &str) -> SaveDraftArgs {
+        SaveDraftArgs {
+            draft_id,
+            account_id: 1,
+            from: None,
+            to: vec![Address {
+                name: None,
+                email: "alex@example.com".into(),
+            }],
+            cc: Vec::new(),
+            bcc: Vec::new(),
+            subject: "Plans".into(),
+            body_text: text.into(),
+            body_html: None,
+            mode: "new".into(),
+            in_reply_to_message_id: None,
+            in_reply_to_header: None,
+            attachments: Vec::new(),
+            request_read_receipt: false,
+            importance: Default::default(),
+        }
+    }
+
+    async fn send_state(core: &Core, draft_id: i64) -> Option<String> {
+        core.db
+            .read(move |conn| {
+                use rusqlite::OptionalExtension;
+                Ok(conn
+                    .query_row(
+                        "SELECT state FROM pending_actions
+                         WHERE message_id = ?1 AND kind = 'send' ORDER BY id DESC LIMIT 1",
+                        [draft_id],
+                        |row| row.get(0),
+                    )
+                    .optional()?)
+            })
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn no_agent_sends_a_draft_the_user_has_open_or_changed() {
+        let (core, _temp, id) = core_with_agent_draft().await;
+
+        // Open in a composer, edits and all, it's out of reach.
+        let opened = core.open_draft(id).await.unwrap();
+        assert!(!opened.send_cancelled);
+        assert!(core.hold_draft_for_agent(id).is_none());
+        // Closed without a change, it's the agent's again.
+        drop(opened);
+        let hold = core.hold_draft_for_agent(id).unwrap();
+
+        // The user opens it while the agent's call runs: the call finishes,
+        // and then its send, still in the undo delay, is taken back.
+        let opening = tokio::spawn({
+            let core = core.clone();
+            async move { core.open_draft(id).await }
+        });
+        core.queue_agent_send(&hold).await.unwrap();
+        assert_eq!(send_state(&core, id).await.as_deref(), Some("pending"));
+        assert!(!opening.is_finished());
+        drop(hold);
+        let opened = opening.await.unwrap().unwrap();
+        assert!(opened.send_cancelled);
+        assert_eq!(opened.draft.body_text, "First");
+        assert_eq!(send_state(&core, id).await.as_deref(), Some("cancelled"));
+
+        // Closed without saving, it still isn't the agent's to send again.
+        drop(opened);
+        let hold = core.hold_draft_for_agent(id).unwrap();
+        let again = core.queue_agent_send(&hold).await;
+        assert!(matches!(again, Err(CoreError::NotFound(_))), "{again:?}");
+        assert_eq!(send_state(&core, id).await.as_deref(), Some("cancelled"));
+    }
+
+    #[tokio::test]
+    async fn a_draft_already_going_out_does_not_open() {
+        let (core, _temp, id) = core_with_agent_draft().await;
+        let hold = core.hold_draft_for_agent(id).unwrap();
+        core.queue_agent_send(&hold).await.unwrap();
+        // It's on its way: the agent neither changes it nor sends it twice.
+        assert!(!core.agent_draft_unchanged(id).await.unwrap());
+        assert!(core.queue_agent_send(&hold).await.is_err());
+        drop(hold);
+        core.db
+            .write(move |conn| {
+                conn.execute(
+                    "UPDATE pending_actions SET state = 'inflight'
+                     WHERE message_id = ?1 AND kind = 'send'",
+                    [id],
+                )?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        assert!(core.open_draft(id).await.is_err());
+        assert_eq!(send_state(&core, id).await.as_deref(), Some("inflight"));
+        // The failed opening left nothing held.
+        assert!(core.hold_draft_for_agent(id).is_some());
+    }
+
+    #[tokio::test]
+    async fn a_change_from_elsewhere_keeps_an_agent_from_sending() {
+        let (core, _temp, id) = core_with_agent_draft().await;
+        let hold = core.hold_draft_for_agent(id).unwrap();
+        // Another device changed it after the agent looked.
+        core.db
+            .write(move |conn| {
+                conn.execute("UPDATE messages SET date = date + 1 WHERE id = ?1", [id])?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let sent = core.queue_agent_send(&hold).await;
+        assert!(matches!(sent, Err(CoreError::NotFound(_))), "{sent:?}");
+        assert_eq!(send_state(&core, id).await, None);
+    }
+
+    #[tokio::test]
+    async fn a_removed_account_takes_its_agent_rights_along() {
+        let (core, _temp, _) = core_with_agent_draft().await;
+        core.update_agent_access(|access| {
+            access.enabled = true;
+            access.accounts.insert(
+                1,
+                AgentAccountAccess {
+                    allowed: true,
+                    can_send: true,
+                    ..Default::default()
+                },
+            );
+        })
+        .await
+        .unwrap();
+        core.remove_account(1).await.unwrap();
+        // SQLite can give the id to the next account, which starts closed.
+        let access = core.get_settings().await.unwrap().agent_access;
+        assert!(access.enabled && access.accounts.is_empty());
     }
 
     #[tokio::test]

@@ -5,6 +5,7 @@ use pulldown_cmark::{Event, Tag, TagEnd};
 use pulldown_cmark::{Options, Parser, html};
 use rmail_core::{
     Core,
+    agents::OpenedDraft,
     config::Paths,
     events::CoreEvent,
     models::{
@@ -1731,14 +1732,11 @@ impl CoreMailSource {
             .ok_or_else(|| "no account can send mail".to_owned())
     }
 
-    pub async fn load_draft(&self, row: &MailMessage) -> Result<SaveDraftArgs, String> {
+    /// Opens a row's draft for editing. See [`Self::open_draft`].
+    pub async fn load_draft(&self, row: &MailMessage) -> Result<OpenedDraft, String> {
         // A draft listed on its own is the one to edit.
         if let Some(draft_id) = row.message_id {
-            return self
-                .core
-                .get_draft(draft_id)
-                .await
-                .map_err(|error| error.to_string());
+            return self.open_draft(draft_id).await;
         }
         let thread_id = row
             .thread_id
@@ -1755,10 +1753,7 @@ impl CoreMailSource {
             .find(|message| message.is_draft)
             .map(|message| message.id)
             .ok_or_else(|| "thread has no editable draft".to_owned())?;
-        self.core
-            .get_draft(draft_id)
-            .await
-            .map_err(|error| error.to_string())
+        self.open_draft(draft_id).await
     }
 
     /// Subscribe before opening a message so the native shell can replace the
@@ -3378,9 +3373,11 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
-    pub async fn get_draft(&self, draft_id: i64) -> Result<SaveDraftArgs, String> {
+    /// Opens a draft for editing, off limits to AI agents while the result's
+    /// hold lives.
+    pub async fn open_draft(&self, draft_id: i64) -> Result<OpenedDraft, String> {
         self.core
-            .get_draft(draft_id)
+            .open_draft(draft_id)
             .await
             .map_err(|error| error.to_string())
     }

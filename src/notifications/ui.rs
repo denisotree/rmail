@@ -3,6 +3,8 @@
 //! window's thread.
 
 use super::{Act, Availability, FixedWords, NotificationHost, Request, Response, Route, Words};
+#[cfg(desktop)]
+use super::{Alert, AlertId};
 use crate::{
     AppWindow, I18n, InboxState, SystemNotifications, WindowChrome,
     mail_scope::{Scope, StandardMailbox},
@@ -73,7 +75,7 @@ pub(crate) fn attach(
             Request::Raise(activation_token) => {
                 crate::window_controller::activate(&app, activation_token);
             }
-            Request::Quit => crate::window_controller::quit(&app),
+            Request::Quit => crate::window_controller::quit_completely(&app),
         });
     });
 }
@@ -189,6 +191,49 @@ async fn words(summaries: Vec<(u32, Vec<String>)>) -> Option<Words> {
         Words { fixed, summaries }
     })
     .await
+}
+
+/// Tells the user something besides new mail, where they let rmail
+/// notify them. A click leads to `open`.
+#[cfg(desktop)]
+pub(crate) fn tell(app: &AppWindow, id: AlertId, title: String, body: String, open: Route) {
+    if !app.get_notifications_enabled() {
+        return;
+    }
+    let alert = Alert {
+        id,
+        count: 1,
+        title,
+        body,
+        preview: None,
+        account: None,
+        received_at: rmail_core::models::now_ms(),
+        sound: false,
+        open,
+        actions: Vec::new(),
+    };
+    with_host(|host, runtime| {
+        runtime.spawn(host.show(vec![alert]));
+    });
+}
+
+/// Takes back what [`tell`] showed.
+#[cfg(desktop)]
+pub(crate) fn take_back(id: AlertId) {
+    with_host(|host, runtime| {
+        runtime.spawn(host.withdraw(vec![id]));
+    });
+}
+
+#[cfg(desktop)]
+fn with_host(f: impl FnOnce(Arc<dyn NotificationHost>, &tokio::runtime::Handle)) {
+    WINDOW.with(|window| {
+        if let Some(window) = window.borrow().as_ref()
+            && let Some(host) = window.host.clone()
+        {
+            f(host, &window.runtime);
+        }
+    });
 }
 
 /// Show in Settings whether the system lets the app's notifications through.
@@ -316,7 +361,15 @@ fn respond(app: &AppWindow, response: Response) {
     if act != Act::Open {
         return;
     }
+    // The question may be answered by now, which leaves the window to show.
+    #[cfg(desktop)]
+    if route == Route::AGENT_QUESTION && crate::agents::show_question() {
+        return;
+    }
     crate::window_controller::activate(app, activation_token);
+    if route == Route::WINDOW || route == Route::AGENT_QUESTION {
+        return;
+    }
     if state.borrow().core.is_none() {
         // Opening it needs the mail store, which a click that started the
         // app comes before.

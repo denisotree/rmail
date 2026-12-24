@@ -50,6 +50,15 @@ thread_local! {
     static FOLLOWING: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Whether the menu says that Quit ends rmail for AI agents too.
+pub(crate) fn set_agents(agents: bool) {
+    TRAY.with(|slot| {
+        if let Some(tray) = slot.borrow().as_ref() {
+            tray.item.set_agents(agents);
+        }
+    });
+}
+
 /// Show the tray icon, or take it away: the one place that does either. It
 /// is made when `shown` and the platform has a tray, and dropped, not just
 /// hidden, when not, since Slint does not hide an item that was never
@@ -81,7 +90,7 @@ pub(crate) fn set_shown(app: &AppWindow, shown: bool, runtime: &tokio::runtime::
     });
     let app_for_quit = app.as_weak();
     item.on_quit_app(move || match app_for_quit.upgrade() {
-        Some(app) => crate::window_controller::quit(&app),
+        Some(app) => crate::window_controller::quit_completely(&app),
         None => {
             let _ = slint::quit_event_loop();
         }

@@ -2,6 +2,7 @@
 //! names remain stable for persisted JSON and provider-facing payloads.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The service behind an account. It decides how the user signs in and which
 /// provider extras (calendars, aliases) exist; [`MailProtocol`] decides how
@@ -3511,44 +3512,69 @@ impl Default for TranslationSettings {
     }
 }
 
-/// What AI agents may see and do through `rmail mcp`, the same for
-/// every agent. Reading is the only right that comes with access itself.
+/// What AI agents may see and do through `rmail mcp`, the same for every
+/// agent. Each right is given per account, and an account that isn't listed,
+/// as one added later isn't, is closed to agents.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AgentAccess {
+    /// The server runs. Turning it off keeps everything below.
     pub enabled: bool,
-    /// Accounts agents can't see.
-    pub hidden_accounts: Vec<i64>,
-    /// Folders agents can't see.
+    /// The accounts set up for agents, by id.
+    pub accounts: BTreeMap<i64, AgentAccountAccess>,
+    /// Folders agents can't see. Spam is closed whether or not it's here.
     pub hidden_folders: Vec<i64>,
-    /// Spam and Trash folders agents can see. They're hidden otherwise, since
-    /// junk mail is where hostile instructions are most likely to be.
-    pub shown_folders: Vec<i64>,
-    /// Write drafts for the user to review and send. Agents never send them.
+    pub can_read_calendar: bool,
+    pub can_read_contacts: bool,
+}
+
+/// What agents may do in one account.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AgentAccountAccess {
+    /// Search and read its mail. The rights below count only with this one.
+    pub allowed: bool,
+    /// Write drafts and attach files to them.
     pub can_write_drafts: bool,
+    /// Send drafts without the user checking each one.
+    pub can_send: bool,
     /// Mark messages read or unread, flagged or not.
     pub can_mark: bool,
     /// Move messages between folders, to the archive or to the trash.
     pub can_move: bool,
     /// Add and remove labels.
     pub can_label: bool,
-    /// Send drafts, each one approved in the app first.
-    pub can_send: bool,
+    /// Its Trash is closed: agents couldn't see it when rights came to be
+    /// given per account, or the user closed it since. It goes with the
+    /// account rather than a folder's id, so a Trash that shows up later is
+    /// closed too.
+    pub hides_trash: bool,
 }
 
 impl AgentAccess {
-    /// Whether agents can see the account `account_id`.
-    pub fn shows_account(&self, account_id: i64) -> bool {
-        self.enabled && !self.hidden_accounts.contains(&account_id)
+    /// What agents may do in the account `account_id` now: nothing while the
+    /// server is off or the account isn't allowed.
+    pub fn account(&self, account_id: i64) -> AgentAccountAccess {
+        self.accounts
+            .get(&account_id)
+            .copied()
+            .filter(|account| self.enabled && account.allowed)
+            .unwrap_or_default()
     }
 
-    /// Whether agents can see `folder`.
+    /// Whether agents can see the account `account_id`.
+    pub fn shows_account(&self, account_id: i64) -> bool {
+        self.account(account_id).allowed
+    }
+
+    /// Whether agents can see `folder`. Never Spam, where hostile
+    /// instructions are most likely to be.
     pub fn shows_folder(&self, folder: &FolderInfo) -> bool {
-        if !self.shows_account(folder.account_id) || self.hidden_folders.contains(&folder.id) {
-            return false;
-        }
-        let hidden_by_role = matches!(folder.role.as_deref(), Some(roles::SPAM | roles::TRASH));
-        !hidden_by_role || self.shown_folders.contains(&folder.id)
+        self.shows_account(folder.account_id)
+            && folder.role.as_deref() != Some(roles::SPAM)
+            && !(folder.role.as_deref() == Some(roles::TRASH)
+                && self.account(folder.account_id).hides_trash)
+            && !self.hidden_folders.contains(&folder.id)
     }
 }
 

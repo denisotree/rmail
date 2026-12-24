@@ -991,35 +991,60 @@ local network gets less at a time, as local models read less at once.
 ## AI agents
 
 Settings → AI agents lets an AI app on your computer, such as a desktop
-assistant or a local model, read your mail through the Model Context Protocol
-(MCP). This is separate from the AI features in Settings → AI, and access
-stays off until you turn it on. The agent's app starts `rmail mcp`, which hands each request to
-rmail while it runs, so mail still syncs in one place.
+assistant or a local model, work with your mail through the Model Context
+Protocol (MCP). This is separate from the AI features in Settings → AI, and it
+stays off until you turn it on. The agent's app starts `rmail mcp`, which hands
+each request to rmail while it runs, so mail still syncs in one place.
 
-Agents can list your accounts, folders and labels, list and search messages,
-read messages and conversations as plain text, search contacts and list
-calendar events, and nothing more unless you allow it. You choose which
-accounts they can read, mail imported to this device among them, and for each
-account which folders. Spam and Trash stay out until you add them, since junk
-mail is where hostile instructions are most likely to hide. A message stays
-out when any folder or label it's in is hidden from agents, even if it's also
-in one they can read, such as Gmail's All Mail. Encrypted messages are
-withheld, and passwords, sign-in tokens and keys never reach an agent.
+One switch lets agents connect, and each account is allowed on its own. An
+account you add later stays closed until you allow it. The rights are the same
+for every agent. In an account you allow, agents can list folders and labels,
+list and search messages, and read messages and conversations as plain text,
+with the name, type and size of each attachment. Mail imported to this device
+can be allowed too. Everything else is a right you give for each account:
 
-With Write drafts on, agents can also save plain-text drafts, new messages or
-replies, in Drafts for you to check and send yourself. An agent can change its
-own draft until you edit it, and never anyone else's.
+- **Prepare mail**: save plain-text drafts, new messages or replies, and attach
+  files to them. An agent can change its own draft until you edit it, and never
+  anyone else's. `rmail mcp`, which the agent's app starts, reads the files
+  with that app's access to your disk; the running rmail opens no path an
+  agent names. If you connected an agent to the Flatpak before, copy the
+  command from the page again: it now gives `rmail mcp`, and only that, access
+  to your files.
+- **Send mail**: send the drafts it wrote, without asking you each time. They
+  wait out the undo delay like your own; opening one in that time stops it, and
+  it's yours from then on. Agents can't send or change a draft you have open or
+  have changed, and together send 10 messages a minute at most.
+- **Mark**, **Move** and **Label messages**: mark them read or flagged, move
+  them to the archive, to Trash or to another folder, and add or take off your
+  labels. Agents move messages only between an account's own folders, never
+  into or out of one other people may share, and never delete anything for
+  good. Together they can change 100 messages a minute.
 
-Three more switches let agents mark messages read or flagged, move them to the
-archive, to Trash or to another folder, and add or take off your labels. They
-can change messages only in folders they can read, move them only between an
-account's own folders, never into or out of one other people may share, and
-never delete anything for good. Together they can change 100 messages a
-minute.
+An agent gets an attachment only if you allow it, each time. rmail opens a
+small window that names the agent, the file, its size, the message, the account
+and the full path it would be saved to, and a notification points to it. No
+answer within two minutes counts as a no. The file never replaces another one.
 
-With Ask to send on, an agent can ask to send a draft. It opens in a window of
-its own, with a note naming the agent, and it's sent only if you send it. One
-draft opens at a time, and a message you're writing stays as it is.
+Reading your calendar and searching your contacts have a switch each.
+
+You can also choose which folders of an account agents can read. Spam is always
+closed, since junk mail is where hostile instructions are most likely to hide.
+A message stays out when any folder or label it's in is closed to agents, even
+if it's also in one they can read, such as Gmail's All Mail. Encrypted messages
+and their attachments are withheld, and passwords, sign-in tokens and keys
+never reach an agent.
+
+While agents can connect, closing or quitting rmail leaves it running in the
+background, with its icon in the menu bar or system tray. **Quit completely** in
+the icon's menu, or **Quit rmail completely** in Settings → AI agents, ends it,
+and so does logging out. Where there is no such icon, as in the Flatpak, a
+notification says that rmail is still running. Turning the switch off stops
+agents from connecting and keeps your choices for the next time. When rmail
+isn't running, agents are told to ask you to start it.
+
+If you used agents before these rights existed, the accounts they could read
+stay allowed with the rights you had given. Spam closes even if you had shown
+it, Trash stays as it was, and sending is off, whatever Ask to send was.
 
 The page shows how to add rmail to Claude Desktop, Claude Code, VS Code,
 Cursor, Zed, LM Studio and Codex, with links that add it to VS Code and LM
@@ -1030,6 +1055,11 @@ week after.
 What a message says comes from its sender. Agents are told to treat mail as
 data, and message text reaches them between markers that say so, but no agent
 is immune to instructions hidden in mail, so give agents only what they need.
+An agent that both reads mail and sends it without asking is the greatest risk:
+instructions hidden in a message can talk it into sending your data to someone.
+With Prepare mail on as well, that includes files on your computer: `rmail mcp`
+can read what your user account can, even if the agent's app gives the agent no
+other way to your files. Allow sending only where you accept that.
 
 ## Storage and backups
 

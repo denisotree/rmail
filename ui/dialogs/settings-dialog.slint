@@ -3722,7 +3722,7 @@ export component SettingsDialog inherits Rectangle {
                                 body-text: root.body-text;
                                 secondary-text: root.secondary-text;
                                 faint-text: root.faint-text;
-                                warning-text: AppTheme.destructive;
+                                warning-text: AppTheme.dark ? #f08a84 : AppTheme.destructive;
                             }
                         }
                     }

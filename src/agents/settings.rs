@@ -68,34 +68,23 @@ pub(crate) fn register(app: &AppWindow, state: &Rc<RefCell<InboxState>>, runtime
         callbacks.change(move |access| access.enabled = enabled);
     });
     let callbacks = Rc::clone(&page);
-    ui.on_set_can_write_drafts(move |allowed| {
-        callbacks.change(move |access| access.can_write_drafts = allowed);
+    ui.on_set_can_read_calendar(move |allowed| {
+        callbacks.change(move |access| access.can_read_calendar = allowed);
     });
     let callbacks = Rc::clone(&page);
-    ui.on_set_can_mark(move |allowed| {
-        callbacks.change(move |access| access.can_mark = allowed);
+    ui.on_set_can_read_contacts(move |allowed| {
+        callbacks.change(move |access| access.can_read_contacts = allowed);
     });
     let callbacks = Rc::clone(&page);
-    ui.on_set_can_move(move |allowed| {
-        callbacks.change(move |access| access.can_move = allowed);
-    });
-    let callbacks = Rc::clone(&page);
-    ui.on_set_can_label(move |allowed| {
-        callbacks.change(move |access| access.can_label = allowed);
-    });
-    let callbacks = Rc::clone(&page);
-    ui.on_set_can_send(move |allowed| {
-        callbacks.change(move |access| access.can_send = allowed);
-    });
-    let callbacks = Rc::clone(&page);
-    ui.on_set_account_shown(move |account_id, shown| {
+    ui.on_set_right(move |account_id, right, allowed| {
         let account_id = i64::from(account_id);
-        callbacks.change(move |access| {
-            access.hidden_accounts.retain(|id| *id != account_id);
-            if !shown {
-                access.hidden_accounts.push(account_id);
-            }
-        });
+        callbacks.change(move |access| set_right(access, account_id, &right, allowed));
+    });
+    let weak = app.as_weak();
+    ui.on_quit_completely(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::window_controller::quit_completely(&app);
+        }
     });
     let callbacks = Rc::clone(&page);
     ui.on_toggle_folders(move |account_id| {
@@ -109,8 +98,8 @@ pub(crate) fn register(app: &AppWindow, state: &Rc<RefCell<InboxState>>, runtime
         callbacks.refresh();
     });
     let callbacks = Rc::clone(&page);
-    ui.on_set_folder_shown(move |_account_id, folder_id, shown| {
-        let folder_id = i64::from(folder_id);
+    ui.on_set_folder_shown(move |account_id, folder_id, shown| {
+        let (account_id, folder_id) = (i64::from(account_id), i64::from(folder_id));
         let Some(core) = callbacks.core() else {
             return;
         };
@@ -120,15 +109,9 @@ pub(crate) fn register(app: &AppWindow, state: &Rc<RefCell<InboxState>>, runtime
             .ok()
             .and_then(|folders| folders.into_iter().find(|folder| folder.id == folder_id))
             .and_then(|folder| folder.role);
-        let hidden_by_role = matches!(role.as_deref(), Some(roles::SPAM | roles::TRASH));
+        let is_trash = role.as_deref() == Some(roles::TRASH);
         callbacks.change(move |access| {
-            access.hidden_folders.retain(|id| *id != folder_id);
-            access.shown_folders.retain(|id| *id != folder_id);
-            match (hidden_by_role, shown) {
-                (true, true) => access.shown_folders.push(folder_id),
-                (false, false) => access.hidden_folders.push(folder_id),
-                _ => {}
-            }
+            show_folder(access, account_id, folder_id, is_trash, shown);
         });
     });
     let callbacks = Rc::clone(&page);
@@ -250,11 +233,8 @@ impl Page {
             .filter(|folder| folder.selectable)
             .collect::<Vec<_>>();
         ui.set_enabled(access.enabled);
-        ui.set_can_write_drafts(access.can_write_drafts);
-        ui.set_can_mark(access.can_mark);
-        ui.set_can_move(access.can_move);
-        ui.set_can_label(access.can_label);
-        ui.set_can_send(access.can_send);
+        ui.set_can_read_calendar(access.can_read_calendar);
+        ui.set_can_read_contacts(access.can_read_contacts);
         let open = self.open_folders.borrow();
         let rows = accounts
             .iter()
@@ -309,6 +289,37 @@ impl Page {
     }
 }
 
+/// Gives or takes one right in an account, as the page names it.
+fn set_right(access: &mut AgentAccess, account_id: i64, right: &str, allowed: bool) {
+    let account = access.accounts.entry(account_id).or_default();
+    match right {
+        "read" => account.allowed = allowed,
+        "drafts" => account.can_write_drafts = allowed,
+        "send" => account.can_send = allowed,
+        "mark" => account.can_mark = allowed,
+        "move" => account.can_move = allowed,
+        "label" => account.can_label = allowed,
+        _ => {}
+    }
+}
+
+/// Opens or closes a folder. An account's Trash opens with the account's own
+/// mark, which counts for every Trash it has.
+fn show_folder(
+    access: &mut AgentAccess,
+    account_id: i64,
+    folder_id: i64,
+    is_trash: bool,
+    shown: bool,
+) {
+    access.hidden_folders.retain(|id| *id != folder_id);
+    if is_trash {
+        access.accounts.entry(account_id).or_default().hides_trash = !shown;
+    } else if !shown {
+        access.hidden_folders.push(folder_id);
+    }
+}
+
 /// An account as the page lists it.
 struct PageAccount {
     id: i64,
@@ -324,18 +335,25 @@ fn account_row(
     access: &AgentAccess,
     folders_open: bool,
 ) -> AgentAccount {
-    let shown = !access.hidden_accounts.contains(&account.id);
+    let rights = access
+        .accounts
+        .get(&account.id)
+        .copied()
+        .unwrap_or_default();
+    // Spam is closed whatever the user does, so it's not among the choices.
     let own = folders
         .iter()
-        .filter(|folder| folder.account_id == account.id)
+        .filter(|folder| {
+            folder.account_id == account.id && folder.role.as_deref() != Some(roles::SPAM)
+        })
         .collect::<Vec<_>>();
-    // Folder access as if this account were shown, so the summary reads the
-    // same whether or not agent access is on.
-    let as_shown = AgentAccess {
+    // Folder access as if this account were allowed, so the summary reads
+    // the same whether or not the server is on.
+    let mut as_shown = AgentAccess {
         enabled: true,
-        hidden_accounts: Vec::new(),
         ..access.clone()
     };
+    as_shown.accounts.entry(account.id).or_default().allowed = true;
     let rows = if folders_open {
         own.iter()
             .map(|folder| AgentFolder {
@@ -352,7 +370,13 @@ fn account_row(
         id: i32::try_from(account.id).unwrap_or_default(),
         name: account.name.as_str().into(),
         address: account.address.as_str().into(),
-        shown,
+        allowed: rights.allowed,
+        writable: !account.address.is_empty(),
+        can_write_drafts: rights.can_write_drafts,
+        can_send: rights.can_send,
+        can_mark: rights.can_mark,
+        can_move: rights.can_move,
+        can_label: rights.can_label,
         folders_summary: translated(app, &folders_summary(&own, &as_shown)),
         folders_open,
         folders: ModelRc::new(VecModel::from(rows)),
@@ -418,7 +442,11 @@ fn activity_row(
         "mark_messages" => UiMessage::plain("Marked messages"),
         "move_messages" => UiMessage::plain("Moved messages"),
         "label_messages" => UiMessage::plain("Labeled messages"),
-        "send_draft" => UiMessage::plain("Asked to send a draft"),
+        "send_draft" => UiMessage::plain("Sent a draft"),
+        "save_attachment" if entry.outcome == AgentOutcome::Done => {
+            UiMessage::plain("Saved an attachment")
+        }
+        "save_attachment" => UiMessage::plain("Asked for an attachment"),
         _ => UiMessage::detail("Used {}", &entry.tool),
     };
     let mut detail = Vec::new();
@@ -436,7 +464,9 @@ fn activity_row(
     }
     match entry.outcome {
         AgentOutcome::Refused => {
-            let refused = if changes_mail(&entry.tool) {
+            let refused = if entry.tool == "save_attachment" {
+                UiMessage::plain("Not allowed")
+            } else if changes_mail(&entry.tool) {
                 UiMessage::plain("Refused, outside what agents can do")
             } else {
                 UiMessage::plain("Refused, outside what agents can read")
@@ -455,6 +485,7 @@ fn activity_row(
             let messages = UiMessage::detail("{} messages", entry.items);
             detail.push(translated(app, &messages).into());
         }
+        AgentOutcome::Done if entry.tool == "save_attachment" => {}
         AgentOutcome::Done if !entry.tool.starts_with("read_") => {
             let results = UiMessage::detail("{} results", entry.items);
             detail.push(translated(app, &results).into());
@@ -523,8 +554,11 @@ impl Launch {
             let runtime_dir = format!("/run/user/{}", unsafe { libc::geteuid() });
             return Self {
                 command: "flatpak".into(),
+                // The bridge reads and saves files for the agent, whose app
+                // has that access anyway. The running rmail gets none.
                 args: vec![
                     "run".into(),
+                    "--filesystem=host".into(),
                     "io.github.denisotree.rmail".into(),
                     "mcp".into(),
                 ],
@@ -780,6 +814,7 @@ mod tests {
             command: "flatpak".into(),
             args: vec![
                 "run".into(),
+                "--filesystem=host".into(),
                 "io.github.denisotree.rmail".into(),
                 "mcp".into(),
             ],
@@ -823,7 +858,7 @@ mod tests {
             json!({
                 "type": "stdio",
                 "command": "flatpak",
-                "args": ["run", "io.github.denisotree.rmail", "mcp"],
+                "args": ["run", "--filesystem=host", "io.github.denisotree.rmail", "mcp"],
                 "env": { "XDG_RUNTIME_DIR": "/run/user/1000" },
             })
         );
@@ -867,7 +902,7 @@ mod tests {
             folder(2, "Sent", Some(roles::SENT)),
             folder(3, "Archive", Some(roles::ARCHIVE)),
             folder(4, "Receipts", None),
-            folder(5, "Spam", Some(roles::SPAM)),
+            folder(5, "Taxes", None),
             folder(6, "Trash", Some(roles::TRASH)),
         ];
         let folders = folders.iter().collect::<Vec<_>>();
@@ -875,32 +910,65 @@ mod tests {
             enabled: true,
             ..AgentAccess::default()
         };
+        set_right(&mut access, 1, "read", true);
         assert_eq!(
             folders_summary(&folders, &access),
-            UiMessage::detail("All folders except {}", "Spam, Trash")
+            UiMessage::plain("All folders")
         );
-        access.shown_folders = vec![5, 6];
+        // Trash closes and opens like any folder.
+        show_folder(&mut access, 1, 6, true, false);
+        assert_eq!(
+            folders_summary(&folders, &access),
+            UiMessage::detail("All folders except {}", "Trash")
+        );
+        show_folder(&mut access, 1, 6, true, true);
         assert_eq!(
             folders_summary(&folders, &access),
             UiMessage::plain("All folders")
         );
         // New folders show unless hidden, so a tie names what's hidden.
-        access.hidden_folders = vec![4, 5, 6];
-        access.shown_folders.clear();
+        for id in [4, 5] {
+            show_folder(&mut access, 1, id, false, false);
+        }
+        show_folder(&mut access, 1, 6, true, false);
         assert_eq!(
             folders_summary(&folders, &access),
-            UiMessage::detail("All folders except {}", "Receipts, Spam, Trash")
+            UiMessage::detail("All folders except {}", "Receipts, Taxes, Trash")
         );
         access.hidden_folders = vec![3, 4, 5, 6];
         assert_eq!(
             folders_summary(&folders, &access),
             UiMessage::detail("Only {}", "Inbox, Sent")
         );
-        access.hidden_folders = vec![1, 2, 3, 4];
+        access.hidden_folders = vec![1, 2, 3, 4, 5];
         assert_eq!(
             folders_summary(&folders, &access),
             UiMessage::plain("No folders")
         );
+    }
+
+    #[test]
+    fn each_switch_gives_one_right_in_one_account() {
+        use rmail_core::models::AgentAccountAccess;
+        type Right = (&'static str, fn(&AgentAccountAccess) -> bool);
+        let rights: [Right; 6] = [
+            ("read", |account| account.allowed),
+            ("drafts", |account| account.can_write_drafts),
+            ("send", |account| account.can_send),
+            ("mark", |account| account.can_mark),
+            ("move", |account| account.can_move),
+            ("label", |account| account.can_label),
+        ];
+        for (name, _) in rights {
+            let mut access = AgentAccess::default();
+            set_right(&mut access, 1, name, true);
+            for (other, given) in rights {
+                assert_eq!(given(&access.accounts[&1]), other == name, "{name} {other}");
+            }
+            assert!(!access.accounts.contains_key(&2));
+            set_right(&mut access, 1, name, false);
+            assert_eq!(access.accounts[&1], AgentAccountAccess::default());
+        }
     }
 
     #[test]

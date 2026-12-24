@@ -1,0 +1,128 @@
+// Asks whether an AI agent may save an attachment (src/agents/question_window.rs).
+// A window of its own, so it can be answered while rmail runs in the
+// background, on systems whose notifications have no buttons too.
+
+import { Palette, ScrollView } from "std-widgets.slint";
+import { AppIcon } from "app-icon.slint";
+import { AppTheme } from "design-system.slint";
+import { Button } from "components/button.slint";
+import { TypeScale } from "typography.slint";
+
+component Fact inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    in property <bool> strong: false;
+    spacing: 2px;
+    accessible-role: text;
+    accessible-label: root.name + ": " + root.value;
+    Text {
+        text: root.name;
+        color: AppTheme.secondary;
+        font-size: TypeScale.caption;
+        wrap: word-wrap;
+    }
+    // Never shortened: the end of a path or a file name matters as much as
+    // its start.
+    Text {
+        text: root.value;
+        color: AppTheme.heading;
+        font-size: TypeScale.body;
+        font-weight: root.strong ? 600 : 400;
+        wrap: char-wrap;
+    }
+}
+
+export component AgentQuestionWindow inherits Window {
+    // "light", "dark" or "system": the main window's theme-mode.
+    in property <string> theme: "system";
+    in property <string> agent;
+    in property <string> file;
+    in property <string> size;
+    in property <string> sender;
+    in property <string> subject;
+    in property <string> account;
+    in property <string> destination;
+    // Allow counts only once the user had a moment to see the question, so a
+    // click or key meant for another window doesn't answer it.
+    in property <bool> ready: false;
+    callback answered(bool);
+
+    title: @tr("An AI agent asks for a file");
+    icon: AppIcon.window-image;
+    default-font-family: "Google Sans Flex";
+    preferred-width: 480px;
+    preferred-height: 470px;
+    min-width: 320px;
+    min-height: 360px;
+    background: AppTheme.surface;
+
+    init => { root.apply-theme(); deny.focus(); }
+    changed theme => { root.apply-theme(); }
+
+    function apply-theme() {
+        Palette.color-scheme = root.theme == "dark" ? ColorScheme.dark
+            : root.theme == "light" ? ColorScheme.light
+            : ColorScheme.unknown;
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.answered(false);
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            Text {
+                text: @tr("Let {} save this file?", root.agent);
+                color: AppTheme.heading;
+                font-size: TypeScale.title;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            facts := ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    width: facts.visible-width;
+                    padding-right: 8px;
+                    spacing: 10px;
+                    alignment: start;
+                    Fact {
+                        name: @tr("File");
+                        value: root.size == "" ? root.file : root.file + " (" + root.size + ")";
+                        strong: true;
+                    }
+                    Fact { name: @tr("Saves to"); value: root.destination; strong: true; }
+                    Fact { name: @tr("From"); value: root.sender; }
+                    Fact { name: @tr("Subject"); value: root.subject; }
+                    Fact { name: @tr("Account"); value: root.account; }
+                }
+            }
+            Text {
+                text: @tr("The file comes from the message's sender. Allow it only if you asked the agent for it and the folder is the right one.");
+                color: AppTheme.secondary;
+                font-size: TypeScale.caption;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+                deny := Button {
+                    width: max(100px, self.content-width);
+                    text: @tr("Don't allow");
+                    clicked => { root.answered(false); }
+                }
+                Button {
+                    width: max(100px, self.content-width);
+                    text: @tr("Allow");
+                    enabled: root.ready;
+                    clicked => { if (root.ready) { root.answered(true); } }
+                }
+            }
+        }
+    }
+}

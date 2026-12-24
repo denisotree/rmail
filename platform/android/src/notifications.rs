@@ -127,7 +127,9 @@ impl AndroidNotifications {
         // title only counts the messages.
         let hidden = match alert.id {
             AlertId::Message { .. } => new_message,
-            AlertId::Summary { .. } => alert.title.as_str(),
+            AlertId::Summary { .. } | AlertId::AgentQuestion | AlertId::StaysForAgents => {
+                alert.title.as_str()
+            }
         };
         // A message's subject leads its expanded text, which adds the start
         // of the message.

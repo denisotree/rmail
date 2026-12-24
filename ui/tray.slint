@@ -20,6 +20,9 @@ export component RmailTray inherits SystemTrayIcon {
         : root.conversations ? @tr("rmail") + "\n" + @tr("{n} unread conversation" | "{n} unread conversations" % root.unread)
         : @tr("rmail") + "\n" + @tr("{n} unread message" | "{n} unread messages" % root.unread);
 
+    // rmail stays on for AI agents, so only this menu ends it.
+    in property <bool> agents: false;
+
     callback show_window();
     callback quit_app();
     clicked => { root.show_window(); }
@@ -30,7 +33,7 @@ export component RmailTray inherits SystemTrayIcon {
             activated => { root.show_window(); }
         }
         MenuItem {
-            title: @tr("Quit");
+            title: root.agents ? @tr("Quit completely") : @tr("Quit");
             activated => { root.quit_app(); }
         }
     }

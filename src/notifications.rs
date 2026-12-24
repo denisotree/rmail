@@ -178,12 +178,17 @@ pub enum AlertId {
     Message { account_id: i64, message_id: i64 },
     /// An account's summary of new mail.
     Summary { account_id: i64 },
+    /// An AI agent asks for a file, in a window this points to.
+    AgentQuestion,
+    /// rmail stays on for AI agents, with no icon that shows it.
+    StaysForAgents,
 }
 
 impl AlertId {
     pub fn account_id(self) -> i64 {
         match self {
             Self::Message { account_id, .. } | Self::Summary { account_id } => account_id,
+            Self::AgentQuestion | Self::StaysForAgents => Route::WINDOW.account_id,
         }
     }
 
@@ -196,6 +201,8 @@ impl AlertId {
                 message_id,
             } => format!("message-{account_id}-{message_id}"),
             Self::Summary { account_id } => format!("summary-{account_id}"),
+            Self::AgentQuestion => "agent-question".into(),
+            Self::StaysForAgents => "stays-for-agents".into(),
         }
     }
 }
@@ -206,6 +213,21 @@ pub struct Route {
     pub account_id: i64,
     pub thread_id: Option<i64>,
     pub message_id: Option<i64>,
+}
+
+impl Route {
+    /// The window alone. No account has these ids.
+    pub const WINDOW: Self = Self::nowhere(-1);
+    /// The question an AI agent's request raised.
+    pub const AGENT_QUESTION: Self = Self::nowhere(-2);
+
+    const fn nowhere(account_id: i64) -> Self {
+        Self {
+            account_id,
+            thread_id: None,
+            message_id: None,
+        }
+    }
 }
 
 /// What the user asked of a notification.

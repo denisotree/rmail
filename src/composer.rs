@@ -9,6 +9,7 @@ use rmail_core::models::{
     Address, AttachmentMeta, AutomaticCopies, CancelledSend, Importance, SaveDraftArgs,
     SenderIdentity, Settings, Signature,
 };
+use rmail_core::{agents::OpenedDraft, draft_holds::DraftHold};
 use slint::SharedString;
 #[cfg(desktop)]
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
@@ -152,10 +153,9 @@ pub(super) struct ComposeSession {
     /// The picker of the message's window of its own, which asks there.
     #[cfg(desktop)]
     window_picker: RefCell<Option<when_picker::PickerState>>,
-    /// The draft an AI agent asked to send, which this composer shows the
-    /// user to check (#237).
-    #[cfg(desktop)]
-    reviewing: Cell<Option<i64>>,
+    /// Keeps AI agents from changing or sending the draft this composer has
+    /// open (#237).
+    draft_hold: RefCell<Option<DraftHold>>,
 }
 
 /// What a composer asks the picker: when its message goes out, or when it
@@ -292,18 +292,6 @@ pub(super) fn install(
         dropped: RefCell::default(),
     });
     COMPOSERS.with(|slot| *slot.borrow_mut() = Some(Rc::clone(&composers)));
-    #[cfg(desktop)]
-    crate::agents::on_send_review(|draft_id, agent| {
-        let posted = slint::invoke_from_event_loop(move || {
-            let opened = with_composers(|composers| composers.review_send(draft_id, &agent));
-            if opened != Some(true) {
-                crate::agents::review_ended(draft_id);
-            }
-        });
-        if posted.is_err() {
-            crate::agents::review_ended(draft_id);
-        }
-    });
 
     let weak = Rc::downgrade(&composers);
     app.on_open_compose(move |to| {
@@ -469,7 +457,7 @@ pub(super) fn reopen_draft(draft_id: i64) {
         let (Some(app), Some(core)) = (composers.app.upgrade(), composers.core()) else {
             return;
         };
-        match composers.runtime.block_on(core.get_draft(draft_id)) {
+        match composers.runtime.block_on(core.open_draft(draft_id)) {
             Ok(draft) => composers.show_draft(&app, draft),
             Err(error) => {
                 app.set_render_status(UiMessage::detail("Could not open draft: {}", error));
@@ -687,19 +675,7 @@ fn copy_preferences(from: &AccountMailPreferences<'_>, to: &AccountMailPreferenc
 
 #[cfg(desktop)]
 fn copy_appearance(app: &AppWindow, window: &ComposerWindow) {
-    let from = app.global::<AppTheme>();
-    let to = window.global::<AppTheme>();
-    to.set_preset(from.get_preset());
-    to.set_custom_light_primary(from.get_custom_light_primary());
-    to.set_custom_light_page_bg(from.get_custom_light_page_bg());
-    to.set_custom_light_surface(from.get_custom_light_surface());
-    to.set_custom_light_text(from.get_custom_light_text());
-    to.set_custom_light_border(from.get_custom_light_border());
-    to.set_custom_dark_primary(from.get_custom_dark_primary());
-    to.set_custom_dark_page_bg(from.get_custom_dark_page_bg());
-    to.set_custom_dark_surface(from.get_custom_dark_surface());
-    to.set_custom_dark_text(from.get_custom_dark_text());
-    to.set_custom_dark_border(from.get_custom_dark_border());
+    crate::theme::copy_theme(&app.global::<AppTheme>(), &window.global::<AppTheme>());
     window.set_theme(app.get_theme_mode());
 }
 
@@ -805,8 +781,7 @@ impl Composers {
             remind_at: Cell::new(None),
             #[cfg(desktop)]
             window_picker: RefCell::default(),
-            #[cfg(desktop)]
-            reviewing: Cell::new(None),
+            draft_hold: RefCell::default(),
         });
         session.connect();
         // What's written starts in the default text style from Settings.
@@ -1124,80 +1099,31 @@ impl Composers {
         }
     }
 
-    /// Opens draft `draft_id`, which the AI agent `agent` asked to send, for
-    /// the user to check and send themselves (#237). False when it couldn't
-    /// open.
-    #[cfg(desktop)]
-    fn review_send(self: &Rc<Self>, draft_id: i64, agent: &str) -> bool {
-        if let Some(open) = self.holding_draft(draft_id) {
-            open.bring_forward();
-            return self.mark_review(&open, draft_id, agent);
+    /// Open a saved draft in a composer, which keeps AI agents off it until
+    /// it closes.
+    fn show_draft(self: &Rc<Self>, app: &AppWindow, opened: OpenedDraft) {
+        let open_already = self.holding_draft(opened.hold.draft_id()).is_some();
+        if let Some(session) = self.show_written(app, opened.draft, "draft")
+            && !open_already
+        {
+            *session.draft_hold.borrow_mut() = Some(opened.hold);
         }
-        let Some(core) = self.core() else {
-            return false;
-        };
-        let Ok(draft) = self.runtime.block_on(core.file_core().get_draft(draft_id)) else {
-            return false;
-        };
-        self.show_review(draft, agent)
-    }
-
-    /// Opens `draft`, which an AI agent asked to send, in a window of its
-    /// own, so a message the main window holds stays as it is.
-    #[cfg(desktop)]
-    fn show_review(self: &Rc<Self>, draft: SaveDraftArgs, agent: &str) -> bool {
-        let (Some(app), Some(draft_id)) = (self.app.upgrade(), draft.draft_id) else {
-            return false;
-        };
-        if let Some(open) = self.holding_draft(draft_id) {
-            open.bring_forward();
-            return self.mark_review(&open, draft_id, agent);
+        if opened.send_cancelled {
+            crate::undo::tell(
+                app,
+                UiMessage::plain("Send cancelled. The message is a draft again."),
+            );
         }
-        let Some(window) = new_window(&app) else {
-            return false;
-        };
-        match self.show_written_in(&app, draft, "draft", Some(window)) {
-            Some(session) => self.mark_review(&session, draft_id, agent),
-            None => false,
-        }
-    }
-
-    /// Notes over `session` that `agent` asked to send it.
-    #[cfg(desktop)]
-    fn mark_review(&self, session: &ComposeSession, draft_id: i64, agent: &str) -> bool {
-        let (Some(app), Some(host)) = (self.app.upgrade(), session.host()) else {
-            return false;
-        };
-        session.reviewing.set(Some(draft_id));
-        host.ui().set_review_note(translated(
-            &app,
-            &UiMessage::detail(
-                "{} asked to send this message. Check it, and send it only if it's right.",
-                agent,
-            ),
-        ));
-        true
-    }
-
-    /// Open a saved draft in a composer.
-    fn show_draft(self: &Rc<Self>, app: &AppWindow, draft: SaveDraftArgs) {
-        self.show_written(app, draft, "draft");
     }
 
     /// Open a written message in a composer: a saved draft (`mode` "draft"),
-    /// or a new message the user has yet to look over ("new").
-    fn show_written(self: &Rc<Self>, app: &AppWindow, draft: SaveDraftArgs, mode: &str) {
-        self.show_written_in(app, draft, mode, None);
-    }
-
-    /// Open a written message in a composer in `window`, or in the main
-    /// window's, and give the composer that shows it.
-    fn show_written_in(
+    /// or a new message the user has yet to look over ("new"). Gives the
+    /// composer that shows it.
+    fn show_written(
         self: &Rc<Self>,
         app: &AppWindow,
         draft: SaveDraftArgs,
         mode: &str,
-        window: Option<Host>,
     ) -> Option<Rc<ComposeSession>> {
         // A draft already open in a composer comes forward instead of opening
         // twice, where each copy's saves would overwrite the other's.
@@ -1237,10 +1163,7 @@ impl Composers {
             .map(|address| address.email.clone())
             .unwrap_or_default();
 
-        let session = match window {
-            Some(window) => self.start_session(app, window),
-            None => self.open(app),
-        }?;
+        let session = self.open(app)?;
         let host = session.host()?;
         let ui = host.ui();
         ui.set_account_id(account_id);
@@ -1604,7 +1527,6 @@ impl ComposeSession {
         ui.set_quote_height(0.0);
         ui.set_remind_time("".into());
         ui.set_notice(UiMessage::EMPTY, false);
-        ui.set_review_note("".into());
         apply_rich_compose_state(&ui, &self.document.borrow(), ComposeSelection::default());
     }
 
@@ -1844,10 +1766,7 @@ impl ComposeSession {
         if self.disposed.replace(true) {
             return;
         }
-        #[cfg(desktop)]
-        if let Some(draft_id) = self.reviewing.take() {
-            crate::agents::review_ended(draft_id);
-        }
+        self.draft_hold.take();
         self.files.borrow_mut().clear();
         self.attaching.set(0);
         // Files already shared stay so: a sent message links to them.
@@ -4783,20 +4702,21 @@ mod tests {
     }
 
     #[test]
-    fn a_draft_an_agent_asks_to_send_opens_in_a_window_of_its_own() {
+    fn a_draft_open_in_a_composer_is_out_of_agents_reach() {
         let Setup {
             app,
             composers,
             _runtime,
             _dir,
         } = setup();
-        let main = app.global::<ComposerUi>();
-        // The user is writing a message of their own.
-        app.invoke_open_compose("friend@example.com".into());
-        main.set_subject("Mine".into());
-
-        let draft = SaveDraftArgs {
-            draft_id: Some(42),
+        let paths = rmail_core::config::Paths::for_tests(&_dir.path().join("profile"));
+        let file_core = _runtime
+            .block_on(rmail_core::Core::start_mail_ui(paths))
+            .unwrap();
+        // The draft itself is made up; who holds it is what counts here.
+        let hold = |draft_id| file_core.hold_draft_for_agent(draft_id);
+        let draft = |draft_id| SaveDraftArgs {
+            draft_id: Some(draft_id),
             account_id: 1,
             from: None,
             to: vec![Address {
@@ -4815,27 +4735,26 @@ mod tests {
             request_read_receipt: false,
             importance: Default::default(),
         };
-        assert!(composers.show_review(draft.clone(), "Claude"));
-        assert_eq!(open_windows(), 1);
-        let review = composers.holding_draft(42).unwrap();
-        let host = review.host().unwrap();
-        let ui = host.ui();
-        assert_eq!(ui.get_subject(), "Plans");
-        assert_eq!(ui.get_to(), "priya@example.com");
-        assert!(ui.get_review_note().contains("Claude"));
-        // Asked again, the same window comes forward.
-        assert!(composers.show_review(draft, "Claude"));
-        assert_eq!(open_windows(), 1);
-        // The user's own message stays as it was, without the note.
-        assert!(main.get_open());
-        assert_eq!(main.get_subject(), "Mine");
-        assert_eq!(main.get_review_note(), "");
+        let open = |draft_id| {
+            let hold = _runtime.block_on(file_core.hold_draft_for_user(draft_id));
+            composers.show_draft(
+                &app,
+                OpenedDraft {
+                    draft: draft(draft_id),
+                    hold,
+                    send_cancelled: false,
+                },
+            );
+        };
 
-        // Closing it ends the review.
-        review.dispose();
-        assert_eq!(review.reviewing.get(), None);
-        assert_eq!(open_windows(), 0);
-        assert_eq!(main.get_subject(), "Mine");
+        open(42);
+        assert_eq!(app.global::<ComposerUi>().get_subject(), "Plans");
+        assert!(hold(42).is_none());
+        // Opened again, the same composer comes forward and still holds it.
+        open(42);
+        assert!(hold(42).is_none());
+        composers.holding_draft(42).unwrap().dispose();
+        assert!(hold(42).is_some(), "closed, it's free again");
     }
 
     #[cfg(desktop)]
