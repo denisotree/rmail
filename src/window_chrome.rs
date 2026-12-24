@@ -282,6 +282,10 @@ fn register_desktop_events(app: &AppWindow) {
                     crate::notifications::ui::refresh_availability();
                 }
                 #[cfg(linux_desktop)]
+                if *focused {
+                    linux::fit_screen(app.window());
+                }
+                #[cfg(linux_desktop)]
                 if *focused && chrome.get_integrated() {
                     linux::refresh(&app);
                 }

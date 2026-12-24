@@ -6,8 +6,9 @@
 //! from the icon, as KDE Plasma's task manager draws counts. The silhouette
 //! is light on a dark panel and dark on a light one, since a black one would
 //! vanish on a dark panel. The panel is dark when the portal says the colour
-//! scheme is dark, and on GNOME always, whose top bar is dark in both schemes
-//! (`badge_pixels::panel_is_dark`). The portal is asked once the tray is shown.
+//! scheme is dark, and on GNOME always, whose top bar is dark in both schemes.
+//! KDE Plasma's panel has a theme of its own, read from Plasma's
+//! configuration (`badge_pixels::panel_is_dark`). The portal is asked once the tray is shown.
 
 use super::Mark;
 use crate::badge_pixels::{self, ColorScheme};
@@ -39,7 +40,8 @@ thread_local! {
 
 /// Whether the tray's panel is dark.
 fn panel_is_dark() -> bool {
-    DESKTOP.with_borrow(|desktop| badge_pixels::panel_is_dark(desktop, SCHEME.get()))
+    let plasma = crate::plasma::Dirs::from_env().panel_colour();
+    DESKTOP.with_borrow(|desktop| badge_pixels::panel_is_dark(desktop, SCHEME.get(), plasma))
 }
 
 /// `icon` in the ink for the panel, with `unread` on it.

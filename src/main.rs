@@ -92,6 +92,8 @@ pub use privacy_consent::PrivacyConsent;
 mod oauth_browser;
 pub mod pdf_preview;
 mod photo_shrink;
+#[cfg(any(test, linux_desktop))]
+mod plasma;
 pub mod platform;
 mod preview_controls;
 mod read_marking;

@@ -3,15 +3,18 @@
 //! Button order and title-bar click actions follow the desktop. GNOME, and
 //! other desktops served by xdg-desktop-portal-gtk, publish them through the
 //! portal's `org.gnome.desktop.wm.preferences` namespace with live updates.
-//! KDE's portal does not serve them, so Plasma sessions read KWin's own
-//! configuration, which kde-gtk-config also mirrors into GTK's settings.ini.
+//! Plasma sessions read KWin's own configuration, which kde-gtk-config also
+//! mirrors into GTK's settings.ini. Where the GTK portal runs next to KDE's,
+//! as on Fedora, it answers there with GNOME's defaults, which KWin's titles
+//! don't follow, so what the portal says is left out on Plasma.
 
 use super::TitleBarAction;
+use crate::plasma::{Dirs, ini_group};
 use crate::{AppWindow, WindowChrome};
 use futures_util::StreamExt;
 use slint::ComponentHandle;
 use slint::winit_030::{WinitWindowAccessor, winit};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -80,6 +83,17 @@ impl Desktop {
         }
     }
 
+    /// The preferences in force, of those KWin, the portal and GTK give.
+    fn resolve(self, kwin: Preferences, portal: Preferences, gtk: Preferences) -> Preferences {
+        match self {
+            // KWin is the source of truth on Plasma; the GTK copies of its
+            // button order are derived from it.
+            Self::Kde => kwin.or(gtk),
+            Self::Gnome | Self::Other => portal.or(gtk),
+        }
+        .or(self.default_preferences())
+    }
+
     /// The desktop's own default when no configuration is readable.
     fn default_preferences(self) -> Preferences {
         Preferences {
@@ -108,6 +122,8 @@ struct State {
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::default();
+    /// Whether the window was fitted to its screen.
+    static FITTED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn register(app: &AppWindow, runtime: &tokio::runtime::Handle) {
@@ -166,13 +182,12 @@ pub(super) fn refresh(app: &AppWindow) {
     let effective = STATE.with_borrow_mut(|state| {
         let portal = state.portal.clone();
         state.effective = match desktop {
-            // KWin is the source of truth on Plasma; the GTK copies of its
-            // button order are derived from it.
-            Desktop::Kde => kwin_preferences(&read(config.join("kwinrc")))
-                .or(portal)
-                .or(gtk)
-                .or(desktop.default_preferences()),
-            Desktop::Gnome | Desktop::Other => portal.or(gtk).or(desktop.default_preferences()),
+            Desktop::Kde => desktop.resolve(
+                kwin_preferences(&Dirs::from_env().config("kwinrc")),
+                portal,
+                gtk,
+            ),
+            Desktop::Gnome | Desktop::Other => desktop.resolve(Preferences::default(), portal, gtk),
         };
         state.effective.clone()
     });
@@ -353,26 +368,6 @@ fn kwin_preferences(contents: &str) -> Preferences {
     preferences
 }
 
-/// Entries of one group in a freedesktop/GLib key file.
-fn ini_group<'a>(contents: &'a str, group: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
-    let mut in_group = false;
-    contents.lines().filter_map(move |line| {
-        let line = line.trim();
-        if let Some(name) = line
-            .strip_prefix('[')
-            .and_then(|line| line.strip_suffix(']'))
-        {
-            in_group = name == group;
-            return None;
-        }
-        if !in_group || line.starts_with('#') || line.starts_with(';') {
-            return None;
-        }
-        let (key, value) = line.split_once('=')?;
-        Some((key.trim(), value.trim()))
-    })
-}
-
 pub(super) fn title_bar_action(app: &AppWindow, gesture: &str) -> Option<TitleBarAction> {
     let x11 = x11_window(app.window()).is_some();
     let action = STATE.with_borrow(|state| match gesture {
@@ -394,6 +389,34 @@ pub(super) fn title_bar_action(app: &AppWindow, gesture: &str) -> Option<TitleBa
         "lower" => Some(TitleBarAction::Lower),
         _ => None,
     }
+}
+
+/// Maximize the window the first time it is shown, if it opened larger than
+/// its screen. Mutter does so by itself, but KWin leaves the title bar's
+/// buttons past the edge. Later the size is the user's.
+pub(super) fn fit_screen(window: &slint::Window) {
+    if FITTED.get() || window.is_maximized() || window.is_fullscreen() {
+        return;
+    }
+    let too_large = window
+        .with_winit_window(|window| {
+            let screen = window.current_monitor()?.size();
+            Some(exceeds(window.inner_size(), screen))
+        })
+        .flatten();
+    // Until the compositor tells which screen it is, ask again.
+    if let Some(too_large) = too_large {
+        FITTED.set(true);
+        if too_large {
+            window.set_maximized(true);
+        }
+    }
+}
+
+/// Whether a window has parts past its screen's edges, or leaves no room for
+/// a panel. Both sizes are in physical pixels.
+fn exceeds(window: winit::dpi::PhysicalSize<u32>, screen: winit::dpi::PhysicalSize<u32>) -> bool {
+    window.width > screen.width || window.height >= screen.height
 }
 
 /// Request the window menu through X11. Returns false on Wayland, where
@@ -559,6 +582,32 @@ mod tests {
             kwin_preferences("[org.kde.kdecoration2]\nButtonsOnLeft=M\n").button_layout,
             Some("icon:minimize,maximize,close".into())
         );
+    }
+
+    #[test]
+    fn only_a_window_larger_than_its_screen_is_maximized() {
+        let size = winit::dpi::PhysicalSize::new;
+        assert!(exceeds(size(1320, 800), size(1280, 800)));
+        assert!(exceeds(size(1320, 800), size(1366, 768)));
+        assert!(exceeds(size(1320, 800), size(1920, 800)));
+        assert!(!exceeds(size(1320, 800), size(1920, 1080)));
+        // At 150%, the window and the screen are both in physical pixels.
+        assert!(!exceeds(size(1980, 1200), size(2880, 1800)));
+    }
+
+    #[test]
+    fn plasma_keeps_its_buttons_when_the_portal_gives_gnomes() {
+        let portal = Desktop::Gnome.default_preferences();
+        let none = Preferences::default;
+        let resolved = Desktop::Kde.resolve(none(), portal.clone(), none());
+        assert_eq!(resolved, Desktop::Kde.default_preferences());
+        assert_eq!(
+            Desktop::Other.resolve(none(), portal.clone(), none()),
+            portal
+        );
+        let gtk = gtk_preferences("[Settings]\ngtk-decoration-layout=close:\n");
+        let resolved = Desktop::Kde.resolve(none(), portal, gtk);
+        assert_eq!(resolved.button_layout.as_deref(), Some("close:"));
     }
 
     #[test]

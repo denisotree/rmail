@@ -155,15 +155,24 @@ pub(crate) enum ColorScheme {
 /// `XDG_CURRENT_DESKTOP` (a colon-separated list) with colour scheme `scheme`.
 /// GNOME's top bar is dark in both schemes, and stock GNOME reports light or
 /// no preference, so it is dark whatever the scheme says, unless KDE is named
-/// too. Other panels follow the scheme.
+/// too. KDE Plasma's panel is as dark as `plasma`, the background its theme
+/// gives it: Fedora's is dark under a light scheme. Other panels, and
+/// Plasma's in a theme without colours, follow the scheme.
 #[cfg(any(test, all(linux_desktop, not(feature = "flatpak"))))]
-pub(crate) fn panel_is_dark(desktop: &str, scheme: ColorScheme) -> bool {
+pub(crate) fn panel_is_dark(desktop: &str, scheme: ColorScheme, plasma: Option<[u8; 3]>) -> bool {
     let named = |name: &str| {
         desktop
             .split(':')
             .any(|part| part.to_ascii_lowercase().contains(name))
     };
-    (named("gnome") && !named("kde")) || scheme == ColorScheme::PreferDark
+    if named("kde") {
+        if let Some(panel) = plasma {
+            return contrast(panel, silhouette_ink(true)) > contrast(panel, silhouette_ink(false));
+        }
+    } else if named("gnome") {
+        return true;
+    }
+    scheme == ColorScheme::PreferDark
 }
 
 /// `icon`, RGBA, in `ink`, with the alpha it had.
@@ -533,20 +542,34 @@ mod tests {
             "Unity:GNOME",
         ] {
             for scheme in [NoPreference, PreferLight, PreferDark] {
-                assert!(panel_is_dark(desktop, scheme), "{desktop} {scheme:?}");
+                assert!(panel_is_dark(desktop, scheme, None), "{desktop} {scheme:?}");
             }
         }
         // KDE's panel follows the scheme, even where GNOME is also named.
-        assert!(!panel_is_dark("KDE", PreferLight));
-        assert!(!panel_is_dark("KDE", NoPreference));
-        assert!(panel_is_dark("KDE", PreferDark));
-        assert!(!panel_is_dark("GNOME:KDE", PreferLight));
-        assert!(panel_is_dark("gnome:kde", PreferDark));
+        assert!(!panel_is_dark("KDE", PreferLight, None));
+        assert!(!panel_is_dark("KDE", NoPreference, None));
+        assert!(panel_is_dark("KDE", PreferDark, None));
+        assert!(!panel_is_dark("GNOME:KDE", PreferLight, None));
+        assert!(panel_is_dark("gnome:kde", PreferDark, None));
         // So does that of a desktop that is not known.
         for desktop in ["", "XFCE", "X-Cinnamon", "sway"] {
-            assert!(!panel_is_dark(desktop, PreferLight), "{desktop:?}");
-            assert!(!panel_is_dark(desktop, NoPreference), "{desktop:?}");
-            assert!(panel_is_dark(desktop, PreferDark), "{desktop:?}");
+            assert!(!panel_is_dark(desktop, PreferLight, None), "{desktop:?}");
+            assert!(!panel_is_dark(desktop, NoPreference, None), "{desktop:?}");
+            assert!(panel_is_dark(desktop, PreferDark, None), "{desktop:?}");
         }
+    }
+
+    #[test]
+    fn plasmas_panel_is_as_dark_as_its_theme() {
+        use ColorScheme::{NoPreference, PreferDark, PreferLight};
+        // Breeze Dark and Breeze Light.
+        let (dark, light) = (Some([32, 35, 38]), Some([239, 240, 241]));
+        for scheme in [NoPreference, PreferLight, PreferDark] {
+            assert!(panel_is_dark("KDE", scheme, dark), "{scheme:?}");
+            assert!(!panel_is_dark("KDE", scheme, light), "{scheme:?}");
+        }
+        // Plasma's theme says nothing about another desktop's panel.
+        assert!(panel_is_dark("GNOME", PreferLight, light));
+        assert!(!panel_is_dark("XFCE", PreferLight, dark));
     }
 }
