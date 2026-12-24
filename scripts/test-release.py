@@ -1558,6 +1558,50 @@ for name in ("Rmail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("https://rmail.denxvd.com/privacy.html", (root / "PRIVACY.md").read_text())
         self.assertIn('href="privacy.html"', (root / "site/index.html").read_text())
 
+    def test_only_missing_macs_let_a_release_be_finished_by_hand(self):
+        checker = load_script("check-release-run")
+        run = {
+            "event": "push", "head_branch": "v1.0.0", "head_sha": "abc", "status": "completed",
+            "path": ".github/workflows/native-platforms.yml",
+        }
+        jobs = [{"name": name, "conclusion": "success", "steps": [{}]} for name in sorted(checker.REQUIRED)]
+        jobs += [{"name": name, "conclusion": "cancelled", "steps": []} for name in sorted(checker.MAC_JOBS)]
+        jobs += [{"name": name, "conclusion": "skipped", "steps": []} for name in sorted(checker.AFTER_THEM)]
+        self.assertEqual(checker.problems(run, jobs, "v1.0.0", "abc"), [])
+        # A Mac job that ran and failed is a real failure.
+        failed = [{**job, "conclusion": "failure", "steps": [{}]} if job["name"] == "macOS application (Intel)" else job for job in jobs]
+        self.assertEqual(checker.problems(run, failed, "v1.0.0", "abc"), ["macOS application (Intel): failure"])
+        # So is any other job, whether it failed or never started.
+        for conclusion, steps in (("failure", [{}]), ("cancelled", []), ("skipped", []), (None, [])):
+            other = [*jobs, {"name": "Android APK", "conclusion": conclusion, "steps": steps}]
+            self.assertEqual(checker.problems(run, other, "v1.0.0", "abc"), [f"Android APK: {conclusion}"])
+        self.assertEqual(len(checker.problems(run, [], "v1.0.0", "abc")), len(checker.REQUIRED))
+        self.assertTrue(checker.problems({**run, "status": "in_progress"}, jobs, "v1.0.0", "abc"))
+        self.assertTrue(checker.problems(run, jobs, "v1.0.0", "other"))
+        self.assertTrue(checker.problems(run, jobs, "v1.0.1", "abc"))
+        published = [{**job, "conclusion": "success"} if job["name"] == "Publish GitHub Release" else job for job in jobs]
+        self.assertTrue(checker.problems(run, published, "v1.0.0", "abc"))
+        # The names are the workflows' own, so a renamed job can't slip by.
+        workflows = SCRIPTS.parent / ".github/workflows"
+        text = (workflows / "native-platforms.yml").read_text() + (workflows / "quality.yml").read_text()
+        for name in checker.MAC_JOBS | checker.AFTER_THEM | checker.REQUIRED:
+            job, _, matrix = name.removeprefix("Release quality gate / ").partition(" (")
+            if job.startswith("Lint "):
+                self.assertIn(f"- name: {job.removeprefix('Lint ')}\n", text)
+            else:
+                self.assertIn(f"name: {job}", text)
+            if matrix and matrix != "TestFlight)":
+                self.assertIn(f"- name: {matrix.removesuffix(')')}\n", text)
+
+    def test_the_mac_builds_a_release_as_github_does(self):
+        script = (SCRIPTS / "release-macos.sh").read_text()
+        job = self.job_block("macos")
+        for shared in ('RMAIL_UPDATE_CHECKS', "--no-default-features", "remote-content,gpu-renderer", "--bin rmail", "scripts/package-macos.sh"):
+            self.assertIn(shared, script)
+            self.assertIn(shared, job)
+        target = re.search(r'MACOSX_DEPLOYMENT_TARGET: "([\d.]+)"', job)[1]
+        self.assertIn(f"MACOSX_DEPLOYMENT_TARGET={target} ", script)
+
     def test_pull_request_runs_receive_no_secrets(self):
         # In a workflow that pull requests trigger, every secret reaches a job
         # only through the pull_request gate. Every job is checked, reachable
