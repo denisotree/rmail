@@ -50,6 +50,7 @@ struct Lifecycle {
     /// Whether the Dock last had the app, once that was settled.
     in_dock: Cell<Option<bool>>,
     /// The desktop has a place that shows the tray icon.
+    #[cfg(desktop)]
     icon_seen: Cell<bool>,
     /// How many times each switch was toggled.
     tray_icon_toggles: Cell<u64>,

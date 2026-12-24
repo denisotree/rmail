@@ -833,7 +833,14 @@ mod tests {
     /// A core with account 1 and a draft an agent wrote there.
     async fn core_with_agent_draft() -> (Core, tempfile::TempDir, i64) {
         let temp = tempfile::tempdir().unwrap();
-        let core = Core::start_mail_ui(crate::config::Paths::for_tests(temp.path()))
+        // Not the system's keyring, which removing an account would ask.
+        let credentials = std::sync::Arc::new(
+            crate::accounts::credentials::DevelopmentFileCredentialStore::new(
+                temp.path().join("credentials.json"),
+            ),
+        );
+        let paths = crate::config::Paths::for_tests(temp.path());
+        let core = Core::start_mail_ui_with_credentials(paths, credentials)
             .await
             .unwrap();
         core.db
